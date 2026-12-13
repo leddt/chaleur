@@ -203,12 +203,14 @@ static func _sanitize_seats(seats: Array) -> Array[Dictionary]:
 		var seat := entry as Dictionary
 		var color: Variant = seat.get("color_index")
 		var level: Variant = seat.get("bot_level")
+		var handicap: Variant = seat.get("handicap")
 		var kind := str(seat.get("kind", "human"))
 		clean.append({
 			"name": str(seat.get("name", "")).strip_edges(),
 			"color_index": int(color) if _is_number(color) else clean.size(),
 			"kind": kind if kind in SEAT_KINDS else "human",
 			"bot_level": int(level) if _is_number(level) else 1,
+			"handicap": int(handicap) if _is_number(handicap) else 0,
 		})
 	return clean
 

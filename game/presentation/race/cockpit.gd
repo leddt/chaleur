@@ -145,10 +145,8 @@ func hand_center() -> Vector2:
 	return hand_area.get_global_rect().get_center()
 
 
-## Replaces the hand cards. Works around a HandView quirk: a non-animated
-## reflow reuses a killed tween (kit README "known issue"), so drop it first.
+## Replaces the hand cards.
 func set_hand_cards(cards: Array) -> void:
-	hand.set(&"_reflow_tween", null)
 	hand.set_cards(cards)
 
 

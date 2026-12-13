@@ -34,6 +34,7 @@ func load_seats(last: Array) -> void:
 			color = free_color()
 		seats.append(_seat(str(e.get("name", "")).strip_edges(), color,
 				"bot" if str(e.get("kind", "human")) == "bot" else "human", int(e.get("bot_level", SeatInfo.BALANCED))))
+		seats[-1]["handicap"] = clampi(int(e.get("handicap", 0)), 0, RaceConfig.MAX_HANDICAP)
 	if seats.is_empty():
 		seats.append(_seat(Txt.UI.default_name(0), 0, "human", SeatInfo.BALANCED))
 		for i in range(1, 4):
@@ -150,12 +151,12 @@ func build_config(random_seed: int = -1) -> RaceConfig:
 	return c
 
 
-## Settings.last_seats entries (handicaps are per race and not remembered).
+## Settings.last_seats entries (handicaps included).
 func to_last_seats() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for s in seats:
 		out.append({"name": str(s["name"]).strip_edges(), "color_index": int(s["color_index"]),
-				"kind": str(s["kind"]), "bot_level": int(s["bot_level"])})
+				"kind": str(s["kind"]), "bot_level": int(s["bot_level"]), "handicap": int(s["handicap"])})
 	return out
 
 

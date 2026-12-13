@@ -78,8 +78,7 @@ const FORECAST_BOOST_NOTE := "Boost : +1 à +4 Vitesse, compte aussi dans les vi
 
 ## « d'Inès », « d'Hugo », « de Max »: French elision of « de » before a name.
 static func de(name: String) -> String:
-	var first := name.substr(0, 1).to_lower()
-	return ("d'%s" if first != "" and "aeiouyhàâäéèêëîïôöùûüœæ".contains(first) else "de %s") % name
+	return preload("res://ui/text/txt_events.gd").de(name)
 
 
 ## Short "skipped" reasons for the step tracker tooltips and captions.

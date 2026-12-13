@@ -5,7 +5,7 @@ extends RefCounted
 ## Result keys: `mode` ("menu" | "demo" | "scene" | "resume"), `seed` (int, -1 =
 ## random), `bots` (1..6), `track` (String, "" = default), `laps` (0 = track
 ## default), `garage` ("off" | "draft" | "quick"), `shots_dir` (String),
-## `fast` (bool), `scene` (StringName route), `errors` (Array[String]).
+## `fast` (bool), `demo_humans` (int, scripted human seats in a demo), `scene` (StringName route), `errors` (Array[String]).
 
 const DEFAULT_BOTS := 4
 const GARAGE_MODES: Array[String] = ["off", "draft", "quick"]
@@ -14,7 +14,7 @@ const GARAGE_MODES: Array[String] = ["off", "draft", "quick"]
 static func parse(args: PackedStringArray) -> Dictionary:
 	var out := {
 		"mode": "menu", "seed": -1, "bots": DEFAULT_BOTS, "track": "", "laps": 0,
-		"garage": "off", "shots_dir": "", "fast": false, "scene": &"", "errors": [] as Array[String],
+		"garage": "off", "shots_dir": "", "fast": false, "demo_humans": 0, "scene": &"", "errors": [] as Array[String],
 	}
 	var errors: Array[String] = out["errors"]
 	for arg in args:
@@ -41,6 +41,8 @@ static func parse(args: PackedStringArray) -> Dictionary:
 				out["shots_dir"] = value
 			"--fast":
 				out["fast"] = true
+			"--demo-humans":
+				out["demo_humans"] = clampi(_int(value, 0, errors, arg), 0, RaceConfig.MAX_PLAYERS)
 			"--scene":
 				out["mode"] = "scene"
 				out["scene"] = StringName(value)

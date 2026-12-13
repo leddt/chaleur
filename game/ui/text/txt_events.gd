@@ -61,6 +61,19 @@ func sentence(ev: Dictionary) -> String:
 # --- Helpers -----------------------------------------------------------------
 
 ## Player name in their seat colour.
+## French elision: "de Léa" but "d'Inès" (vowel, accent or h).
+static func de(name: String) -> String:
+	var first := name.substr(0, 1).to_lower()
+	return ("d'%s" if first != "" and "aeiouyhàâäéèêëîïôöùûüœæ".contains(first) else "de %s") % name
+
+
+## who() preceded by an elided "de": "de Léa" / "d'Inès".
+func de_who(p: Variant) -> String:
+	var i := int(p) if p != null else -1
+	var name := str(_names[i]) if i >= 0 and i < _names.size() else "Un pilote"
+	return ("d'" if de(name).begins_with("d'") else "de ") + who(p)
+
+
 func who(p: Variant) -> String:
 	var i := int(p) if p != null else -1
 	var name := str(_names[i]) if i >= 0 and i < _names.size() else "Un pilote"
@@ -211,7 +224,7 @@ func _ev_cards_revealed(ev: Dictionary) -> String:
 func _ev_flip(ev: Dictionary) -> String:
 	var cause: String = _FLIP_CAUSES.get(str(ev.get("cause", "")), "Retournement")
 	var discarded: Array = ev.get("discarded", [])
-	var text := "%s de %s : " % [tint(cause, Look.STRESS if cause == "Stress" else Look.MUSTARD), who(ev.get("p"))]
+	var text := "%s %s : " % [tint(cause, Look.STRESS if cause == "Stress" else Look.MUSTARD), de_who(ev.get("p"))]
 	if not discarded.is_empty():
 		text += "%s défaussée%s, puis " % [plural(discarded.size(), "carte", "cartes"), "s" if discarded.size() > 1 else ""]
 	var result: Variant = ev.get("result")
@@ -225,7 +238,7 @@ func _ev_flip(ev: Dictionary) -> String:
 
 
 func _ev_speed_total(ev: Dictionary) -> String:
-	return "Vitesse de %s : %s." % [who(ev.get("p")), tint(str(int(ev.get("speed", 0))), Look.MUSTARD)]
+	return "Vitesse %s : %s." % [de_who(ev.get("p")), tint(str(int(ev.get("speed", 0))), Look.MUSTARD)]
 
 
 func _ev_move(ev: Dictionary) -> String:
@@ -306,7 +319,7 @@ func _ev_cluttered(ev: Dictionary) -> String:
 func _ev_discard(ev: Dictionary) -> String:
 	var cards: Array = ev.get("cards", [])
 	if str(ev.get("cause", "")) == "replenish":
-		return "Les cartes jouées de %s passent à la défausse." % who(ev.get("p"))
+		return "Les cartes jouées %s passent à la défausse." % de_who(ev.get("p"))
 	if cards.is_empty():
 		return "%s garde sa main." % who(ev.get("p"))
 	return "%s défausse %s." % [who(ev.get("p")), plural(cards.size(), "carte", "cartes")]
@@ -348,4 +361,4 @@ func _ev_race_finished(ev: Dictionary) -> String:
 	var ranking: Array = ev.get("ranking", [])
 	if ranking.is_empty():
 		return tint("Course terminée !", Look.MUSTARD)
-	return "%s Victoire de %s !" % [tint("Course terminée !", Look.MUSTARD), who(ranking[0])]
+	return "%s Victoire %s !" % [tint("Course terminée !", Look.MUSTARD), de_who(ranking[0])]

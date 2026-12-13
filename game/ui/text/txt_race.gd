@@ -5,7 +5,7 @@ extends "res://ui/text/txt_race_actions.gd"
 ## Race-screen authors: append race strings to these two files.
 
 # --- Race screen ---------------------------------------------------------------------
-const SKIP_ANIMATION := "Accélérer"
+const SKIP_ANIMATION := "Passer"
 const SPECTATOR := "Vous regardez la course"
 
 # --- Standings / status ---------------------------------------------------------------
@@ -81,7 +81,7 @@ const PLANS_REVEALED := "Plans révélés"
 const PLANS_REVEALED_HINT := "Chacun passe le rapport choisi ; les cartes restent face cachée jusqu'à son tour."
 const SPECTATOR_HAND := "Course entre ordinateurs : tu vois la main du pilote actif."
 
-const _SPEED_LABELS := {1.0: "Normal", 1.6: "Rapide", 0.0: "Instantané"}
+const _SPEED_LABELS := {1.0: "Normale", 1.6: "Rapide", 0.0: "Instantanée"}
 const _HINTS := {
 	"plan": "Le levier à gauche fixe ton rapport : c'est aussi le nombre de cartes à jouer. La prévision en haut à droite montre où tu arriverais et ce que coûteraient les virages.",
 	"plan_cluttered": "Trop de Chaleur en main : joue toutes tes cartes jouables et complète avec de la Chaleur. Ta voiture ne bouge pas ce tour et repasse en 1re.",

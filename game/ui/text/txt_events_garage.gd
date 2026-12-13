@@ -6,7 +6,7 @@ extends "res://ui/text/txt_events.gd"
 const GARAGE_TYPES: Array[String] = [
 	"draft_round", "draft_pick", "draft_discard", "draft_done", "garage_ready",
 	"speed_chosen", "cost_paid", "cost_fallback", "symbol_used", "direct_play",
-	"refresh", "refresh_toggled", "accelerate_set",
+	"refresh", "refresh_toggled",
 ]
 
 ## Every engine event type (game/core/README.md "Events").
@@ -138,8 +138,3 @@ func _ev_refresh_toggled(ev: Dictionary) -> String:
 		return "%s gardera %s pour son prochain tour (Recyclage)." % [who(ev.get("p")), _card_name(ev)]
 	return "%s renonce au Recyclage de %s." % [who(ev.get("p")), _card_name(ev)]
 
-
-func _ev_accelerate_set(ev: Dictionary) -> String:
-	if bool(ev.get("on", true)):
-		return "%s active l'%s de %s." % [who(ev.get("p")), tint("Accélération", Look.BOOST), _card_name(ev)]
-	return "%s désactive l'%s de %s." % [who(ev.get("p")), tint("Accélération", Look.BOOST), _card_name(ev)]

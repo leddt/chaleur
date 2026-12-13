@@ -188,5 +188,14 @@ func _sample_events() -> Dictionary:
 		"direct_play": {"type": "direct_play", "p": 0, "card": upgrade},
 		"refresh": {"type": "refresh", "p": 0, "cards": [upgrade]},
 		"refresh_toggled": {"type": "refresh_toggled", "p": 0, "card": "g_c01", "symbol": 1, "on": false},
-		"accelerate_set": {"type": "accelerate_set", "p": 0, "card": "g_c01", "symbol": 0, "on": true},
 	}
+
+
+func test_elision_before_vowel_names() -> void:
+	var Ev := preload("res://ui/text/txt_events.gd")
+	assert_eq(Ev.de("Inès"), "d'Inès")
+	assert_eq(Ev.de("Éloi"), "d'Éloi")
+	assert_eq(Ev.de("Hugo"), "d'Hugo")
+	assert_eq(Ev.de("Léa"), "de Léa")
+	var text := Txt.event_plain({"type": "speed_total", "p": 0, "speed": 7}, ["Inès"])
+	assert_false(text.contains("de Inès"), text)

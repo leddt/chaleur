@@ -4,7 +4,6 @@ extends Node
 ## key beats, quit at the end), `fast` (quicker pacing; instant without shots),
 ## `demo_humans` (N first seats become "scripted humans": BotDriver decisions
 ## played through the human UI path — plan screen, handoff, checklists).
-## `--demo-humans=N` on the command line works too until boot forwards it.
 
 const R := preload("res://ui/text/txt_race.gd")
 const SHOT_SIZE := Vector2i(1280, 720)
@@ -26,7 +25,7 @@ func prepare(params: Dictionary) -> void:
 		return
 	if bool(params.get("fast", false)):
 		pace = 1.6 if shots_dir != "" else 0.0
-	var n := int(params.get("demo_humans", _cmdline_int("--demo-humans", 0)))
+	var n := int(params.get("demo_humans", 0))
 	if n > 0:
 		_make_humans(n)
 	if shots_dir != "":
@@ -143,9 +142,3 @@ func _make_humans(n: int) -> void:
 		push_error("Race demo: cannot restart with humans (%s)" % Session.last_error)
 		scripted.clear()
 
-
-static func _cmdline_int(flag: String, fallback: int) -> int:
-	for arg in OS.get_cmdline_user_args():
-		if arg.begins_with(flag + "="):
-			return arg.get_slice("=", 1).to_int()
-	return fallback

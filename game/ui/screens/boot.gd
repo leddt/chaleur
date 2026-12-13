@@ -16,7 +16,7 @@ func _ready() -> void:
 
 
 func _route(opts: Dictionary) -> void:
-	var flags := {"shots_dir": str(opts["shots_dir"]), "fast": bool(opts["fast"])}
+	var flags := {"shots_dir": str(opts["shots_dir"]), "fast": bool(opts["fast"]), "demo_humans": int(opts.get("demo_humans", 0))}
 	match str(opts["mode"]):
 		"demo":
 			if _start_demo(opts):

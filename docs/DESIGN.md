@@ -217,3 +217,15 @@ Port v1 transport (ENet listen-server, noray NAT punch/relay with the same share
 - Seat colours: `Look.player_color(i)` is the only source; `CarColors.color(i)` delegates to it.
 - Router wraps scene changes in `SceneTransition.cover/reveal` and calls `KitToast.clear_all`.
 - Accelerate and optional symbols: see §2.11 (`set_accelerate` and the `accelerate_set` event no longer exist; Accelerate is `use_symbol`). UI checklist shows each optional symbol as an explicit choice.
+
+## 11. Wave-2 amendments
+
+- Launch flags (boot): `--demo-race[=seed] --bots=N --track=id --laps=N --garage=off|draft|quick --demo-humans=N --shots=DIR --fast --scene=<route> --resume`. Parsed by `session/launch_args.gd`, exposed as `Session.launch_options`. The Session pacing contract lives in `game/session/README.md`.
+- Save ownership: a match deletes `user://saves/current.json` only if it wrote or resumed it; `Session.start_local(..., persist=false)` for throwaway matches (mock screens, attract race).
+- `Session.preview_move(p, extra, as_slipstream, slip_boost)` mirrors the engine; each slipstream choice previews its own ghost.
+- Accelerate is a one-shot `use_symbol` row ("Utiliser (+N)"); Refresh is an explicit toggle, off by default.
+- Card back is neutral (flag mark, no "CHALEUR"), so face-down cards never read as Heat.
+- French elision: `TxtEvents.de(name)` ("d'Inès", "de Léa") is the single helper; `who()` callers use `de_who()`.
+- Skip button reads « Passer »; animation speeds are Normale / Rapide / Instantanée everywhere.
+- Seat handicaps are remembered in `Settings.last_seats`.
+- Screenshot drivers: race `--demo-race … --shots=DIR`; screens `res://ui/screens/common/screens_shots.tscn --shots=DIR [--only=…]`.

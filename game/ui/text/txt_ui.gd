@@ -227,7 +227,7 @@ static func resume_detail(track_name: String, round_number: int, names: Array) -
 
 ## "Au tour de Léa" (hot-seat handoff title).
 static func handoff_title(name: String) -> String:
-	return "Au tour de %s" % name
+	return "Au tour %s" % preload("res://ui/text/txt_events.gd").de(name)
 
 
 ## Handoff button: "Je suis Léa — afficher ma main".
@@ -237,7 +237,7 @@ static func handoff_button(name: String) -> String:
 
 ## Hidden-hand cover in RESOLVE: "Main de Léa — afficher".
 static func hand_cover(name: String) -> String:
-	return "Main de %s — afficher" % name
+	return "Main %s — afficher" % preload("res://ui/text/txt_events.gd").de(name)
 
 
 ## Rank for results ("1er", "2e"…; "Non classé" if 0).

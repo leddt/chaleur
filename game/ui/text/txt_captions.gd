@@ -47,7 +47,7 @@ func caption(ev: Dictionary) -> String:
 		"plans_revealed":
 			return "Plans révélés"
 		"turn_started":
-			return "Tour de %s" % name
+			return "Tour %s" % EventsText.de(name)
 		"flip":
 			var result: Variant = ev.get("result")
 			var got := _ev.label_of(result) if result is Dictionary else "rien (0)"

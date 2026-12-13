@@ -138,6 +138,7 @@ func toggle(id: String) -> void:
 func reflow(animate: bool = true) -> void:
 	if _reflow_tween != null:
 		_reflow_tween.kill()
+		_reflow_tween = null
 	var slots := _slots(_views.size())
 	if animate and is_inside_tree():
 		_reflow_tween = create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)

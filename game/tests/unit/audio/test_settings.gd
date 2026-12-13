@@ -88,7 +88,7 @@ func test_malformed_file_falls_back_to_sane_values() -> void:
 	assert_eq(s.noray_server, "")
 	var seats: Array[Dictionary] = s.last_seats
 	assert_eq(seats.size(), SettingsScript.MAX_SEATS)
-	assert_eq(seats[0], {"name": "5", "color_index": 0, "kind": "human", "bot_level": 1})
+	assert_eq(seats[0], {"name": "5", "color_index": 0, "kind": "human", "bot_level": 1, "handicap": 0})
 
 
 func test_changed_signal_only_on_real_change() -> void:

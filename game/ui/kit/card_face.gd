@@ -336,10 +336,11 @@ func _draw_back(rect: Rect2, radius: int, s: float) -> void:
 	frame.border_color = Color(Look.MUSTARD, 0.5)
 	draw_style_box(frame, inner)
 	var icon_px := int(round(28.0 * s))
-	draw_texture(Icons.tex(&"heat", icon_px, Look.HEAT), Vector2(inner.get_center().x - icon_px * 0.5, inner.position.y + 10.0 * s))
-	var fs := _fit(Look.FONT_DISPLAY, "CHALEUR", inner.size.x - 8.0 * s, int(round(15.0 * s)), 8)
-	draw_string(Look.FONT_DISPLAY, Vector2(inner.position.x, inner.end.y - 12.0 * s), "CHALEUR",
-		HORIZONTAL_ALIGNMENT_CENTER, inner.size.x, fs, Look.MUSTARD)
+	# Neutral back (no word, no flame) so face-down cards never read as Heat cards.
+	var ring := inner.get_center()
+	draw_circle(ring, 15.0 * s, Color("10151d"))
+	draw_arc(ring, 15.0 * s, 0.0, TAU, 32, Look.MUSTARD, 2.0 * s, true)
+	draw_texture(Icons.tex(&"flag", icon_px, Look.MUSTARD), ring - Vector2(icon_px, icon_px) * 0.5)
 
 
 static func _fit(font: Font, text: String, max_width: float, start: int, minimum: int) -> int:

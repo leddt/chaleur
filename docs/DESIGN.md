@@ -58,7 +58,7 @@ The rules are those of the PDFs as specified in `docs/audit/rules-core.md` and `
 8. Boost requires ≥1 Heat in engine **and** at least one Speed card available in deck+discard; otherwise not allowed (reason key). Heat is paid only if the flip can succeed.
 9. Deck + discard both empty → draw fewer cards; Stress resolves to 0 (event says so).
 10. Optional handicap per player (−1/−2 Heat at setup) is a setup option.
-11. Garage: implement D1–D9 fixes from `rules-garage.md`. Accelerate (D4/D5/D6): literal PDF — **every symbol used this turn** counts (one per symbol icon resolved/used, including mandatory ones, Stress "+" resolutions, Boost, Direct Play's symbols; not the Accelerate icon itself; not a Heat fallback flip). Each Accelerate icon is a separate optional choice, decided **when the player ends React** (toggle in the React checklist), so it always counts all symbols used.
+11. Garage: implement D1–D9 fixes from `rules-garage.md`. Accelerate (user-confirmed reading): only **"+" symbols** count — the "+" printed on upgrades, Stress cards and Boost (each reveals an extra card). Using an Accelerate icon is optional, done in React at the moment the player chooses (`use_symbol`), adds +1 Speed for every "+" used **so far** this turn and moves the car immediately; later "+" do not add to it. Each icon is used once. **Every non-mandatory symbol is a player decision, never automatic** (Cooldown, Salvage, Reduce Stress, Refresh — off until chosen —, Direct Play, Accelerate, each Slipstream boost symbol); mandatory: "+", Heat, Scrap, Adjust Speed Limit.
 12. Heat costs on upgrades are settled before the move (v1 behaviour, D10), multi-value speeds chosen before the move (D11).
 13. Solo race (1 car) is allowed (gets adrenaline). Max 6 cars.
 
@@ -216,3 +216,4 @@ Port v1 transport (ENet listen-server, noray NAT punch/relay with the same share
 - Music contexts: menu, lobby, garage, race_calm, race_tense, final_lap, podium; stingers `final_lap`, `victory`. Music starts at the first `Music.set_context` call (screens/director must call it).
 - Seat colours: `Look.player_color(i)` is the only source; `CarColors.color(i)` delegates to it.
 - Router wraps scene changes in `SceneTransition.cover/reveal` and calls `KitToast.clear_all`.
+- Accelerate and optional symbols: see §2.11 (`set_accelerate` and the `accelerate_set` event no longer exist; Accelerate is `use_symbol`). UI checklist shows each optional symbol as an explicit choice.

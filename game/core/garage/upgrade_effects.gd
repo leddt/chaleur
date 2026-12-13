@@ -14,7 +14,7 @@ const RESOLVED_ON_ACTIVATION: Array[String] = [SymbolKind.SCRAP, SymbolKind.ADJU
 ## Makes the symbols of `card_id` effective (no Heat cost, or cost paid):
 ## "+", Scrap and Adjust Speed Limit become PENDING (resolved by the caller),
 ## Cooldown raises the quota, Slipstream boost raises the distance, Refresh is
-## on by default, Accelerate off.
+## off until the player switches it on (optional, like every non-mandatory symbol).
 static func activate(state: RaceState, card_id: String) -> void:
 	for s in SymbolBook.of_card(state, card_id):
 		if s["state"] != SymbolState.LOCKED:
@@ -27,7 +27,7 @@ static func activate(state: RaceState, card_id: String) -> void:
 			SymbolKind.SLIPSTREAM:
 				state.turn.slipstream_bonus += int(s["amount"])
 			SymbolKind.REFRESH:
-				s["on"] = true
+				s["on"] = false
 
 
 ## Marks an entry used, counts it `uses` times for Accelerate and emits
@@ -133,23 +133,22 @@ static func note_slipstream(state: RaceState, p: PlayerState, chosen: Array[Dict
 		use(state, p, s, {"distance": int(s["amount"])})
 
 
-## End of React: Refresh symbols left on are used, then every Accelerate icon
-## switched on adds +1 Speed per symbol used this turn. Returns the Speed added.
-static func finish_react(state: RaceState, p: PlayerState) -> int:
+## End of React: Refresh symbols left on are used.
+static func finish_react(state: RaceState, p: PlayerState) -> void:
 	for s in SymbolBook.find(state, SymbolKind.REFRESH, SymbolState.READY):
 		if s["on"]:
 			use(state, p, s)
-	var count := SymbolBook.used_count(state)
-	var bonus := 0
-	for s in SymbolBook.find(state, SymbolKind.ACCELERATE, SymbolState.READY):
-		if not s["on"]:
-			continue
-		s["state"] = SymbolState.USED
-		bonus += count
-		state.emit({
-			"type": "symbol_used", "p": p.id, "card": s["card"], "symbol": s["symbol"],
-			"kind": s["kind"], "amount": s["amount"], "bonus": count,
-		})
+
+
+## Accelerate used now: +1 Speed for every "+" symbol used so far this turn.
+## Not itself counted. Returns the Speed added (the caller moves the car).
+static func accelerate(state: RaceState, p: PlayerState, s: Dictionary) -> int:
+	var bonus := SymbolBook.used_count(state)
+	s["state"] = SymbolState.USED
+	state.emit({
+		"type": "symbol_used", "p": p.id, "card": s["card"], "symbol": s["symbol"],
+		"kind": s["kind"], "amount": s["amount"], "bonus": bonus,
+	})
 	return bonus
 
 

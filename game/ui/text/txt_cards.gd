@@ -92,7 +92,7 @@ static func symbol_description(kind: String, amount: int = 1) -> String:
 		"direct_play":
 			return "Tu peux jouer cette carte directement de ta main pendant la Réaction."
 		"accelerate":
-			return "+1 Vitesse pour chaque symbole utilisé ce tour (tous ou aucun)."
+			return "Facultatif : +1 Vitesse pour chaque symbole « + » déjà utilisé ce tour (Stress, Boost, « + » d'amélioration)."
 		_:
 			return "Effet spécial de carte."
 

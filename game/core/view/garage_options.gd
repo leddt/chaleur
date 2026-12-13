@@ -41,10 +41,8 @@ static func _turn(state: RaceState, p: int) -> Dictionary:
 			"card": s["card"], "symbol": s["symbol"], "kind": s["kind"], "amount": s["amount"],
 			"state": s["state"], "on": s["on"],
 		}
-		var cmd := {"card": s["card"], "symbol": s["symbol"]}
 		if s["kind"] == SymbolKind.ACCELERATE:
-			cmd.merge({"type": "set_accelerate", "on": true})
-			accelerate.append(view.merged(Commands.validate(state, p, cmd).to_option()))
+			accelerate.append(view.merged(_use_option(state, p, s)))
 		else:
 			symbols.append(view.merged(_use_option(state, p, s)))
 	return {

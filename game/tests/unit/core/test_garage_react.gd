@@ -99,7 +99,8 @@ func test_23_refresh() -> void:
 	var e: RaceEngine = t["e"]
 	var card := G.id_in(e, 0, "play", "upg_34_suspension")
 	var refresh: Dictionary = e.options(0)["garage"]["symbols"][0]
-	assert_eq([refresh["kind"], refresh["on"], refresh["ok"]], [SymbolKind.REFRESH, true, true])
+	assert_eq([refresh["kind"], refresh["on"], refresh["ok"]], [SymbolKind.REFRESH, false, true], "optional: off until chosen")
+	assert_true(_use(e, card, SymbolKind.REFRESH, {"on": true}).ok)
 	var ev := F.finish_turn(e, 0)
 	assert_eq(G.used(ev, SymbolKind.REFRESH).size(), 1)
 	assert_eq(F.of_type(ev, "refresh")[0]["cards"][0]["id"], card)
@@ -108,9 +109,8 @@ func test_23_refresh() -> void:
 	var off := G.turn(["upg_34_suspension"], deck)
 	var off_e: RaceEngine = off["e"]
 	var off_card := G.id_in(off_e, 0, "play", "upg_34_suspension")
-	assert_true(_use(off_e, off_card, SymbolKind.REFRESH, {"on": false}).ok)
 	ev = F.finish_turn(off_e, 0)
-	assert_eq(G.used(ev, SymbolKind.REFRESH), [])
+	assert_eq(G.used(ev, SymbolKind.REFRESH), [], "never applied unless the player chose it")
 	assert_true(off_card in off_e.state.player(0).discard)
 
 

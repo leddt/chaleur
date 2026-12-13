@@ -93,7 +93,7 @@ static func _turn_score(view: BotView, extra: int, cost: int) -> float:
 
 
 static func _judge(view: BotView, extra: int, cost: int) -> Dictionary:
-	var preview := view.engine.preview_move(view.player, extra + _accelerate_extra(view))
+	var preview := view.engine.preview_move(view.player, extra)
 	return BotEval.judge(preview, view.engine_heat() - cost)
 
 
@@ -137,6 +137,10 @@ static func _use_symbol(view: BotView, symbols: Array) -> Dictionary:
 						picks.append(str(c["id"]))
 			SymbolKind.SALVAGE:
 				picks = BotCards.best_cards(view.discard_pile(), int(s["amount"]), view.profile.heat_value)
+			SymbolKind.REFRESH:
+				if s["on"]:
+					continue
+				return {"type": "use_symbol", "card": s["card"], "symbol": s["symbol"], "args": {"on": true}}
 			_:
 				continue
 		return {"type": "use_symbol", "card": s["card"], "symbol": s["symbol"], "args": {"cards": picks}}
@@ -160,24 +164,13 @@ static func _direct_play(view: BotView, entries: Array, base: float) -> Dictiona
 	return {}
 
 
-## Turns one more Accelerate icon on when the extra Speed pays off.
+## Uses an Accelerate icon when the extra Speed pays off (after Boost and
+## Direct Play, so their "+" symbols count).
 static func _accelerate(view: BotView, garage: Dictionary) -> Dictionary:
 	var bonus := int(garage["accelerate_bonus"])
 	if bonus <= 0:
 		return {}
 	for acc: Dictionary in garage["accelerate"]:
-		if acc["ok"] and not acc["on"] and _turn_score(view, bonus, 0) > _turn_score(view, 0, 0):
-			return {"type": "set_accelerate", "card": acc["card"], "symbol": acc["symbol"], "on": true}
+		if acc["ok"] and _turn_score(view, bonus, 0) > _turn_score(view, 0, 0):
+			return {"type": "use_symbol", "card": acc["card"], "symbol": acc["symbol"]}
 	return {}
-
-
-## Speed the Accelerate icons already turned on will add at `end_react`.
-static func _accelerate_extra(view: BotView) -> int:
-	var garage: Variant = view.options["garage"]
-	if garage == null or not garage.has("accelerate"):
-		return 0
-	var on := 0
-	for acc: Dictionary in garage["accelerate"]:
-		if acc["on"]:
-			on += 1
-	return on * int(garage["accelerate_bonus"])

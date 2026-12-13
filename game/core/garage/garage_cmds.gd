@@ -1,6 +1,6 @@
 extends RefCounted
 ## Garage turn commands: `pay_cost`, `choose_speed` (REVEAL sub-steps),
-## `use_symbol`, `set_accelerate` (REACT).
+## `use_symbol` (REACT).
 
 const Piles := preload("res://core/state/piles.gd")
 const TurnGate := preload("res://core/resolve/turn_gate.gd")
@@ -10,9 +10,13 @@ const RevealGarage := preload("res://core/garage/reveal_garage.gd")
 const UpgradeEffects := preload("res://core/garage/upgrade_effects.gd")
 const SymbolBook := preload("res://core/garage/symbol_book.gd")
 const SymbolState := preload("res://core/garage/symbol_state.gd")
+const Movement := preload("res://core/resolve/movement.gd")
+const Speed := preload("res://core/resolve/speed.gd")
 
 ## Symbols triggered with `use_symbol` (the others apply on their own).
-const USABLE: Array[String] = [SymbolKind.SALVAGE, SymbolKind.REDUCE_STRESS, SymbolKind.REFRESH]
+const USABLE: Array[String] = [
+	SymbolKind.SALVAGE, SymbolKind.REDUCE_STRESS, SymbolKind.REFRESH, SymbolKind.ACCELERATE,
+]
 
 
 ## `{"type": "pay_cost", "card": String, "symbol": int}`.
@@ -71,7 +75,8 @@ static func apply_choose_speed(state: RaceState, p: int, cmd: Dictionary) -> int
 
 ## `{"type": "use_symbol", "card": String, "symbol": int, "args": {...}}`:
 ## Salvage `{"cards": [discard ids]}` (0..amount), Reduce Stress
-## `{"cards": [Stress ids in hand]}` (0..amount), Refresh `{"on": bool}`.
+## `{"cards": [Stress ids in hand]}` (0..amount), Refresh `{"on": bool}`,
+## Accelerate (no args): +1 Speed per "+" symbol used so far, moves at once.
 static func validate_use_symbol(state: RaceState, p: int, cmd: Dictionary) -> CmdResult:
 	var r := TurnGate.check(state, p, RaceStep.REACT)
 	if not r.ok:
@@ -88,6 +93,8 @@ static func validate_use_symbol(state: RaceState, p: int, cmd: Dictionary) -> Cm
 		return CmdResult.fail(&"bad_args")
 	if s["kind"] == SymbolKind.REFRESH:
 		return CmdResult.success() if (args as Dictionary).get("on") is bool else CmdResult.fail(&"bad_args")
+	if s["kind"] == SymbolKind.ACCELERATE:
+		return CmdResult.success()
 	return _check_picks(state, state.player(p), s, args)
 
 
@@ -112,30 +119,11 @@ static func apply_use_symbol(state: RaceState, p: int, cmd: Dictionary) -> int:
 				ps.hand.erase(id)
 				ps.discard.append(id)
 			UpgradeEffects.use(state, ps, s, {"cards": state.cards(ids)})
-	return Flow.STAY
-
-
-## `{"type": "set_accelerate", "card": String, "symbol": int, "on": bool}`:
-## applied when React ends.
-static func validate_set_accelerate(state: RaceState, p: int, cmd: Dictionary) -> CmdResult:
-	var r := TurnGate.check(state, p, RaceStep.REACT)
-	if not r.ok:
-		return r
-	r = _entry_check(state, cmd)
-	if not r.ok:
-		return r
-	if not cmd.get("on") is bool:
-		return CmdResult.fail(&"bad_args")
-	var s := _entry(state, cmd)
-	if s["kind"] != SymbolKind.ACCELERATE:
-		return CmdResult.fail(&"symbol_unavailable")
-	return state_reason(s)
-
-
-static func apply_set_accelerate(state: RaceState, p: int, cmd: Dictionary) -> int:
-	var s := _entry(state, cmd)
-	s["on"] = bool(cmd["on"])
-	state.emit({"type": "accelerate_set", "p": p, "card": s["card"], "symbol": s["symbol"], "on": s["on"]})
+		SymbolKind.ACCELERATE:
+			var bonus := UpgradeEffects.accelerate(state, ps, s)
+			state.turn.speed_parts.append({"source": "accelerate", "value": bonus})
+			Speed.emit_total(state, ps)
+			Movement.advance(state, ps, bonus, "accelerate")
 	return Flow.STAY
 
 
@@ -152,6 +140,8 @@ static func symbol_reason(state: RaceState, s: Dictionary) -> CmdResult:
 		return CmdResult.fail(&"no_stress_in_hand")
 	if s["kind"] == SymbolKind.SALVAGE and p.discard.is_empty():
 		return CmdResult.fail(&"discard_empty")
+	if s["kind"] == SymbolKind.ACCELERATE and SymbolBook.used_count(state) == 0:
+		return CmdResult.fail(&"no_plus_used")
 	return CmdResult.success()
 
 

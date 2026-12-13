@@ -16,7 +16,6 @@ const DirectPlay := preload("res://core/garage/direct_play.gd")
 const TYPES: Array[String] = [
 	"plan", "unplan", "cooldown", "boost", "adrenaline", "end_react", "slipstream", "discard",
 	"draft_pick", "garage_ready", "pay_cost", "choose_speed", "use_symbol", "direct_play",
-	"set_accelerate",
 ]
 
 
@@ -52,8 +51,6 @@ static func validate(state: RaceState, p: int, cmd: Dictionary) -> CmdResult:
 			return GarageCmds.validate_use_symbol(state, p, cmd)
 		"direct_play":
 			return DirectPlay.validate(state, p, cmd)
-		"set_accelerate":
-			return GarageCmds.validate_set_accelerate(state, p, cmd)
 	return CmdResult.fail(&"unknown_command", {"type": str(cmd.get("type", ""))})
 
 
@@ -89,8 +86,6 @@ static func apply(state: RaceState, p: int, cmd: Dictionary) -> void:
 			directive = GarageCmds.apply_use_symbol(state, p, cmd)
 		"direct_play":
 			directive = DirectPlay.apply(state, p, cmd)
-		"set_accelerate":
-			directive = GarageCmds.apply_set_accelerate(state, p, cmd)
 	match directive:
 		Flow.FINISH_STEP:
 			TurnFlow.finish_step(state)

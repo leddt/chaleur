@@ -85,14 +85,16 @@ static func _garage_react(o: Dictionary) -> Dictionary:
 	if g == null:
 		return {}
 	for s: Dictionary in g["symbols"]:
+		if s["ok"] and s["kind"] == SymbolKind.REFRESH and not s["on"]:
+			return {"type": "use_symbol", "card": s["card"], "symbol": s["symbol"], "args": {"on": true}}
 		if s["ok"] and s["kind"] != SymbolKind.REFRESH:
 			return {"type": "use_symbol", "card": s["card"], "symbol": s["symbol"], "args": {"cards": []}}
 	for dp: Dictionary in g["direct_play"]:
 		if dp["ok"] and dp["cost_payable"]:
 			return {"type": "direct_play", "card": dp["card"]}
 	for acc: Dictionary in g["accelerate"]:
-		if acc["ok"] and not acc["on"]:
-			return {"type": "set_accelerate", "card": acc["card"], "symbol": acc["symbol"], "on": true}
+		if acc["ok"]:
+			return {"type": "use_symbol", "card": acc["card"], "symbol": acc["symbol"]}
 	return {}
 
 

@@ -133,14 +133,9 @@ static func validate_end_react(state: RaceState, p: int, _cmd: Dictionary) -> Cm
 	return CmdResult.success()
 
 
-## Ends React; Garage Refresh / Accelerate choices apply now (Accelerate moves the car).
+## Ends React; Garage Refresh choices apply now.
 static func apply_end_react(state: RaceState, p: int, _cmd: Dictionary) -> int:
-	var ps := state.player(p)
-	var bonus := UpgradeEffects.finish_react(state, ps)
-	if bonus > 0:
-		state.turn.speed_parts.append({"source": "accelerate", "value": bonus})
-		Speed.emit_total(state, ps)
-		Movement.advance(state, ps, bonus, "accelerate")
+	UpgradeEffects.finish_react(state, state.player(p))
 	return Flow.FINISH_STEP
 
 

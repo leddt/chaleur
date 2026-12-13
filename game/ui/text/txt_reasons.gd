@@ -56,6 +56,7 @@ const _REASONS := {
 	"not_stress_card": "Choisis uniquement des cartes Stress.",
 	"too_many_cards": ["Tu peux choisir au plus {max} carte{max_s}.", "Tu as choisi trop de cartes."],
 	"discard_empty": "Ta défausse est vide.",
+	"no_plus_used": "Aucun symbole « + » utilisé ce tour (Stress, Boost ou « + » d'amélioration).",
 	"not_in_discard": "Cette carte n'est pas dans ta défausse.",
 	# --- Slipstream / discard ---------------------------------------------------
 	"no_car_ahead": "Aucune voiture juste devant ou à côté de toi.",
@@ -74,6 +75,13 @@ const _REASONS := {
 	"not_your_pick": "Ce n'est pas ton tour de choisir.",
 	"card_not_in_market": "Cette carte n'est plus disponible.",
 	"already_ready": "Tu es déjà prêt.",
+	"garage_pool": "Choisis au moins un paquet de cartes Amélioration (de base ou avancées).",
+	# --- Session (start / resume / online) --------------------------------------
+	"no_match": "Aucune course en cours.",
+	"remote_seat": "Une course locale ne peut pas avoir de pilote en ligne.",
+	"no_save": "Aucune course sauvegardée.",
+	"save_invalid": "La sauvegarde est illisible : elle a été effacée.",
+	"sent": "Action envoyée, en attente de l'hôte.",
 }
 
 

@@ -129,7 +129,6 @@ Spot 0 is on the Race Line. Positions are `{"progress": int, "spot": int}`.
 | `choose_speed` | `card:String`, `speed:int` | REVEAL_CHOICE |
 | `use_symbol` | `card`, `symbol`, `args` | REACT: Salvage `{"cards": [discard ids]}` (0..#), Reduce Stress `{"cards": [Stress ids in hand]}` (0..#), Refresh `{"on": bool}` |
 | `direct_play` | `card:String`, `speed:int` (multi-speed cards only) | REACT |
-| `set_accelerate` | `card`, `symbol`, `on:bool` | REACT (applied at `end_react`) |
 
 Plan validation: the gear jump must be ≤ 2. A jump of 2 costs 1 Heat (needs ≥ 1
 in the Engine). Exactly `gear` cards, no Heat. **Cluttered hand** (fewer
@@ -176,11 +175,12 @@ are listed in braces.
 | `card_not_in_market` {card} | DRAFT: not in the market (or already taken) |
 | `already_ready` | GARAGE_REVIEW: `garage_ready` sent twice |
 | `invalid_speed` {speed, speeds} | `choose_speed` / `direct_play`: value not printed on the card (`speeds` empty: no choice pending for that card) |
-| `symbol_unavailable` {card?} | not a symbol of a card in play, a symbol that applies by itself ("+", Scrap, ASL, Slipstream, Cooldown via `cooldown`, Direct Play via `direct_play`), a fallen-back card, `pay_cost` on something else than an unpaid Heat cost, `set_accelerate` on another symbol |
+| `symbol_unavailable` {card?} | not a symbol of a card in play, a symbol that applies by itself ("+", Scrap, ASL, Slipstream, Cooldown via `cooldown`, Direct Play via `direct_play`), a fallen-back card, `pay_cost` on something else than an unpaid Heat cost |
 | `symbol_used` | symbol already used this turn |
 | `cost_unpaid` | the card's Heat cost is not settled yet |
 | `no_stress_in_hand` | Reduce Stress without Stress in hand |
 | `discard_empty` | Salvage with an empty discard pile |
+| `no_plus_used` | Accelerate before any "+" symbol (upgrade "+", Stress, Boost) was used this turn |
 | `too_many_cards` {max} | more cards than the symbol's # |
 | `not_in_discard` {card} | Salvage pick not in the discard |
 | `not_stress_card` {card} | Reduce Stress pick is not a Stress card in hand |
@@ -226,8 +226,8 @@ Step `skipped` reasons (`step` event `reason`):
               "drafted": [[cards] per player], "ready": [p], "quick_start": bool, "deck_count": int},
     # this player's own turn only:
     "symbols": [{"card", "symbol", "kind", "amount", "state", "on", "ok", "reason"?}],  # ok = use_symbol possible now
-    "accelerate": [{"card", "symbol", "kind", "amount", "state", "on", "ok", "reason"?}], # ok = set_accelerate possible
-    "accelerate_bonus": int,  # symbols counted right now: each Accelerate icon on adds this at end_react
+    "accelerate": [{"card", "symbol", "kind", "amount", "state", "on", "ok", "reason"?}], # ok = use_symbol possible now (reason no_plus_used when nothing to count)
+    "accelerate_bonus": int,  # "+" symbols used so far: what using an Accelerate icon now adds
     "costs": [{"card", "symbol", "amount", "ok", "reason"?, "affordable": bool}],     # REVEAL_COSTS; affordable = payable after cooldowns
     "choices": [{"card", "speeds": [ints]}],                                         # REVEAL_CHOICE
     "direct_play": [{"card", "speeds", "cost": int, "cost_payable": bool, "ok", "reason"?}],  # Direct Play cards in hand; cost_payable = Engine covers the cost now (ok && !cost_payable: fallback)
@@ -322,12 +322,12 @@ format.
 | `draft_discard` | `round`, `cards` (leftovers, out of the game) |
 | `draft_done` | `drafted` [[cards] per player], `quick_start` |
 | `garage_ready` | `p` (the last one is followed by the starting `draw`s and `round_started`) |
-| `symbol_used` | `p`, `card`, `symbol` (index), `kind`, `amount` + per kind: plus `results` [cards] · scrap `cards`, `reshuffled` · adjust_limit `limit_adjust` (turn total) · salvage / reduce_stress `cards` · slipstream `distance` (bonus) · accelerate `bonus` · cooldown / refresh / direct_play nothing more |
+| `symbol_used` | `p`, `card`, `symbol` (index), `kind`, `amount` + per kind: plus `results` [cards] · scrap `cards`, `reshuffled` · adjust_limit `limit_adjust` (turn total) · salvage / reduce_stress `cards` · slipstream `distance` (that symbol's extra spaces) · accelerate `bonus` · cooldown / refresh / direct_play nothing more |
 | `cost_paid` | `p`, `card`, `symbol`, `amount` (after `heat_paid` cause upgrade; replaces `symbol_used` for Heat) |
 | `cost_fallback` | `p`, `card`, `replacement` card or null (after the `flip` cause fallback) |
 | `speed_chosen` | `p`, `card`, `speed` |
 | `direct_play` | `p`, `card` (face up, leaves the hand) — then cost / fallback, symbols, `speed_total`, `move` |
-| `refresh_toggled` / `accelerate_set` | `p`, `card`, `symbol`, `on` |
+| `refresh_toggled` | `p`, `card`, `symbol`, `on` |
 | `refresh` | `p`, `cards` (step 9: back on top of the draw deck, before the `discard` cause replenish) |
 
 Gear changes are announced only in `plans_revealed`. `gear_set` is used for
@@ -420,7 +420,7 @@ Step 3, REVEAL stages: reveal cards → Stress flips → **"+" flips** (one flip
   cooldown is attributed to it (the first unused Cooldown symbol takes each
   cooldown).
 - **Slipstream boost (D12, optional per symbol)**: the rules say the 2 Spaces "may be increased by #"; each Slipstream symbol in play is optional on its own. `options.actions.slipstream.boost_choices` lists the reachable extra totals (subset sums staying before the finish line); the command `{"type":"slipstream","use":true,"boost":N}` uses exactly the symbols summing to N (fewest symbols), the others stay unused. `boost:false` = plain 2, `true`/absent = largest.
-- **Refresh**: on by default, `use_symbol {"on": false}` to decline; used at
+- **Refresh**: optional and off by default (never automatic): `use_symbol {"on": true}` to choose it, `{"on": false}` to change one's mind; used at
   `end_react`; the card goes on top of the draw deck in step 9 (and is usually
   drawn right back).
 - **Salvage / Reduce Stress**: `use_symbol` with 0..# cards (0 is allowed and
@@ -432,14 +432,15 @@ Step 3, REVEAL stages: reveal cards → Stress flips → **"+" flips** (one flip
   (`need_heat`; cool down first). Only a cost unpayable even after every
   cooldown falls back (random basic card, the car moves by that card instead);
   then "+", Scrap, ASL, its optional symbols, and the move (cause `direct_play`).
-- **Accelerate (D4–D6)**: literal PDF reading. `set_accelerate` toggles each
-  icon (off by default); at `end_react` every icon on adds +1 Speed per symbol
-  used this turn and moves the car (cause `accelerate`; counts for corners).
-  Counted (`TurnState.symbols_used`): each successful Stress flip, each
-  successful "+" flip, Boost, each Heat cost paid, Scrap, ASL, each Cooldown
-  symbol used, Salvage, Reduce Stress, Refresh (on), the Direct Play icon.
-  Not counted: Accelerate icons, the fallback flip (D14), failed flips (D13),
-  and Slipstream boost (used in step 6, after Accelerate is applied).
+- **Accelerate**: optional, used with `use_symbol {card, symbol}` (no args)
+  during React, at any moment the player chooses; the car moves at once
+  (cause `accelerate`; counts for corners). It adds +1 Speed for every "+"
+  symbol used so far this turn ("you must increase it for all symbols used"):
+  each successful "+" flip on upgrades, each successful Stress flip, Boost.
+  Nothing else counts (Heat, Scrap, ASL, Cooldown, Salvage, Refresh, Direct
+  Play, Slipstream, Accelerate itself, fallback flips D14, failed flips D13).
+  "+" used after an Accelerate do not add to it. Refused with `no_plus_used`
+  when no "+" was used yet. Each icon is used once.
 - Cluttered hand: no upgrade symbol applies; the cards are discarded in step 9.
 - Extra Heat upgrades are Heat cards (never playable outside a cluttered hand,
   never discardable, can be cooled down and then pay costs).
@@ -455,7 +456,7 @@ while `player` is in `pending_players()`), or `{}` when the race does not wait
 on that player. Every pending decision is covered: `draft_pick`,
 `garage_ready`, `plan` (cluttered hands included), `pay_cost` / `cooldown`
 (REVEAL_COSTS), `choose_speed`, React (`cooldown`, `use_symbol`,
-`adrenaline`, `boost`, `direct_play`, `set_accelerate`, `end_react`),
+`adrenaline`, `boost`, `direct_play`, `use_symbol`, `end_react`),
 `slipstream`, `discard`. Pure and deterministic; it reads only
 `options(player)`, `snapshot(player)` and `preview_move(player, …)`, never
 `engine.state` (no hidden information).

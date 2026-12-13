@@ -47,6 +47,14 @@ static func pending_costs(state: RaceState) -> Array[Dictionary]:
 	return find(state, SymbolKind.HEAT, SymbolState.PENDING)
 
 
-## Number of symbols counted by an Accelerate icon right now.
+## Kinds of `TurnState.symbols_used` entries that are "+" symbols: the "+"
+## printed on upgrades, Stress cards and Boost all reveal an extra card.
+const PLUS_KINDS: Array[String] = [SymbolKind.PLUS, CardKind.STRESS, "boost"]
+
+
+## Number of "+" symbols used so far this turn: what one Accelerate icon adds
+## (advanced rules: +1 Speed for every "+" symbol used, from Upgrades, Stress,
+## Boost…; it applies to all of them).
 static func used_count(state: RaceState) -> int:
-	return state.turn.symbols_used.size()
+	return state.turn.symbols_used.filter(func(u: Dictionary) -> bool:
+		return str(u["kind"]) in PLUS_KINDS).size()

@@ -8,6 +8,7 @@ extends RefCounted
 ## to a generic sentence.
 
 const GENERIC := "Action impossible pour le moment."
+const _Tracks := preload("res://ui/text/txt_tracks.gd")
 
 const _REASONS := {
 	# --- Turn / phase -----------------------------------------------------------
@@ -16,7 +17,9 @@ const _REASONS := {
 	"wrong_step": "Cette action n'est pas possible à cette étape.",
 	"unknown_command": GENERIC,
 	"player_count": "Une course compte de 1 à 6 voitures.",
-	"track": "Ce circuit ne peut pas être chargé.",
+	"track": _Tracks.TRACK_ERROR,
+	"track_missing": _Tracks.TRACK_MISSING,
+	"track_unplayable": _Tracks.TRACK_UNPLAYABLE,
 	"unknown_player": "Ce joueur ne fait pas partie de la course.",
 	"bad_args": "Choix incomplet ou invalide.",
 	"race_finished": "La course est terminée.",

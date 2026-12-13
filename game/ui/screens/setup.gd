@@ -1,39 +1,49 @@
 extends "res://ui/screens/common/screen_base.gd"
-## "Course locale" setup (DESIGN §7): track with live preview, laps, 1–6
+## "Course locale" setup (DESIGN §7): track (any number of built-in and
+## player tracks through the TrackPickerDialog) with live preview, laps, 1–6
 ## seats, Garage options, seed. Validates through SetupModel, remembers the
 ## seats in Settings.last_seats, then Session.start_local → entry route.
+## Route params: {"track_id": id} preselects a playable track.
 
 const SetupModel := preload("res://ui/screens/common/setup_model.gd")
 const SeatRow := preload("res://ui/screens/common/seat_row.gd")
 const TrackPreview := preload("res://ui/screens/common/track_preview.gd")
+const TrackField := preload("res://ui/screens/common/track_picker_field.gd")
+const SetupFooter := preload("res://ui/screens/common/setup_footer.gd")
 
 var model := SetupModel.new()
 var tracks: Array[TrackInfo] = []
 var preview: TrackPreview
+var track_field: TrackField
 var start_button: KitButton
 var seed_edit: LineEdit
 var _rows: VBoxContainer
 var _seat_title: Label
 var _add_button: KitButton
-var _track_info: Label
 var _laps_row: HBoxContainer
-var _track_row: HBoxContainer
 var _garage_row: HBoxContainer
 var _garage_hint: Label
 var _pools: HBoxContainer
 var _regular: CheckBox
 var _advanced: CheckBox
-var _status: Label
-var _status_icon: TextureRect
+var _footer_bar: SetupFooter
 
 
 func _build() -> void:
 	set_header(Txt.UI.SETUP_TITLE, Txt.UI.SETUP_EYEBROW)
 	music_context = &"lobby"
-	tracks = TrackLibrary.list()
+	tracks = TrackLibrary.list(true)
 	model.load_seats(Settings.last_seats)
-	if not tracks.is_empty():
+	var asked := str(route_params().get("track_id", ""))
+	var wanted := TrackLibrary.info(asked)
+	if wanted != null and wanted.playable:
+		model.set_track(wanted.id, wanted.default_laps)
+	elif not tracks.is_empty():
 		model.set_track(tracks[0].id, tracks[0].default_laps)
+	if asked != "" and (wanted == null or not wanted.playable):
+		# Asked for a draft or a deleted track: say why another one is shown.
+		KitToast.show_on.call_deferred(self, Txt.Tracks.error("not_found" if wanted == null else "track_unplayable"),
+				&"warning", 4.0)
 	var cols := Ui.hbox(20)
 	body.add_child(cols)
 	var left := Ui.vbox(16)
@@ -58,17 +68,15 @@ func _entered() -> void:
 func _track_panel() -> Control:
 	var panel := Ui.titled_panel(Txt.UI.SETUP_TRACK, &"flag")
 	var col: VBoxContainer = panel.get_child(0)
-	var names: Array = tracks.map(func(t: TrackInfo) -> String: return t.name)
-	_track_row = Ui.segmented(names, 0, _on_track)
-	col.add_child(_track_row)
+	track_field = TrackField.new()
+	track_field.track_picked.connect(_on_track)
+	track_field.create_requested.connect(_on_create_track)
+	col.add_child(track_field)
 	preview = TrackPreview.new()
 	preview.custom_minimum_size = Vector2(0, 178)
 	col.add_child(preview)
 	var row := Ui.hbox(10)
-	_track_info = Ui.label("", &"Muted", Look.FS_S)
-	_track_info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_track_info.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(_track_info)
+	row.add_child(Ui.spacer())
 	row.add_child(Ui.label(Txt.UI.SETUP_LAPS, &"", Look.FS_M))
 	_laps_row = Ui.segmented(["1", "2", "3"], model.laps - 1, func(i: int) -> void:
 		model.laps = i + 1
@@ -120,41 +128,13 @@ func _seats_panel() -> Control:
 
 
 func _footer() -> Control:
-	var bar := Ui.panel(&"Raised", 12)
-	var row := Ui.hbox(12)
-	bar.add_child(row)
-	# The seed is an expert option: folded behind « Options avancées ».
-	var seed_label := Ui.label(Txt.UI.SETUP_SEED_SHORT, &"", Look.FS_M)
-	seed_edit = LineEdit.new()
-	seed_edit.placeholder_text = Txt.UI.SETUP_SEED_RANDOM
-	seed_edit.custom_minimum_size = Vector2(130, 0)
-	seed_edit.tooltip_text = Txt.UI.SETUP_SEED_HINT
-	seed_edit.text = model.seed_text
-	seed_edit.text_changed.connect(func(t: String) -> void:
+	var bar := SetupFooter.new()
+	bar.build(model.seed_text, start_race, func(t: String) -> void:
 		model.seed_text = t
 		_refresh())
-	var advanced := KitButton.make(Txt.UI.SETUP_ADVANCED, KitButton.Variant.GHOST, &"settings")
-	advanced.tooltip_text = Txt.UI.SETUP_SEED_HINT
-	advanced.toggle_mode = true
-	advanced.toggled.connect(func(on: bool) -> void:
-		seed_label.visible = on
-		seed_edit.visible = on)
-	row.add_child(advanced)
-	row.add_child(seed_label)
-	row.add_child(seed_edit)
-	advanced.button_pressed = model.seed_text.strip_edges() != ""
-	seed_label.visible = advanced.button_pressed
-	seed_edit.visible = advanced.button_pressed
-	_status_icon = Ui.icon(&"info", 22, Look.TEXT_MUTED)
-	row.add_child(_status_icon)
-	_status = Ui.label("", &"", Look.FS_M)
-	_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	row.add_child(_status)
-	start_button = KitButton.make(Txt.UI.SETUP_START, KitButton.Variant.PRIMARY, &"flag", "Entrée")
-	start_button.custom_minimum_size = Vector2(250, 50)
-	start_button.pressed.connect(start_race)
-	row.add_child(start_button)
+	seed_edit = bar.seed_edit
+	start_button = bar.start_button
+	_footer_bar = bar
 	return bar
 
 
@@ -182,9 +162,9 @@ func _rebuild_rows() -> void:
 ## Re-reads the whole model into the widgets (cheap; called after any edit).
 func _refresh() -> void:
 	var info := _track()
+	track_field.show_info(info)
 	if info != null:
 		preview.set_track(info.id)
-		_track_info.text = Txt.UI.track_info(info.space_count, info.corner_count) + " · " + Txt.UI.setup_default_laps(info.default_laps)
 	Ui.set_segment(_laps_row, model.laps - 1)
 	var colors: Array[int] = []
 	for s in model.seats:
@@ -194,7 +174,6 @@ func _refresh() -> void:
 	_add_button.set_disabled_reason("" if model.seats.size() < SetupModel.MAX_SEATS else Txt.UI.SETUP_FULL)
 	var gi := SetupModel.GARAGE_MODES.find(model.garage_mode)
 	Ui.set_segment(_garage_row, gi)
-	Ui.set_segment(_track_row, tracks.find(info))
 	_regular.set_pressed_no_signal(model.pool_regular)
 	_advanced.set_pressed_no_signal(model.pool_advanced)
 	_garage_hint.text = [Txt.UI.SETUP_GARAGE_OFF_HINT, Txt.UI.GARAGE_DRAFT_HINT, Txt.UI.GARAGE_QUICK_HINT][gi]
@@ -213,21 +192,33 @@ func _refresh() -> void:
 
 
 func _set_status(text: String, icon_name: StringName, color: Color) -> void:
-	_status.text = text
-	_status.add_theme_color_override(&"font_color", color if color != Look.SUCCESS else Look.TEXT)
-	_status_icon.texture = Icons.tex(icon_name, 22, color)
+	_footer_bar.set_status(text, icon_name, color)
 
 
 func _track() -> TrackInfo:
-	for t in tracks:
-		if t.id == model.track_id:
-			return t
-	return null
+	return TrackLibrary.info(model.track_id) if model.track_id != "" else null
 
 
-func _on_track(i: int) -> void:
-	model.set_track(tracks[i].id, tracks[i].default_laps)
+## A track picked in the dialog (any playable built-in or player track).
+func choose_track(track_id: String) -> bool:
+	var info := TrackLibrary.info(track_id)
+	if info == null or not info.playable:
+		return false
+	model.set_track(info.id, info.default_laps)
 	_refresh()
+	return true
+
+
+func _on_track(track_id: String) -> void:
+	choose_track(track_id)
+
+
+## Empty « Mes circuits » in the dialog: open the editor (else the manager).
+func _on_create_track() -> void:
+	if Router.can_go(&"track_editor"):
+		Router.go(&"track_editor", {"new": true})
+	else:
+		Router.go(&"tracks")
 
 
 func _on_add() -> void:

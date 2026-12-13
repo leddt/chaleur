@@ -23,13 +23,17 @@ var _seat_peers: Dictionary = {}
 ## Seats of the match (the backend reads names / kinds for START / SEATS).
 var _seats: Array[SeatInfo] = []
 var _track_id := ""
+## Player track document sent in START / SYNC ({} for a built-in track).
+var _track_doc: Dictionary = {}
 
 
-func _init(p_engine: RaceEngine, viewers: Array[int], seats: Array[SeatInfo], p_track_id: String) -> void:
+func _init(p_engine: RaceEngine, viewers: Array[int], seats: Array[SeatInfo], p_track_id: String,
+		p_track_doc: Dictionary = {}) -> void:
 	super(p_engine, viewers)
 	spectator_sees_all = false
 	_seats = seats
 	_track_id = p_track_id
+	_track_doc = p_track_doc
 
 
 ## The host device sees private state of its own humans only: snapshots
@@ -101,6 +105,8 @@ func send_sync(seat: int, kind: String = MatchWire.SYNC, extra: Dictionary = {})
 		"seats": MatchWire.seats_for(_seats, seat), "events": events,
 		"sync": MatchWire.sync_part(engine, seat, true),
 	}
+	if not _track_doc.is_empty():
+		msg["track_doc"] = _track_doc
 	msg.merge(extra)
 	outgoing.emit(peer, msg)
 

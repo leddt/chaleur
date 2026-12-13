@@ -2,6 +2,8 @@ extends HBoxContainer
 ## The lobby itself (host and clients): invitation (share code or addresses,
 ## "Copier"), race options (host edits, clients read), the seat list and the
 ## footer ("Lancer" with the reason when disabled, or the "Prêt" toggle).
+## The track: any built-in or player track through « Changer » (host); clients
+## see the name, badge and preview, player tracks included (from the view).
 ## Widgets only: lobby.gd turns the signals into Net calls.
 
 signal start_pressed
@@ -16,11 +18,11 @@ const Ui := preload("res://ui/screens/common/ui_bits.gd")
 const Logic := preload("res://ui/screens/online/lobby_logic.gd")
 const SeatRow := preload("res://ui/screens/online/lobby_seat_row.gd")
 const TrackPreview := preload("res://ui/screens/common/track_preview.gd")
+const RacePanel := preload("res://ui/screens/online/lobby_race_panel.gd")
 
 var is_host := false
 var view: Dictionary = {}
 var me := -1
-var tracks: Array[TrackInfo] = []
 var code_label: Label
 var share_lines: Label
 var copy_button: KitButton
@@ -28,21 +30,17 @@ var start_button: KitButton
 var ready_button: KitButton
 var status_label: Label
 var preview: TrackPreview
+var race_panel: RacePanel
 var rows: VBoxContainer
 var add_bot: KitButton
 var add_remote: KitButton
 var _share_hint: Label
 var _share_value := ""
-var _summary: Label
-var _track_row: HBoxContainer
-var _laps_row: HBoxContainer
-var _garage_row: HBoxContainer
 var _status_icon: TextureRect
 
 
 func _init() -> void:
 	add_theme_constant_override(&"separation", 20)
-	tracks = TrackLibrary.list()
 
 
 ## Builds the widgets for a host or a client (once).
@@ -52,7 +50,11 @@ func build(host: bool) -> void:
 	left.custom_minimum_size = Vector2(420, 0)
 	add_child(left)
 	left.add_child(_share_panel())
-	left.add_child(_race_panel())
+	race_panel = RacePanel.new()
+	race_panel.build(is_host)
+	race_panel.race_changed.connect(func(id: String, laps: int, mode: String) -> void: race_changed.emit(id, laps, mode))
+	preview = race_panel.preview
+	left.add_child(race_panel)
 	var right := Ui.vbox(14)
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	add_child(right)
@@ -61,12 +63,13 @@ func build(host: bool) -> void:
 	right.add_child(_footer())
 
 
-## Re-reads a lobby view (Net.lobby()) and the share hints.
-func refresh(p_view: Dictionary, p_me: int, hints: Dictionary, status_text: String) -> void:
+## Re-reads a lobby view (Net.lobby()) and the share hints; [param track]
+## = Net.lobby_track() (the preview; player tracks come from the view).
+func refresh(p_view: Dictionary, p_me: int, hints: Dictionary, status_text: String, track: TrackModel = null) -> void:
 	view = p_view
 	me = p_me
 	_refresh_share(hints, status_text)
-	_refresh_race()
+	race_panel.refresh(view, track)
 	var seats: Array = view.get("seats", [])
 	while rows.get_child_count() < seats.size():
 		var row := SeatRow.new()
@@ -130,18 +133,6 @@ func _has_open_seat() -> bool:
 	return false
 
 
-func _refresh_race() -> void:
-	var track_id := str(view.get("track_id", ""))
-	var laps := Logic.laps_of(view)
-	var mode := Logic.garage_mode(view.get("garage", {}))
-	preview.set_track(track_id)
-	_summary.text = Txt.Net.race_summary(Ui.track_name(track_id), laps, Logic.garage_name(mode))
-	if is_host:
-		Ui.set_segment(_track_row, tracks.map(func(t: TrackInfo) -> String: return t.id).find(track_id))
-		Ui.set_segment(_laps_row, laps - 1)
-		Ui.set_segment(_garage_row, Logic.GARAGE_MODES.find(mode))
-
-
 func _refresh_footer() -> void:
 	if is_host:
 		var why := Logic.start_blocker(view)
@@ -193,36 +184,6 @@ func _share_panel() -> Control:
 	_share_hint = Ui.hint("", 380)
 	_share_hint.visible = is_host
 	col.add_child(_share_hint)
-	return panel
-
-
-func _race_panel() -> Control:
-	var panel := Ui.titled_panel(Txt.Net.RACE_TITLE, &"flag")
-	var col: VBoxContainer = panel.get_child(0)
-	preview = TrackPreview.new()
-	preview.custom_minimum_size = Vector2(0, 150 if is_host else 210)
-	col.add_child(preview)
-	_summary = Ui.label("", &"", Look.FS_M)
-	col.add_child(_summary)
-	if not is_host:
-		return panel
-	_summary.visible = false
-	_track_row = Ui.segmented(tracks.map(func(t: TrackInfo) -> String: return t.name), 0, func(i: int) -> void:
-		var t := tracks[i]
-		race_changed.emit(t.id, clampi(t.default_laps, 1, 3), Logic.garage_mode(view.get("garage", {}))))
-	col.add_child(_track_row)
-	var row := Ui.hbox(10)
-	var laps_label := Ui.label(Txt.UI.SETUP_LAPS, &"", Look.FS_M)
-	laps_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(laps_label)
-	_laps_row = Ui.segmented(["1", "2", "3"], 1, func(i: int) -> void:
-		race_changed.emit(str(view.get("track_id", "")), i + 1, Logic.garage_mode(view.get("garage", {}))))
-	_laps_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(_laps_row)
-	col.add_child(row)
-	_garage_row = Ui.segmented([Txt.UI.GARAGE_OFF, Txt.UI.GARAGE_DRAFT, Txt.UI.GARAGE_QUICK], 0, func(i: int) -> void:
-		race_changed.emit(str(view.get("track_id", "")), Logic.laps_of(view), Logic.GARAGE_MODES[i]))
-	col.add_child(_garage_row)
 	return panel
 
 

@@ -60,6 +60,34 @@ static func from_document(data: Dictionary) -> TrackStyle:
 	return style
 
 
+## The document `colors` block (v1 layout; components snapped to 1e-4,
+## grain colours re-derived when locked).
+func to_colors_document() -> Dictionary:
+	var dark := derive_dark(asphalt) if grain_locked else grain_dark
+	var light := derive_light(asphalt) if grain_locked else grain_light
+	return {
+		"asphalt": {
+			"base": color_to_array(asphalt), "grain_dark": color_to_array(dark),
+			"grain_light": color_to_array(light), "grain_locked": grain_locked,
+		},
+		"race_line": color_to_array(race_line),
+		"centerline": color_to_array(centerline),
+		"start_line": color_to_array(start_line),
+		"corner_line": color_to_array(corner_line),
+		"space_edge": color_to_array(space_edge, true),
+		"kerbs": {"a": color_to_array(kerb_a), "b": color_to_array(kerb_b)},
+		"vegetation": {"a": color_to_array(vegetation_a), "b": color_to_array(vegetation_b)},
+	}
+
+
+## `[r, g, b]` (or with alpha) snapped to 1e-4, as v1 writes colours.
+static func color_to_array(c: Color, with_alpha: bool = false) -> Array:
+	var out: Array = [snappedf(c.r, 0.0001), snappedf(c.g, 0.0001), snappedf(c.b, 0.0001)]
+	if with_alpha:
+		out.append(snappedf(c.a, 0.0001))
+	return out
+
+
 ## Grain colour derived from a base asphalt colour.
 static func derive_dark(base: Color) -> Color:
 	return _opaque(base.darkened(GRAIN_DARKEN))

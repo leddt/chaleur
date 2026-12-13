@@ -13,12 +13,14 @@ const _CARD_KEYS: Array[String] = [
 ]
 
 
+## [param track_doc]: the player track's document ({} for built-in tracks),
+## embedded so the race resumes on the same geometry.
 static func encode(snapshot: Dictionary, track_id: String, seats: Array[SeatInfo],
-		stats: MatchStats, journal: Array[Dictionary]) -> Dictionary:
+		stats: MatchStats, journal: Array[Dictionary], track_doc: Dictionary = {}) -> Dictionary:
 	if snapshot.is_empty():
 		return {}
 	var start := maxi(0, journal.size() - JOURNAL_TAIL)
-	return {
+	var out := {
 		"track_id": track_id,
 		"seats": SeatInfo.list_to_dicts(seats),
 		"snapshot": snapshot,
@@ -26,10 +28,13 @@ static func encode(snapshot: Dictionary, track_id: String, seats: Array[SeatInfo
 		"journal": journal.slice(start),
 		"saved_at": int(Time.get_unix_time_from_system()),
 	}
+	if not track_doc.is_empty():
+		out["track_doc"] = track_doc
+	return out
 
 
-## {engine: RaceEngine, track_id, seats: Array[SeatInfo], stats: MatchStats,
-## journal: Array[Dictionary]} or {} if [param data] is not a usable save.
+## {engine: RaceEngine, track_id, track_doc ({} if none), seats: Array[SeatInfo],
+## stats: MatchStats, journal: Array[Dictionary]} or {} if [param data] is not a usable save.
 static func decode(data: Dictionary) -> Dictionary:
 	var snap: Variant = data.get("snapshot")
 	var seat_list: Variant = data.get("seats")
@@ -53,10 +58,15 @@ static func decode(data: Dictionary) -> Dictionary:
 		for ev: Variant in saved_journal:
 			if ev is Dictionary:
 				journal.append(_ints_back(ev))
-	return {"engine": engine, "track_id": str(data["track_id"]), "seats": seats, "stats": stats, "journal": journal}
+	var track_doc: Variant = data.get("track_doc", {})
+	return {"engine": engine, "track_id": str(data["track_id"]),
+			"track_doc": track_doc if track_doc is Dictionary else {},
+			"seats": seats, "stats": stats, "journal": journal}
 
 
-## Menu summary of a save: {track_id, names, round, phase, saved_at}, {} if none.
+## Menu summary of a save: {track_id, track_name, track_builtin, names, round,
+## phase, saved_at}, {} if none. track_name: the embedded player track's
+## name, else the library's, else the id.
 static func summary(data: Dictionary) -> Dictionary:
 	var snap: Variant = data.get("snapshot")
 	if not snap is Dictionary:
@@ -64,11 +74,20 @@ static func summary(data: Dictionary) -> Dictionary:
 	var names: Array[String] = []
 	for s in SeatInfo.list_from_dicts(data.get("seats", [])):
 		names.append(s.name)
+	var track_id := str(data.get("track_id", ""))
 	return {
-		"track_id": str(data.get("track_id", "")), "names": names,
+		"track_id": track_id, "track_name": _track_name(track_id, data.get("track_doc")),
+		"track_builtin": not TrackLibrary.is_user_id(track_id), "names": names,
 		"round": int((snap as Dictionary).get("round", 0)), "phase": str((snap as Dictionary).get("phase", "")),
 		"saved_at": int(data.get("saved_at", 0)),
 	}
+
+
+static func _track_name(track_id: String, track_doc: Variant) -> String:
+	if track_doc is Dictionary and str((track_doc as Dictionary).get("name", "")).strip_edges() != "":
+		return str(track_doc["name"]).strip_edges()
+	var found := TrackLibrary.info(track_id)
+	return found.name if found != null else track_id
 
 
 ## Adds every full card dict (with "id") found in [param events] to [param registry].

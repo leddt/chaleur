@@ -10,6 +10,8 @@ const MatchWire := preload("res://session/match_wire.gd")
 const NetTransport := preload("res://net/net_transport.gd")
 const PeerGuard := preload("res://net/peer_guard.gd")
 const DropTracker := preload("res://net/drop_tracker.gd")
+const LobbyTrack := preload("res://net/lobby_track.gd")
+const HostHello := preload("res://net/host_hello.gd")
 
 signal lobby_changed(view: Dictionary)
 signal match_started
@@ -74,11 +76,15 @@ func set_seats(seats: Array[SeatInfo], handicaps: Array[int] = []) -> String:
 	return err
 
 
-func set_race(track_id: String, laps: int, garage: Dictionary) -> void:
-	lobby.track_id = track_id
+## "" or "track" / "track_unplayable" (unknown, invalid or draft track: the
+## lobby keeps its previous track; laps and garage are still applied). A
+## player track's document is put in the lobby view (net/lobby_track.gd).
+func set_race(track_id: String, laps: int, garage: Dictionary) -> String:
+	var err := LobbyTrack.choose(lobby, track_id)
 	lobby.laps = maxi(0, laps)
 	lobby.garage = garage.duplicate()
 	broadcast_lobby()
+	return err
 
 
 ## Starts the match (new random seed, hidden). "" or a reason key
@@ -97,6 +103,7 @@ func start_match(seed_value: int = -1) -> String:
 		backend.connect(&"outgoing", _send)
 	if not session.start_host(cfg, lobby.track_id, lobby.seat_infos(), lobby.seat_peers(), wire):
 		return str(session.last_error)
+	LobbyTrack.apply(lobby, lobby.track_id, session.track_model())   # the file may have changed since set_race
 	lobby.in_race = true
 	_drops.clear()
 	broadcast_lobby()
@@ -226,7 +233,7 @@ func _on_message(peer: int, msg: Dictionary) -> void:
 		return
 	var seat := lobby.seat_of_peer(peer)
 	if seat < 0:
-		_on_hello(peer, msg)
+		HostHello.handle(self, peer, msg)
 		return
 	if NetProtocol.check_from_client(msg) != "":
 		return
@@ -240,28 +247,3 @@ func _on_message(peer: int, msg: Dictionary) -> void:
 		MatchWire.CMD:
 			if session.is_host():
 				session.match_backend().receive(peer, msg)
-
-
-func _on_hello(peer: int, msg: Dictionary) -> void:
-	var err := NetProtocol.check_hello(msg)
-	if err == "" and str(msg["token"]) in _banned:
-		err = "kicked"
-	var claim := {}
-	if err == "":
-		claim = lobby.claim(peer, str(msg["name"]), int(msg["color"]), str(msg["token"]))
-		err = str(claim["error"])
-	if err != "":
-		transport.send(peer, {"t": NetProtocol.REFUSE, "reason": err})
-		_guard.kick_later(peer, KICK_DELAY)
-		return
-	_guard.greeted(peer)
-	var seat := int(claim["seat"])
-	var previous := int(claim["previous"])
-	if previous != 0 and previous != peer:
-		transport.kick(previous)
-	transport.send(peer, {"t": NetProtocol.WELCOME, "v": NetProtocol.PROTOCOL_VERSION, "seat": seat})
-	broadcast_lobby()
-	if lobby.in_race and session.is_host():
-		_drops.forget(seat)
-		session.restore_remote_seat(seat, peer)
-		seat_returned.emit(seat)

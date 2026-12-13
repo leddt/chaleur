@@ -73,7 +73,8 @@ static func check_from_host(msg: Dictionary) -> String:
 		START, SYNC:
 			ok = (msg.get("viewer") is int and msg.get("track_id") is String
 					and msg.get("events") is Array and _seats_ok(msg.get("seats"))
-					and check_sync(msg.get("sync"), true))
+					and check_sync(msg.get("sync"), true)
+					and (not msg.has("track_doc") or msg["track_doc"] is Dictionary))
 		REFUSED:
 			ok = msg.get("p") is int and msg.get("reason") is String and msg.get("args") is Dictionary
 		SEATS:

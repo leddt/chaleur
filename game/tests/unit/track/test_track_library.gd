@@ -15,13 +15,15 @@ func test_list_contains_shipped_tracks() -> void:
 	assert_eq((by_id["orsainville"] as TrackInfo).corner_count, 5)
 
 
-func test_list_is_sorted_by_name() -> void:
-	var names: Array[String] = []
-	for info in TrackLibrary.list():
-		names.append(info.name.to_lower())
-	var sorted := names.duplicate()
-	sorted.sort()
-	assert_eq(names, sorted)
+func test_list_is_builtins_then_user_each_sorted_by_name() -> void:
+	var all := TrackLibrary.list()
+	var builtin := TrackLibrary.list_builtin()
+	assert_eq(all.size(), builtin.size() + TrackLibrary.list_user().size())
+	for i in all.size():
+		assert_eq(all[i].is_builtin, i < builtin.size(), "built-ins come first")
+	for group: Array[TrackInfo] in [builtin, TrackLibrary.list_user()]:
+		for i in range(1, group.size()):
+			assert_true(group[i - 1].name.naturalnocasecmp_to(group[i].name) <= 0)
 
 
 func test_load_is_cached_and_unknown_is_null() -> void:

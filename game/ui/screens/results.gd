@@ -21,7 +21,8 @@ func _build() -> void:
 	ranking = _final_ranking()
 	var cfg := Session.config()
 	var laps := cfg.laps if cfg != null else 1
-	set_header(Txt.UI.RESULTS_TITLE, Txt.UI.results_eyebrow(Ui.track_name(Session.track_id), laps))
+	var shown := Session.track_name() if Session.track_name() != "" else Ui.track_name(Session.track_id)
+	set_header(Txt.UI.RESULTS_TITLE, Txt.UI.results_eyebrow(shown, laps))
 	back_button.text = Txt.UI.RESULTS_MENU
 	var col := Ui.vbox(16)
 	body.add_child(col)

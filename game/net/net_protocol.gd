@@ -10,7 +10,7 @@ extends RefCounted
 const MatchWire := preload("res://session/match_wire.gd")
 
 ## Bump on any wire change: a client of another version is refused cleanly.
-const PROTOCOL_VERSION := 1
+const PROTOCOL_VERSION := 2
 const GAME := "chaleur"
 
 const HELLO := "hello"          # client → host
@@ -145,7 +145,9 @@ static func check_lobby_view(v: Variant) -> bool:
 		return false
 	var d: Dictionary = v
 	if not (d.get("track_id") is String and d.get("laps") is int and d.get("garage") is Dictionary
-			and d.get("in_race") is bool and d.get("seats") is Array):
+			and d.get("in_race") is bool and d.get("seats") is Array
+			and d.get("track_name") is String and d.get("track_builtin") is bool
+			and (not d.has("track_doc") or d["track_doc"] is Dictionary)):
 		return false
 	var seats: Array = d["seats"]
 	if seats.size() > MatchWire.MAX_SEATS:

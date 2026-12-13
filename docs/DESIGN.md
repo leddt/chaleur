@@ -250,7 +250,84 @@ Port v1 transport (ENet listen-server, noray NAT punch/relay with the same share
 - Journal / narration: third person for other drivers; redundant lines (« + » symbols, slipstream move, corner Heat) are folded into the action they belong to; a resumed race restores the tracker, strip and narration of the current turn.
 - Quick-start Garage: each local human sees « Tes améliorations » (title + rules of the dealt upgrades) at their first plan. The Garage help page shows an icon legend of the symbols (mandatory ones flagged).
 - Sounds: every flip / symbol / Refresh toggle / payment has its own cue; podium cue on ranks; `KitButton.press_cue` (`ui_back` for back / cancel). `Music.shutdown()` / `Sfx.shutdown()` release streams on exit.
-- Session layering: `session_view.gd` = state + queries; `session_local.gd` = match signals, lifecycle, save flags; `session.gd` = online + `seats_changed`. Backends emit through `MatchBackend._publish` / `_refuse`.
+- Session layering: `session_view.gd` = state + queries; `session_match.gd` = match signals, commands, bot pump, autosave; `session_local.gd` = lifecycle (start / restart / end / resume); `session.gd` = online + `seats_changed` (see §14). Backends emit through `MatchBackend._publish` / `_refuse`.
 - Settings: F11 or Alt+Entrée toggles fullscreen. Setup: the seed is behind « Options avancées ».
 - Text: `Txt.UI` = `txt_ui.gd` (screens) extending `txt_ui_common.gd` (generic); `Txt.Race` = `txt_race.gd` → `txt_race_beats.gd` (beat captions) → `txt_race_actions.gd`.
 - Files still over 250 lines (accepted, split when next touched): txt_events 372, card_face 356, theme_controls 313, net_link 296, hand_view 291, session_local 287, race.gd 288, track_segmenter 280, lobby_room 270, net_host 267, gear_shifter 265, board_stage 263, setup 261, lobby 260, track_model 260, txt_race_actions 251.
+
+## 14. Track editor amendments (authoritative over earlier sections)
+
+The v1 track editor is back, rebuilt on the v2 patterns (kit components,
+`Look`, `screen_base`, `Router`, `Txt`, `KitToast` / `KitModal`, keyboard and
+status-bar hints). References: `game/track/README.md` (library, writes,
+validation, guard), `game/ui/kit/README.md` (TrackPicker, TrackThumb,
+TrackPickerDialog), `game/session/README.md` and `game/net/README.md` (track
+documents in saves and online). Screenshots: `docs/shots/tracks/`,
+`docs/shots/editor/` (drivers `ui/screens/common/tracks_shots.tscn`,
+`ui/screens/track_editor/editor_shots.tscn`).
+
+**Routes.**
+- `&"tracks"` « Circuits » (main menu entry): every built-in and player track
+  in a TrackPicker (drafts included, « Incomplet » chip), large preview,
+  stats and validation report; Nouveau circuit (N), Modifier (Entrée /
+  double click), Dupliquer (D), Renommer (R), Supprimer (S, confirmed),
+  Essayer (E: 1 human + 3 computers, never saved). Params `{"track_id"}`
+  select that track.
+- `&"track_editor"`: params `{"track_id": id}` (open), `{"new": true}`
+  (default oval), `{"copy_of": id, "name": copy name}` (an **unsaved** copy:
+  nothing is written until Enregistrer / Essayer). Modes Tracé / Cases /
+  Secteurs / Décor / Couleurs / Réglages (F1–F6) on the race board itself,
+  undo / redo (one step per gesture, recorded only if the gesture changed
+  something; refused mid-drag), live validation pinned under the inspector,
+  Enregistrer (Ctrl+S, works even while a text field has focus), Copie,
+  Essayer (saves first). Leaving with unsaved changes (Retour, Échap, the
+  window's close button) asks « Enregistrer avant de quitter ? » with
+  « Enregistrer et quitter » as the Entrée default, « Quitter sans
+  enregistrer » and « Continuer l'édition »; leaving goes back with
+  `Router.back({"track_id": id})` so « Circuits » (or the setup screen)
+  selects the track just edited.
+- `Router.back(params_patch := {})` merges a patch into the previous route's
+  params.
+
+**Built-in vs player tracks.** Built-ins live in `res://assets/tracks` (id =
+basename), player tracks in `user://tracks` (id `user:` + basename). Every
+picker (manager, setup dialog, lobby dialog, lobby field) groups them under
+« Circuits officiels » / « Mes circuits » with an « Officiel » / « Perso »
+chip. Players never rename, delete or overwrite a built-in: the editor opens
+it read-only (drags warn « Lecture seule »), « Dupliquer pour modifier »
+turns it into an unsaved player copy. Only a game run from the sources
+(`TrackLibrary.can_write_builtin()`, feature "editor") saves built-ins in
+place.
+
+**TrackLibrary write API** (`track/track_store.gd`): `save_user(doc, name,
+existing_id := "")`, `save_builtin(doc, basename)` (sources only),
+`duplicate_track(id, new_name)`, `rename(id, new_name)`, `delete_user(id)`,
+`name_error(name, except_id)`, `unique_name(base, suffix)`, `slugify(name)`;
+failures return `""` / `false` with `TrackLibrary.last_error`
+(`Txt.Tracks.error`). Writes are atomic (temporary file checked, then
+renamed). Listing is sorted with accents folded and keeps track summaries in
+a persistent index keyed by file content (`track/track_index.gd`);
+`TrackInfo.revision` changes on every save (thumbnail cache key).
+
+**Playable implies network-safe.** `TrackValidator` applies
+`TrackDocGuard`'s limits as errors (points, scenery, bleachers and crowd
+budget, map bounds, loop length), so a saved playable track is always
+accepted by clients; the guard also refuses scenery over the drawing budget
+(`doc_too_heavy`). The editor clamps drags into the map and refuses points /
+items past the caps. Race pickers (setup and lobby) list playable tracks
+only, any number of them, through `TrackPickerDialog` (search from 7
+tracks, type-to-search); the setup screen explains a requested draft /
+missing track; `Net.set_race` refuses drafts (`track_unplayable`).
+
+**Online track transfer.** Built-ins are referenced by id; a player track's
+document travels in the lobby view (preview) and in START / SYNC, checked by
+`TrackDocGuard` on the client (≤ 1 MiB; protocol version 2). When the host
+runs from the sources its built-ins travel as documents too (they may differ
+from the shipped files), and clients use that document. Saves embed the
+document of player tracks (and of built-ins in developer builds); resume
+uses the embedded document as a trusted local save and never falls back to
+a file that may hold another geometry.
+
+**Files.** Over 250 lines after this feature: none of the new files;
+accepted older ones as listed in §13 (`session_local.gd` is now 126 lines,
+`net_host.gd` 249, `lobby.gd` 251, `setup.gd` 252).

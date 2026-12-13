@@ -13,6 +13,7 @@ signal route_changed(route: StringName)
 
 const ROUTES: Array[StringName] = [
 	&"main_menu", &"setup", &"lobby", &"garage", &"race", &"results", &"settings", &"how_to_play",
+	&"tracks", &"track_editor",
 ]
 const SCREEN_DIR := "res://ui/screens"
 const HISTORY_MAX := 16
@@ -41,12 +42,16 @@ func go(route: StringName, route_params: Dictionary = {}) -> bool:
 	return await _change(route, route_params, true)
 
 
-## Back to the previous route (with its params); false when there is none.
-func back() -> bool:
+## Back to the previous route (with its params, overridden by
+## [param params_patch]: e.g. the track editor makes « Circuits » select the
+## track just edited); false when there is none.
+func back(params_patch: Dictionary = {}) -> bool:
 	if _history.is_empty():
 		return false
 	var prev: Dictionary = _history.pop_back()
-	return await _change(prev["route"], prev["params"], false)
+	var prev_params: Dictionary = (prev["params"] as Dictionary).duplicate()
+	prev_params.merge(params_patch, true)
+	return await _change(prev["route"], prev_params, false)
 
 
 func can_go(route: StringName) -> bool:

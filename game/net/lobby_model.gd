@@ -16,6 +16,10 @@ const MAX_SEATS := 6
 ## ready: bool}.
 var slots: Array[Dictionary] = []
 var track_id := "limoilou"
+## Display name of the track (public view `track_name`; "" = the id).
+var track_name := "Limoilou"
+## Player track document for the clients' preview ({} for a built-in track).
+var track_doc: Dictionary = {}
 ## 0 = the track's default laps.
 var laps := 0
 var garage: Dictionary = {"enabled": false, "regular": true, "advanced": false, "quick_start": false}
@@ -176,7 +180,12 @@ func public_view() -> Dictionary:
 				"bot_level": s["bot_level"], "handicap": s["handicap"], "ready": s["ready"],
 				"open": s["kind"] == "remote" and s["token"] == "",
 				"connected": s["kind"] != "remote" or int(s["peer"]) != 0})
-	return {"track_id": track_id, "laps": laps, "garage": garage.duplicate(), "in_race": in_race, "seats": seats}
+	var view := {"track_id": track_id, "track_name": track_name if track_name != "" else track_id,
+			"track_builtin": not track_id.begins_with(TrackLibrary.USER_PREFIX),
+			"laps": laps, "garage": garage.duplicate(), "in_race": in_race, "seats": seats}
+	if not track_doc.is_empty():
+		view["track_doc"] = track_doc
+	return view
 
 
 func _held(i: int) -> bool:

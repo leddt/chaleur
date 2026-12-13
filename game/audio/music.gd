@@ -64,8 +64,16 @@ func shutdown() -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_EXIT_TREE or what == NOTIFICATION_WM_CLOSE_REQUEST:
+	if what == NOTIFICATION_EXIT_TREE:
 		shutdown()
+	elif what == NOTIFICATION_WM_CLOSE_REQUEST and _quit_accepted():
+		shutdown()
+
+
+## A screen (the track editor) may veto the window close to ask first; the
+## sound must keep playing when the player chooses to stay.
+func _quit_accepted() -> bool:
+	return not is_inside_tree() or get_tree().is_auto_accept_quit()
 
 
 ## Switches the current song to `context` (one of [constant CONTEXTS]); starts the

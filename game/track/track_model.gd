@@ -14,7 +14,7 @@ var start_stress: int = TrackDocument.DEFAULT_START_STRESS
 var style: TrackStyle
 var ground_theme: String = TrackGround.DEFAULT_THEME
 var decorations: Array[TrackDecor.Item] = []
-## Raw JSON document (e.g. to send a user track over the network).
+## JSON document (TrackDocument.to_dict: e.g. to send a user track over the network).
 var document: Dictionary = {}
 ## Segmentation result (geometric frontiers and dense centerline samples).
 var segmentation: TrackSegmentation
@@ -48,7 +48,7 @@ static func from_document(doc: TrackDocument, track_id: String) -> TrackModel:
 	model.style = doc.style
 	model.ground_theme = doc.ground_theme
 	model.decorations = doc.decorations
-	model.document = doc.raw
+	model.document = doc.to_dict()
 	model.segmentation = seg
 	model.start_geom = posmod(doc.start_space, n)
 	model._baked = doc.spline.baked_points(TrackGeometry.DRAW_BAKE_INTERVAL)

@@ -36,7 +36,7 @@ func _ready() -> void:
 	_session.save_store = SaveStore.new("user://attract/unused.json")
 	add_child(_session)
 	_session.events_published.connect(_on_events)
-	_track_index = randi() % maxi(TrackLibrary.list().size(), 1)
+	_track_index = randi() % maxi(TrackLibrary.list_builtin(true).size(), 1)
 	_new_race()
 	_loop()
 
@@ -54,7 +54,7 @@ func _new_race() -> void:
 	_queue.clear()
 	if _session.has_match():
 		_session.end_match()
-	var tracks := TrackLibrary.list()
+	var tracks := TrackLibrary.list_builtin(true)
 	if tracks.is_empty():
 		return
 	var info: TrackInfo = tracks[_track_index % tracks.size()]

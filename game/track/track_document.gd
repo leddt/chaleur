@@ -11,6 +11,20 @@ const MIN_LAPS := 1
 const MAX_LAPS := 6
 const DEFAULT_START_HEAT := 6
 const DEFAULT_START_STRESS := 3
+## Editor bounds (v1): start Heat / Stress cards.
+const MAX_START_HEAT := 12
+const MAX_START_STRESS := 12
+
+## Keys written by to_dict (other keys of `raw` are copied through).
+const _WRITTEN_KEYS: Array[String] = [
+	"version", "name", "ground_theme", "colors", "spline", "segmentation", "start_space",
+	"start_heat", "start_stress", "default_laps", "corners", "kerbs", "sector_flip_race_line",
+	"decorations",
+]
+## Pre-`colors` flat asphalt keys (read by TrackStyle, replaced by `colors`).
+const _LEGACY_KEYS: Array[String] = [
+	"asphalt_color", "asphalt_grain_dark", "asphalt_grain_light", "asphalt_grain_locked",
+]
 
 
 ## A corner as authored: the corner line is the exit frontier of `space`.
@@ -36,8 +50,8 @@ class KerbSpec:
 
 var raw: Dictionary = {}
 var name: String = ""
-var spline: TrackSpline
-var seg_params: TrackSegmenter.Params
+var spline: TrackSpline = TrackSpline.new()
+var seg_params: TrackSegmenter.Params = TrackSegmenter.Params.new()
 ## Geometric space whose entry frontier is the start/finish line (not wrapped yet).
 var start_space: int = 0
 var corners: Array[CornerSpec] = []
@@ -48,7 +62,7 @@ var start_heat: int = DEFAULT_START_HEAT
 var start_stress: int = DEFAULT_START_STRESS
 var default_laps: int = DEFAULT_LAPS
 var ground_theme: String = TrackGround.DEFAULT_THEME
-var style: TrackStyle
+var style: TrackStyle = TrackStyle.new()
 var decorations: Array[TrackDecor.Item] = []
 
 
@@ -85,6 +99,59 @@ static func parse(data: Dictionary) -> TrackDocument:
 	doc.style = TrackStyle.from_document(data)
 	doc.decorations = TrackDecor.from_document(data)
 	return doc
+
+
+## A fresh document for the editor: the v1 default oval, default settings.
+static func create_default(track_name: String = "") -> TrackDocument:
+	var doc := TrackDocument.new()
+	doc.name = track_name.strip_edges()
+	doc.spline = TrackSpline.make_default_oval()
+	doc.seg_params = TrackSegmenter.Params.new()
+	doc.seg_params.target_space_len = doc.seg_params.car_length
+	doc.style = TrackStyle.new()
+	return doc
+
+
+## The JSON document (v1 layout, inverse of parse): every known field is
+## written from the parsed values; unknown keys of `raw` are kept.
+func to_dict() -> Dictionary:
+	var out := {}
+	for key: Variant in raw:
+		if not str(key) in _WRITTEN_KEYS and not str(key) in _LEGACY_KEYS:
+			out[key] = raw[key]
+	var corner_list: Array = []
+	for c in _sorted_by_space(corners):
+		var spec: CornerSpec = c
+		corner_list.append({"space": spec.space, "speed_limit": spec.limit, "outside": spec.outside,
+				"offset": [spec.badge_offset.x, spec.badge_offset.y]})
+	var kerb_list: Array = []
+	for k in _sorted_by_space(kerbs):
+		var kerb: KerbSpec = k
+		if kerb.inside or kerb.outside:
+			kerb_list.append({"space": kerb.space, "inside": kerb.inside, "outside": kerb.outside})
+	var keys := flipped_sectors.duplicate()
+	keys.sort()
+	var flips: Array = []
+	for key in keys:
+		flips.append({"key": key})
+	out.merge({
+		"version": VERSION, "name": name, "ground_theme": TrackGround.normalize(ground_theme),
+		"colors": (style if style != null else TrackStyle.new()).to_colors_document(),
+		"spline": spline.to_dict(),
+		"segmentation": {"algorithm": int(seg_params.algorithm), "car_length": seg_params.car_length,
+				"target_space_len": seg_params.target_space_len,
+				"forced_space_count": seg_params.forced_space_count},
+		"start_space": start_space, "start_heat": start_heat, "start_stress": start_stress,
+		"default_laps": default_laps, "corners": corner_list, "kerbs": kerb_list,
+		"sector_flip_race_line": flips, "decorations": TrackDecor.to_document(decorations),
+	}, true)
+	return out
+
+
+static func _sorted_by_space(items: Array) -> Array:
+	var out := items.duplicate()
+	out.sort_custom(func(a: Variant, b: Variant) -> bool: return int(a.space) < int(b.space))
+	return out
 
 
 static func _parse_segmentation(raw_seg: Variant) -> TrackSegmenter.Params:

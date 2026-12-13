@@ -108,6 +108,10 @@ func _on_message(peer: int, msg: Dictionary) -> void:
 			failed.emit(str(msg["reason"]))
 		NetProtocol.LOBBY:
 			lobby_view = msg["lobby"]
+			# Never trust a track document: a refused one is dropped (no preview).
+			if lobby_view.has("track_doc") and TrackDocGuard.check(lobby_view["track_doc"]) != "":
+				lobby_view.erase("track_doc")
+				rejected += 1
 			lobby_changed.emit(lobby_view.duplicate(true))
 		NetProtocol.TO_LOBBY:
 			if _ours():

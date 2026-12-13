@@ -161,15 +161,33 @@ static func my_seat(view: Dictionary, host: bool, client_seat: int) -> int:
 	return -1
 
 
-## Laps shown for a lobby view (0 = the track's default).
+## Laps shown for a lobby view (0 = the track's default: the local file for
+## a built-in track, the received document for a player track).
 static func laps_of(view: Dictionary) -> int:
 	var laps := int(view.get("laps", 0))
 	if laps > 0:
 		return laps
-	for info in TrackLibrary.list():
-		if info.id == str(view.get("track_id", "")):
-			return info.default_laps
-	return 1
+	var track_id := str(view.get("track_id", ""))
+	var doc: Variant = view.get("track_doc")
+	if TrackLibrary.is_user_id(track_id) and doc is Dictionary:
+		return clampi(int((doc as Dictionary).get("default_laps", 1)), 1, 3)
+	var info := TrackLibrary.info(track_id) if TrackLibrary.is_builtin_id(track_id) else null
+	return info.default_laps if info != null else 1
+
+
+## What the lobby shows of its track, from the view only (a client may not
+## have the host's player track): {id, name, builtin, stats}. [param track]
+## (Net.lobby_track(), may be null) gives the stats line.
+static func track_display(view: Dictionary, track: TrackModel, laps: int) -> Dictionary:
+	var track_id := str(view.get("track_id", ""))
+	var shown_name := str(view.get("track_name", ""))
+	if shown_name == "":
+		shown_name = track.name if track != null else track_id
+	var stats := ""
+	if track != null:
+		stats = Txt.Tracks.stats_line(track.space_count(), track.corners().size(), laps)
+	return {"id": track_id, "name": shown_name, "stats": stats,
+			"builtin": bool(view.get("track_builtin", not TrackLibrary.is_user_id(track_id)))}
 
 
 ## Seat label: "Humain local", "Humain à distance", "Ordinateur · Équilibré"

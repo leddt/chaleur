@@ -22,7 +22,7 @@ func test_known_routes_map_to_screen_files() -> void:
 	assert_eq(_router.scene_path(&"race"), "res://ui/screens/race.tscn")
 	assert_eq(_router.scene_path(&"how_to_play"), "res://ui/screens/how_to_play.tscn")
 	assert_eq(_router.scene_path(&"nowhere"), "")
-	assert_eq(RouterScript.ROUTES.size(), 8)
+	assert_eq(RouterScript.ROUTES.size(), 10)
 
 
 func test_unknown_route_stays_put() -> void:

@@ -1,6 +1,6 @@
 extends Node
 ## Read side of the Session autoload: state and every query a screen needs.
-## `session_local.gd` extends it with the signals, lifecycle, commands, bot
+## `session_match.gd` / `session_local.gd` extend it with the signals, lifecycle, commands, bot
 ## pump and save; `session.gd` with online matches.
 ## Contract: session/README.md.
 
@@ -148,6 +148,17 @@ func names() -> Array[String]:
 
 func track_model() -> TrackModel:
 	return _track
+
+
+## Display name of the match's track ("" without match). Use this rather
+## than a library lookup: an online client may not have the track file.
+func track_name() -> String:
+	return _track.name if _track != null else ""
+
+
+## True for a shipped track, false for a player track ("user:…").
+func track_is_builtin() -> bool:
+	return not TrackLibrary.is_user_id(track_id)
 
 
 func config() -> RaceConfig:

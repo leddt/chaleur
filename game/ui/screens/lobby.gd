@@ -38,7 +38,7 @@ func _build() -> void:
 	body.add_child(busy)
 	Net.failed.connect(_on_failed)
 	Net.status_changed.connect(_on_status)
-	Net.lobby_changed.connect(_on_lobby)
+	Net.lobby_changed.connect(func(_view: Dictionary) -> void: refresh_room())
 	Net.hints_changed.connect(refresh_room)
 	Net.match_started.connect(_on_match_started)
 	Net.left.connect(_on_left)
@@ -77,9 +77,9 @@ func host_game(relay: bool, server: String, port: int) -> void:
 		return
 	if not is_inside_tree():
 		return
-	var tracks := TrackLibrary.list()
-	if not tracks.is_empty():
-		Net.set_race(tracks[0].id, clampi(tracks[0].default_laps, 1, 3), Logic.garage_of("off"))
+	var first := TrackLibrary.list_builtin(true)   # built-ins first, as in the picker
+	if not first.is_empty():
+		Net.set_race(first[0].id, clampi(first[0].default_laps, 1, 3), Logic.garage_of("off"))
 	show_room()
 
 
@@ -139,12 +139,12 @@ func show_room() -> void:
 		room = Room.new()
 		room.build(_room_host)
 		room.start_pressed.connect(start)
-		room.ready_toggled.connect(_on_ready_toggled)
+		room.ready_toggled.connect(Net.set_ready)
 		room.leave_pressed.connect(leave)
 		room.seats_requested.connect(_on_seats)
 		room.race_changed.connect(_on_race_changed)
 		room.kick_requested.connect(kick)
-		room.copied.connect(_on_copied)
+		room.copied.connect(func(_text: String) -> void: KitToast.show_on(self, Txt.Net.COPIED, &"success"))
 		body.add_child(room)
 	entry.visible = false
 	busy.visible = false
@@ -155,7 +155,8 @@ func show_room() -> void:
 func refresh_room() -> void:
 	if state == "room" and room != null and Net.is_online():
 		var view := Net.lobby()
-		room.refresh(view, Logic.my_seat(view, Net.is_host(), Net.my_seat()), Net.hints(), Txt.Net.status(Net.status))
+		room.refresh(view, Logic.my_seat(view, Net.is_host(), Net.my_seat()), Net.hints(), Txt.Net.status(Net.status),
+				Net.lobby_track())
 
 
 ## Host: "Lancer la course".
@@ -215,10 +216,6 @@ func _on_status(key: String) -> void:
 	refresh_room()
 
 
-func _on_lobby(_view: Dictionary) -> void:
-	refresh_room()
-
-
 func _on_left() -> void:
 	if state == "room":
 		show_entry("")
@@ -236,15 +233,9 @@ func _on_seats(seats: Array[SeatInfo]) -> void:
 
 
 func _on_race_changed(track_id: String, laps: int, mode: String) -> void:
-	Net.set_race(track_id, laps, Logic.garage_of(mode))
-
-
-func _on_ready_toggled(on: bool) -> void:
-	Net.set_ready(on)
-
-
-func _on_copied(_text: String) -> void:
-	KitToast.show_on(self, Txt.Net.COPIED, &"success")
+	var err := Net.set_race(track_id, laps, Logic.garage_of(mode))
+	if err != "":
+		KitToast.show_on(self, Txt.Tracks.error(err), &"warning", 3.5)
 
 
 # --- Identity ------------------------------------------------------------------------

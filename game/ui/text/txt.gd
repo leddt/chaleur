@@ -25,6 +25,10 @@ const Cards := preload("res://ui/text/txt_cards.gd")
 ## Online play: `Txt.Net.error(key)`, `Txt.Net.status(key)`, share hints.
 const Net := preload("res://ui/text/txt_net.gd")
 const Help := preload("res://ui/text/txt_help.gd")
+## Track library / editor: `Txt.Tracks.error(key)`, `Txt.Tracks.issue(issue)`, badges.
+const Tracks := preload("res://ui/text/txt_tracks.gd")
+## Track editor screen: `Txt.Editor.mode_name(m)`, `Txt.Editor.hint(key)`, labels.
+const Editor := preload("res://ui/text/txt_editor.gd")
 
 ## The 9 rule steps in order (SHIFT, PLAY, REVEAL … REPLENISH).
 const STEPS: Array[String] = Steps.ORDER

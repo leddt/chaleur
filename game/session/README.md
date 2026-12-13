@@ -8,7 +8,8 @@ for local and online play (DESIGN §5.1). Layering:
 | File | Role |
 |---|---|
 | `session.gd` | the autoload: online matches (extends `session_local.gd`) |
-| `session_local.gd` | match signals, lifecycle, commands, bot pump, save flags (extends `session_view.gd`) |
+| `session_local.gd` | lifecycle: start / restart / end, save summary, resume (extends `session_match.gd`) |
+| `session_match.gd` | match signals, commands, bot pump, event publishing, autosave (extends `session_view.gd`) |
 | `session_view.gd` | state, every read query |
 | `match_setup.gd` | seat/config validation for `start_local` |
 | `seat_info.gd` ★`SeatInfo` | a seat: `name`, `color_index`, `kind` (`HUMAN`/`BOT`/`REMOTE`), `bot_level` |
@@ -17,6 +18,7 @@ for local and online play (DESIGN §5.1). Layering:
 | `local_backend.gd` | engine on this device + device redaction |
 | `bot_pump.gd` | one bot "beat" (pure helper) |
 | `match_stats.gd` | per-player stats from public events (results screen) |
+| `match_track.gd` | which TrackModel a match runs on (`for_start`: `track` / `track_unplayable`); documents for saves / clients (`document_of`, `for_resume`, `for_client`) |
 | `save_store.gd`, `save_codec.gd` | `user://saves/current.json`, save contents, card registry |
 | `launch_args.gd` | command-line parser used by `ui/screens/boot.gd` |
 | `settings.gd` | the `Settings` autoload (see `audio/README.md`) |
@@ -40,11 +42,16 @@ else:
   (names from seats; `handicap` kept from `config.players[i]` when the sizes
   match, else 0). The caller's config is not modified; `Session.config()` is
   the one in use.
-- `last_error` keys (all have `Txt.reason(key)`): `track`, `player_count`
-  (0 or > 6 seats, or config.players of another size), `remote_seat`,
-  `garage_pool`; resume: `no_save`, `save_invalid`.
+- `last_error` keys (all have `Txt.reason(key)`): `track` (unknown / invalid
+  track), `track_unplayable` (TrackValidator errors: a player draft),
+  `player_count` (0 or > 6 seats, or config.players of another size),
+  `remote_seat`, `garage_pool`; resume: `no_save`, `save_invalid`,
+  `track`, `track_missing`. Track keys also have `Txt.Tracks.error(key)`.
+- Any id of `TrackLibrary.list(true)` can be raced: built-in (`limoilou`) or
+  player track (`user:ma_piste`).
 - `restart(seed := -1)` replays the same setup (new random seed by default):
-  "Rejouer" on the results screen.
+  "Rejouer" on the results screen. It reuses the match's TrackModel (a
+  resumed player track whose file is gone still restarts).
 - `end_match()` forgets the in-memory match: an unfinished local race **stays
   saved** (menu "Reprendre"), a finished one's save is deleted (only if
   this match owns it, see Save / resume).
@@ -62,6 +69,7 @@ else:
 | `entry_route()` | `&"garage"` (DRAFT / GARAGE_REVIEW), `&"race"` (PLAN / RESOLVE), `&"results"` (FINISHED), `&"main_menu"` (no match) |
 | `has_match()`, `is_active()` (loaded, not finished), `is_finished()` | bool |
 | `seats`, `seat(p)`, `names()`, `track_id`, `track_model()`, `config()` | setup |
+| `track_name()`, `track_is_builtin()` | the match's track name / kind: use these on screens, an online client may not have a player track's file (`Ui.track_name(id)` would show the id) |
 | `local_humans()` | human seats of this device = the device's viewers |
 | `waiting_for()`, `waiting_for_local_humans()` | who the race waits on |
 | `options(p)`, `preview_move(p, extra, as_slipstream := false, slip_boost := -1)`, `check(p, cmd)` | engine views (core README) |
@@ -152,13 +160,26 @@ least one local human** (all-bot demos never touch the save) and
 the race finishes, on `end_match()` of a finished race, or by `abandon()`.
 So an all-bot demo or mock screen never wipes the player's saved race.
 
-- `has_save()`, `save_summary()` → `{track_id, names, round (0 = garage), phase, saved_at}`;
-  menu label: `Txt.UI.resume_detail(track_name, round, names)`.
+- `has_save()`, `save_summary()` → `{track_id, track_name, track_builtin, names, round (0 = garage), phase, saved_at}`;
+  menu label: `Txt.UI.resume_detail(summary.track_name, round, names)`.
 - `resume() -> bool` restores the match and its stats, then
   `Router.go(Session.entry_route())`. A corrupt save is deleted (`save_invalid`).
+- **Player tracks in saves**: the save embeds the track document
+  (`track_doc`), so the race resumes on the geometry it was played on even
+  if the file was edited or deleted since. The embedded document is a
+  trusted local save (`TrackLibrary.from_document`, no network guard); if
+  it cannot be parsed, resume fails with `track` and **never** falls back to
+  a file that may hold another geometry. A save without `track_doc` (older
+  saves) loads the file; if the file is gone: `last_error = "track_missing"`,
+  the save is **kept** (the file may come back; the menu can offer
+  `abandon()`), and `save_summary().track_name` falls back to the id.
+  Built-in tracks are referenced by id only, except when the game runs from
+  the sources (`TrackLibrary.can_write_builtin()`): a built-in may have been
+  edited in place, so its document is embedded / sent too
+  (`MatchTrack.document_of`).
 
 Save format (`user://saves/current.json`, JSON): `{"format": "chaleur-save",
-"version": 1, "track_id", "seats": [SeatInfo dicts], "snapshot": omniscient
+"version": 1, "track_id", "track_doc" (player tracks only), "seats": [SeatInfo dicts], "snapshot": omniscient
 engine snapshot, "stats": MatchStats dict, "journal": [last 400 events],
 "saved_at": unix seconds}`. A resumed race replays identically (tested).
 
@@ -186,6 +207,13 @@ Session.start_client(start_msg, func(b): b.outgoing.connect(send_to_host))
 ```
 
 - `is_online()`, `is_host()`, `is_client()`; `match_backend()` (net/ only).
+- **Player tracks online**: the host's START / SYNC carry `track_doc` (the
+  TrackModel's normalized document) when `track_id` is `user:…`; the client
+  builds its model with `TrackLibrary.from_remote` (TrackDocGuard: never
+  trusted) and **never reads its own `user://tracks`** for a host's track,
+  even if it has a file with the same id. A missing or refused document, or
+  an invalid id → `start_client` fails with `track`. Built-in ids are loaded
+  locally.
 - **Host** (`RemoteHostBackend`): the engine runs here, authoritative; bots
   run only here (REMOTE seats are not bots: `pump()` ignores them).
   `local_humans()` = the host's HUMAN seats; the host device never sees a
@@ -257,7 +285,8 @@ screen can be opened in a non-menu mode, boot quits with code 1.
 
 `tools/test.sh session` — lifecycle, entry routes, bot pump / full 4-bot race,
 auto_pump, hot-seat redaction, save/resume JSON round trip (identical
-continuation), stats, launch args, Router (scene change injected), online
+continuation), player tracks (`test_session_user_track.gd`: embedded document,
+edited / deleted file, `track_missing`, `track_unplayable`), stats, launch args, Router (scene change injected), online
 backends wired without network (redaction per remote viewer, seat ownership,
 malformed messages, viewer engine placeholders, takeover / restore).
 Online over real ENet: `tools/test.sh net` (net/README.md).

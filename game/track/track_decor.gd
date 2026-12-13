@@ -112,6 +112,20 @@ static func from_document(data: Dictionary) -> Array[Item]:
 	return out
 
 
+## The `decorations` array of a document (v1 layout: `size` only for bleachers).
+static func to_document(items: Array[Item]) -> Array:
+	var out: Array = []
+	for item in items:
+		var entry := {
+			"type": item.type, "position": [item.position.x, item.position.y],
+			"seed": item.rng_seed, "rotation": item.rotation, "scale": item.scale,
+		}
+		if item.type == BLEACHERS:
+			entry["size"] = [item.size.x, item.size.y]
+		out.append(entry)
+	return out
+
+
 ## Parses one entry; null if it has no valid position.
 static func parse_item(raw: Variant) -> Item:
 	if not raw is Dictionary:
@@ -123,7 +137,9 @@ static func parse_item(raw: Variant) -> Item:
 	var item := Item.new()
 	var type_id := str(entry.get("type", TREE)).strip_edges().to_lower()
 	item.type = type_id if type_id in TYPES else TREE
-	item.position = Vector2(float(pos_v[0]), float(pos_v[1]))
+	# Kept inside the map (TrackDocGuard bounds: the track can be sent online).
+	var m := TrackDocGuard.MAX_COORD
+	item.position = Vector2(clampf(float(pos_v[0]), -m, m), clampf(float(pos_v[1]), -m, m))
 	item.rng_seed = int(entry.get("seed", 0))
 	item.rotation = float(entry.get("rotation", 0.0))
 	item.scale = clampf(float(entry.get("scale", 1.0)), MIN_SCALE, MAX_SCALE)

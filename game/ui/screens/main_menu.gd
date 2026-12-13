@@ -78,6 +78,7 @@ func _build_menu() -> void:
 	var first := buttons.is_empty()
 	_add(Txt.UI.MENU_LOCAL, &"flag", _on_local, KitButton.Variant.PRIMARY if first else KitButton.Variant.SECONDARY)
 	_add(Txt.UI.MENU_ONLINE, &"network", _on_online)
+	_add(Txt.Tracks.MENU_TRACKS, &"corner", _on_tracks)
 	_add(Txt.UI.MENU_HOW_TO, &"help", _on_how_to)
 	_add(Txt.UI.MENU_SETTINGS, &"settings", _on_settings)
 	_add(Txt.UI.MENU_QUIT, &"cross", _on_quit, KitButton.Variant.GHOST)
@@ -106,7 +107,9 @@ func _logo() -> Control:
 func _add_resume() -> void:
 	var summary := Session.save_summary()
 	var b := _add(Txt.UI.MENU_RESUME, &"play", _on_resume, KitButton.Variant.PRIMARY)
-	var track_name := Ui.track_name(str(summary.get("track_id", "")))
+	var track_name := str(summary.get("track_name", ""))
+	if track_name == "":
+		track_name = Ui.track_name(str(summary.get("track_id", "")))
 	var detail := Ui.label(Txt.UI.resume_detail(track_name, int(summary.get("round", 0)),
 			summary.get("names", [])), &"Caption", Look.FS_S, Look.TEXT_MUTED)
 	detail.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -172,6 +175,10 @@ func _on_local() -> void:
 
 func _on_online() -> void:
 	Router.go(&"lobby")
+
+
+func _on_tracks() -> void:
+	Router.go(&"tracks")
 
 
 func _on_how_to() -> void:

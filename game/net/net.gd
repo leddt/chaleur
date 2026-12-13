@@ -10,6 +10,9 @@ extends "res://net/net_link.gd"
 ## What the player last typed to join (prefills the lobby, "Rejoindre").
 var last_join := ""
 var _heartbeat := 0.0
+## lobby_track() cache: hash of [track_id, track_doc] -> model.
+var _lobby_track_key := 0
+var _lobby_track: TrackModel
 
 
 ## Client: heartbeat of the rejoin record (rejoin_memory.gd).
@@ -39,6 +42,28 @@ func lobby() -> Dictionary:
 	return client_role.lobby_view.duplicate(true) if client_role != null else {}
 
 
+## The lobby's track as a model (preview), null if offline / unknown / refused.
+## Host: its own library file. Client: the lobby's `track_doc` when sent
+## (player track, or a developer host's built-in; checked by TrackDocGuard,
+## cached while the document is unchanged), else the built-in loaded locally.
+func lobby_track() -> TrackModel:
+	if host_role != null:
+		var own := str(host_role.lobby.track_id)
+		return TrackLibrary.load(own) if own != "" else null
+	if client_role == null:
+		return null
+	var view: Dictionary = client_role.lobby_view
+	var track_id := str(view.get("track_id", ""))
+	var doc: Variant = view.get("track_doc")
+	if doc == null:
+		return TrackLibrary.load(track_id) if TrackLibrary.is_builtin_id(track_id) else null
+	var key := hash([track_id, doc])
+	if key != _lobby_track_key:
+		_lobby_track_key = key
+		_lobby_track = TrackLibrary.from_remote(doc, track_id)
+	return _lobby_track
+
+
 ## Client: our seat (-1 before the welcome, and on the host).
 func my_seat() -> int:
 	return client_role.seat if client_role != null else -1
@@ -50,10 +75,10 @@ func set_seats(seats: Array[SeatInfo], handicaps: Array[int] = []) -> String:
 	return host_role.set_seats(seats, handicaps) if host_role != null else "not_host"
 
 
-## Host: track, laps (0 = track default) and Garage options.
-func set_race(track_id: String, laps: int, garage: Dictionary) -> void:
-	if host_role != null:
-		host_role.set_race(track_id, laps, garage)
+## Host: track, laps (0 = track default) and Garage options. "" or an
+## error key ("track": unknown track, the previous one is kept; "not_host").
+func set_race(track_id: String, laps: int, garage: Dictionary) -> String:
+	return host_role.set_race(track_id, laps, garage) if host_role != null else "not_host"
 
 
 ## Host: starts the match (random hidden seed). "" or an error key.

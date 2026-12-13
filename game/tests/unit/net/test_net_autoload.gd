@@ -101,3 +101,30 @@ func test_every_key_has_french_text() -> void:
 	assert_eq(lines.size(), 3)
 	assert_false(" ".join(lines).contains("{"))
 	assert_eq(Txt.Net.share_lines({"code": "srv:abc"})[0], "Code de la partie : srv:abc")
+
+
+func test_lobby_track_preview_for_builtin_and_player_tracks() -> void:
+	var scratch := "user://test_tracks_net_autoload"
+	TrackLibrary.user_dir = scratch
+	TrackLibrary.clear_cache()
+	var track_id := TrackLibrary.save_user(TrackLibrary.read_document("limoilou"), "Aperçu")
+	var port := 45900 + randi() % 90
+	assert_null(client.lobby_track(), "offline: no track")
+	assert_eq(host.host(port), OK)
+	assert_eq(host.set_race(track_id, 0, {"enabled": false}), "")
+	assert_eq(host.lobby_track().id, track_id)
+	assert_eq(await client.join("127.0.0.1", port), OK)
+	await wait_until(func() -> bool: return client.lobby().get("track_id") == track_id, 2.0)
+	DirAccess.remove_absolute(TrackLibrary.path_for(track_id))
+	TrackLibrary.clear_cache()
+	var preview: TrackModel = client.lobby_track()
+	assert_not_null(preview, "built from the lobby document, no file needed")
+	assert_eq(preview.name, "Aperçu")
+	assert_same(client.lobby_track(), preview, "cached while unchanged")
+	assert_eq(host.set_race("orsainville", 0, {"enabled": false}), "")
+	await wait_until(func() -> bool: return client.lobby().get("track_id") == "orsainville", 2.0)
+	assert_eq(client.lobby_track().id, "orsainville")
+	assert_eq(client.set_race("limoilou", 0, {}), "not_host")
+	DirAccess.remove_absolute(scratch)
+	TrackLibrary.user_dir = TrackLibrary.USER_DIR
+	TrackLibrary.clear_cache()

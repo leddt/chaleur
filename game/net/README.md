@@ -50,8 +50,9 @@ var why := Net.start_match()                       # "" or Txt.Net.error(why)
 | `leave()` | closes the match (if online), link, UPnP mapping, noray; `left` |
 | `is_host()`, `is_client()`, `is_online()`, `status` (key), `role` | |
 | `lobby()` | public lobby view (below); `my_seat()` (client) |
-| host: `set_seats(seats, handicaps := [])`, `set_race(track_id, laps, garage)`, `start_match()`, `rematch()`, `return_to_lobby()`, `give_seat_to_bot(seat, level := -1)`, `keep_waiting(seat)` | return `""` or an error key |
+| host: `set_seats(seats, handicaps := [])`, `set_race(track_id, laps, garage)` (`""`, `track`: unknown / invalid track, or `track_unplayable`: a draft; the previous track is kept; `net/lobby_track.gd`), `start_match()`, `rematch()`, `return_to_lobby()`, `give_seat_to_bot(seat, level := -1)`, `keep_waiting(seat)` | return `""` or an error key |
 | host: `kick(seat)` (lobby only, bool), `dropped_seats()` (dropped, not taken over: timer or waited for) | |
+| `lobby_track() -> TrackModel` | the lobby's track for the preview: on the host its own library file; on a client the lobby's `track_doc` when sent (player track, or a developer host's built-in; TrackDocGuard, cached while unchanged), else the built-in loaded locally; null if offline / refused |
 | `offline_seats()` (host and clients: remote players disconnected, from the lobby view), `last_join` (what was typed to join) | |
 | client: `set_ready(on)` | |
 | `share_code()`, `hints()`, `parse_share_code(code)` | `Txt.Net.share_lines(hints())` |
@@ -72,7 +73,7 @@ left on purpose: sent by `leave()` before closing); link `host_lost`,
 `share_code_invalid`, `noray_missing`, `noray_unreachable`, `noray_register`,
 `noray_timeout`, `noray_lost`, `bind_failed`*, `handshake_failed`*; host
 actions `not_host`, `seats_open`, `not_ready`, `seat_taken`, `player_count`,
-`track`, `garage_pool`; `bad_message`. Every key except the two starred
+`track`, `track_unplayable`, `garage_pool`; `bad_message`. Every key except the two starred
 warnings (a noray join keeps trying) has already closed the link, except
 `noray_lost` on a **host**: its noray registration dropped, the share code
 is withdrawn (status `hosting_noray_lost`), the lobby / match go on.
@@ -104,10 +105,27 @@ reopen. `rematch()` restarts at once with the same lobby (connected players
 keep their "ready"); if it cannot (a player left: `seats_open`), everyone
 is sent back to the lobby (`TO_LOBBY`) and the error key is returned.
 
-Public lobby view (`Net.lobby()`, `lobby_changed`): `{"track_id", "laps",
-"garage", "in_race": bool, "seats": [{"kind": "human"|"bot"|"remote",
+Public lobby view (`Net.lobby()`, `lobby_changed`): `{"track_id",
+"track_name", "track_builtin": bool, "track_doc" (player tracks; also built-ins when the host runs from the sources),
+"laps", "garage", "in_race": bool, "seats": [{"kind": "human"|"bot"|"remote",
 "name", "color_index", "bot_level", "handicap", "ready", "open",
-"connected"}]}`. No peer ids, no tokens, no seed.
+"connected"}]}`. No peer ids, no tokens, no seed (the `seed` keys inside
+`track_doc.decorations` are scenery seeds, public by design). Show the
+track with `track_name` / `track_builtin` and `Net.lobby_track()`: a client
+does not have the host's player tracks.
+
+**Player tracks.** Any track of the host's library can be raced online,
+including its own `user:` tracks: the document travels in the lobby view
+(preview) and in START / SYNC (`session/README.md` "Online"); clients never
+need the file. `set_race` stores the document; `start_match` refreshes it
+from the match's model (the file may have changed). Clients check every
+received document with `TrackDocGuard` (≤ 1 MiB, plain typed values,
+bounded geometry, scenery drawing budget): a refused lobby document is
+dropped (`rejected` + 1, no preview); a refused START / SYNC document fails
+the join with `track`. The host can only pick a playable track
+(`MatchTrack.for_start`), and TrackValidator applies the guard's limits, so
+a host's own track is never refused by its clients. HELLO handling lives in
+`net/host_hello.gd`.
 
 ## Disconnects
 
@@ -156,14 +174,14 @@ Match (`session/match_wire.gd`, see `session/README.md`):
 
 | t | direction | fields |
 |---|---|---|
-| `start` / `sync` | H→C | `viewer` (seat), `track_id`, `seats` (as seen by that viewer: own seat `human`, bots `bot`, others `remote`), `events` (setup events redacted for the viewer; `[]` for sync), `sync: {snap, opts, pending}` (full `snap` incl. `track`), `stats` (sync only) |
+| `start` / `sync` | H→C | `viewer` (seat), `track_id`, `track_doc` (player tracks only: the track document), `seats` (as seen by that viewer: own seat `human`, bots `bot`, others `remote`), `events` (setup events redacted for the viewer; `[]` for sync), `sync: {snap, opts, pending}` (full `snap` incl. `track`), `stats` (sync only) |
 | `batch` | H→C | `events: RaceEngine.redact(events, viewer)`, `sync` (`snap` without `track`) |
 | `refused` | H→C | `seq`, `p`, `reason`, `args` (a command of this peer) |
 | `seats` | H→C | `seats` (after a takeover / return) |
 | `cmd` | C→H | `seq: int`, `p: int`, `cmd` (engine command) |
 | `resync` | C→H | – (asks for a `sync`) |
 
-`PROTOCOL_VERSION` = 1. Bump it on any change of these shapes.
+`PROTOCOL_VERSION` = 2 (2: lobby `track_name` / `track_builtin` / `track_doc`, START / SYNC `track_doc`). Bump it on any change of these shapes.
 
 ## Security checks (never trust a client)
 
@@ -219,4 +237,6 @@ review fixes (`test_net_hardening.gd`: rematch from the results, kick,
 READY / RESYNC throttles, waited seats, host goodbye, token check;
 `test_rejoin_memory.gd`), and
 the `Net` node itself (two instances, injected sessions, no UPnP / IP
-lookup). No two-process script is needed.
+lookup), player tracks (`test_net_user_track.gd`: lobby document, a full
+race on a `user:` track whose file vanishes before the client opens the
+match, refused / missing / malicious documents). No two-process script is needed.

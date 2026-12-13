@@ -146,10 +146,8 @@ static func color_chip(text: String, color: Color, font_size: int = Look.FS_S) -
 
 ## Display name of a track id (the id itself if unknown).
 static func track_name(track_id: String) -> String:
-	for info in TrackLibrary.list():
-		if info.id == track_id:
-			return info.name
-	return track_id
+	var info := TrackLibrary.info(track_id)
+	return info.name if info != null else track_id
 
 
 ## Saves the window's current frame to [param path] (PNG) after rendering.

@@ -21,8 +21,11 @@ const MatchWire := preload("res://session/match_wire.gd")
 ## emitted: connect its `outgoing(peer, msg)` signal there.
 func start_host(race_config: RaceConfig, p_track_id: String, p_seats: Array[SeatInfo],
 		seat_peers: Dictionary, before_start: Callable = Callable()) -> bool:
-	last_error = ""
-	var model := TrackLibrary.load(p_track_id)
+	var picked := MatchTrack.for_start(p_track_id)
+	last_error = str(picked["error"])
+	if last_error != "":
+		return false
+	var model: TrackModel = picked["model"]
 	var setup := MatchSetup.sync_config(race_config, p_seats, model, true)
 	last_error = str(setup["error"])
 	if last_error != "":
@@ -33,7 +36,7 @@ func start_host(race_config: RaceConfig, p_track_id: String, p_seats: Array[Seat
 		last_error = RaceEngine.config_error(cfg, model.to_race_track(cfg.laps))
 		return false
 	var factory := func(humans: Array[int]) -> MatchBackend:
-		return RemoteHostBackend.new(engine, humans, seats, p_track_id)
+		return RemoteHostBackend.new(engine, humans, seats, p_track_id, MatchTrack.document_of(p_track_id, model))
 	_open(factory, p_track_id, model, p_seats, cfg)
 	_persist = false
 	_stats = MatchStats.new(p_seats.size())
@@ -51,14 +54,16 @@ func start_host(race_config: RaceConfig, p_track_id: String, p_seats: Array[Seat
 
 
 ## Opens the client side of an online match from the host's START (or SYNC,
-## on rejoin) message. False + last_error ("bad_message", "track").
+## on rejoin) message. False + last_error ("bad_message", "track": unknown
+## built-in id, or a player track whose `track_doc` is missing / refused by
+## TrackDocGuard). The client never needs a player track's file.
 ## [param before_start] is called with the ClientBackend before any event.
 func start_client(msg: Dictionary, before_start: Callable = Callable()) -> bool:
 	last_error = ""
 	if MatchWire.check_from_host(msg) != "" or not str(msg["t"]) in [MatchWire.START, MatchWire.SYNC]:
 		last_error = "bad_message"
 		return false
-	var model := TrackLibrary.load(str(msg["track_id"]))
+	var model := MatchTrack.for_client(str(msg["track_id"]), msg.get("track_doc"))
 	if model == null:
 		last_error = "track"
 		return false

@@ -5,6 +5,7 @@ extends "res://ui/text/txt_net_play.gd"
 ## Online race / results / drops: txt_net_play.gd (same `Txt.Net` access).
 
 const GENERIC_ERROR := "Problème de connexion."
+const _Tracks := preload("res://ui/text/txt_tracks.gd")
 
 const _STATUS := {
 	"": "",
@@ -49,7 +50,9 @@ const _ERRORS := {
 	"not_ready": "Tous les joueurs ne sont pas prêts.",
 	"seat_taken": "Cette place est occupée par un joueur connecté.",
 	"player_count": "Une course compte de 1 à 6 voitures.",
-	"track": "Ce circuit ne peut pas être chargé.",
+	"track": _Tracks.TRACK_ERROR,
+	"track_missing": _Tracks.TRACK_MISSING,
+	"track_unplayable": _Tracks.TRACK_UNPLAYABLE,
 	"garage_pool": "Choisis au moins un paquet de cartes Amélioration (de base ou avancées).",
 	"bad_message": "Message invalide reçu de l'hôte.",
 	"kicked": "L'hôte t'a retiré du salon.",

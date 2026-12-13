@@ -53,6 +53,40 @@ static func from_dict(data: Dictionary) -> TrackSpline:
 	return spline
 
 
+## v1 default loop for a new track: 4 AUTO_SMOOTH points on an ellipse.
+static func make_default_oval(center: Vector2 = Vector2.ZERO, radii: Vector2 = Vector2(420, 260)) -> TrackSpline:
+	var spline := TrackSpline.new()
+	for offset: Vector2 in [Vector2(0.0, -radii.y), Vector2(radii.x, 0.0), Vector2(0.0, radii.y), Vector2(-radii.x, 0.0)]:
+		var cp := ControlPoint.new()
+		cp.position = center + offset
+		spline.points.append(cp)
+	return spline
+
+
+## The `spline` block of a track document (inverse of from_dict, v1 layout).
+func to_dict() -> Dictionary:
+	var out: Array = []
+	for cp in points:
+		out.append({
+			"x": cp.position.x, "y": cp.position.y, "type": int(cp.type), "tension": cp.tension,
+			"in": [cp.in_handle.x, cp.in_handle.y], "out": [cp.out_handle.x, cp.out_handle.y],
+		})
+	return {"points": out}
+
+
+## Length of the closed Bezier control polygon: an upper bound of the curve
+## length (used to refuse absurdly long tracks before baking them).
+func control_polygon_length() -> float:
+	var total := 0.0
+	for i in points.size():
+		var a := get_point(i).position
+		var b := get_point(i + 1).position
+		var ha := _resolved_handles(i)
+		var hb := _resolved_handles(i + 1)
+		total += ha[1].length() + (b + hb[0]).distance_to(a + ha[1]) + hb[0].length()
+	return total
+
+
 func point_count() -> int:
 	return points.size()
 

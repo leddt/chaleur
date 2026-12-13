@@ -147,6 +147,8 @@ func _assert_no_hidden_cards(box: Array, seat: int) -> void:
 func _has_key(v: Variant, key: String) -> bool:
 	if v is Dictionary:
 		for k: Variant in v:
+			if str(k) == "track_doc":
+				continue   # scenery items have a "seed" of their own (developer builds send built-ins)
 			if str(k) == key or _has_key(v[k], key):
 				return true
 	elif v is Array:

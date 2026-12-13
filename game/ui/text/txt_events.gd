@@ -7,12 +7,12 @@ const Cards := preload("res://ui/text/txt_cards.gd")
 const Steps := preload("res://ui/text/txt_steps.gd")
 const Reasons := preload("res://ui/text/txt_reasons.gd")
 
-## Every event type described in DESIGN §3.6.
-const TYPES: Array[String] = [
-	"race_started", "draft_round", "draft_pick", "draft_done", "round_started",
+## Core-game event types handled here (Garage ones: txt_events_garage.gd).
+const CORE_TYPES: Array[String] = [
+	"race_started", "round_started",
 	"plan_submitted", "plan_withdrawn", "plans_revealed", "turn_started", "step",
-	"cards_revealed", "flip", "speed_chosen", "cost_paid", "cost_fallback", "speed_total",
-	"move", "blocked", "heat_paid", "cooldown", "adrenaline_used", "symbol_used",
+	"cards_revealed", "flip", "speed_total",
+	"move", "blocked", "heat_paid", "cooldown", "adrenaline_used",
 	"slipstream", "corner", "spin_out", "cluttered", "discard", "draw", "gear_set",
 	"lap", "finish_crossed", "ranks", "race_finished",
 ]
@@ -33,11 +33,20 @@ const _GEAR_CAUSES := {
 
 var _names: Array
 var _colors: Array
+## Card lookup for events that reference cards by id: Dictionary id → card,
+## or Callable(id: String) -> Dictionary (e.g. Session.card_face). May be null.
+var _cards: Variant
 
 
-func _init(names: Array, colors: Array) -> void:
+func _init(names: Array, colors: Array, cards: Variant = null) -> void:
 	_names = names
 	_colors = colors
+	_cards = cards
+
+
+## True if [param type] has its own sentence.
+func handles(type: String) -> bool:
+	return type != "" and has_method(StringName("_ev_" + type))
 
 
 ## French BBCode sentence for [param ev].
@@ -93,6 +102,26 @@ static func card_label(card: Variant) -> String:
 	return "%s %d" % [title, int(speeds[0])]
 
 
+## Card dict for a card field: the dict itself, or the id resolved through
+## the lookup ({} if unknown).
+func card_of(value: Variant) -> Dictionary:
+	if value is Dictionary:
+		return value
+	if value is String and value != "":
+		if _cards is Dictionary:
+			return (_cards as Dictionary).get(value, {})
+		if _cards is Callable and (_cards as Callable).is_valid():
+			var found: Variant = (_cards as Callable).call(value)
+			return found if found is Dictionary else {}
+	return {}
+
+
+## card_label of a card field (dict or id); "une carte" when unknown.
+func label_of(value: Variant) -> String:
+	var card := card_of(value)
+	return card_label(card) if not card.is_empty() else "une carte"
+
+
 func _list_names(players: Array) -> String:
 	var parts: PackedStringArray = []
 	for p: Variant in players:
@@ -113,18 +142,6 @@ func _ev_race_started(ev: Dictionary) -> String:
 	if order.is_empty():
 		return "Départ de la course !"
 	return "Départ de la course ! Grille : %s." % _list_names(order)
-
-
-func _ev_draft_round(ev: Dictionary) -> String:
-	return "Garage — ronde %d de repêchage." % int(ev.get("round", 1))
-
-
-func _ev_draft_pick(ev: Dictionary) -> String:
-	return "%s ajoute %s à sa voiture." % [who(ev.get("p", ev.get("picker"))), tint(card_label(ev.get("card")), Look.INFO)]
-
-
-func _ev_draft_done(_ev: Dictionary) -> String:
-	return "Garage terminé : les voitures sont prêtes."
 
 
 func _ev_round_started(ev: Dictionary) -> String:
@@ -207,19 +224,6 @@ func _ev_flip(ev: Dictionary) -> String:
 	return text
 
 
-func _ev_speed_chosen(ev: Dictionary) -> String:
-	return "%s choisit la valeur %d pour %s." % [who(ev.get("p")), int(ev.get("speed", 0)), card_label(ev.get("card"))]
-
-
-func _ev_cost_paid(ev: Dictionary) -> String:
-	return "%s paie %s pour %s." % [who(ev.get("p")), heat(int(ev.get("amount", 0))), card_label(ev.get("card"))]
-
-
-func _ev_cost_fallback(ev: Dictionary) -> String:
-	return "%s ne peut pas payer %s : la carte est remplacée par %s." % [
-		who(ev.get("p")), card_label(ev.get("card")), card_label(ev.get("replacement"))]
-
-
 func _ev_speed_total(ev: Dictionary) -> String:
 	return "Vitesse de %s : %s." % [who(ev.get("p")), tint(str(int(ev.get("speed", 0))), Look.MUSTARD)]
 
@@ -267,14 +271,6 @@ func _ev_cooldown(ev: Dictionary) -> String:
 
 func _ev_adrenaline_used(ev: Dictionary) -> String:
 	return "%s utilise l'%s." % [who(ev.get("p")), tint("Adrénaline", Look.ADRENALINE)]
-
-
-func _ev_symbol_used(ev: Dictionary) -> String:
-	var kind := str(ev.get("kind", ""))
-	var name := tint(Cards.symbol_name(kind), Look.symbol_color(kind))
-	if ev.get("card") is Dictionary:
-		return "%s utilise %s (%s)." % [who(ev.get("p")), name, card_label(ev.get("card"))]
-	return "%s utilise %s." % [who(ev.get("p")), name]
 
 
 func _ev_slipstream(ev: Dictionary) -> String:

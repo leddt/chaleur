@@ -2,7 +2,9 @@ class_name Txt
 extends RefCounted
 ## All player-facing French text (DESIGN §6). Static helpers only; the
 ## implementation is split by topic in this folder:
-## txt_steps.gd, txt_reasons.gd, txt_events.gd, txt_cards.gd, txt_help.gd.
+## txt_steps.gd, txt_reasons.gd, txt_events.gd (+ txt_events_garage.gd),
+## txt_captions.gd, txt_cards.gd, txt_help.gd, txt_ui.gd (screens), txt_race.gd
+## (race screen). Screens append their strings to txt_ui.gd / txt_race.gd only.
 ##
 ## [codeblock]
 ## Txt.step_name("SLIPSTREAM")            # "Aspiration"
@@ -13,7 +15,12 @@ extends RefCounted
 
 const Steps := preload("res://ui/text/txt_steps.gd")
 const Reasons := preload("res://ui/text/txt_reasons.gd")
-const Events := preload("res://ui/text/txt_events.gd")
+const Events := preload("res://ui/text/txt_events_garage.gd")
+const Captions := preload("res://ui/text/txt_captions.gd")
+## Generic screen strings: `Txt.UI.MENU_LOCAL`, `Txt.UI.stat_label(key)`…
+const UI := preload("res://ui/text/txt_ui.gd")
+## Race-screen strings: `Txt.Race.PLAN_SUBMIT`, `Txt.Race.turn_title(name)`…
+const Race := preload("res://ui/text/txt_race.gd")
 const Cards := preload("res://ui/text/txt_cards.gd")
 const Help := preload("res://ui/text/txt_help.gd")
 
@@ -44,6 +51,11 @@ static func step_number(step: Variant) -> int:
 	return Steps.number(step)
 
 
+## Short reason for a skipped step in the tracker ("Aucune voiture devant").
+static func step_skip_reason(_step: Variant, reason: String) -> String:
+	return Race.skip_reason(reason)
+
+
 # --- Reasons -------------------------------------------------------------------
 
 ## French sentence for an engine reason key (never returns the key itself).
@@ -59,19 +71,39 @@ static func has_reason(key: Variant) -> bool:
 # --- Events --------------------------------------------------------------------
 
 ## French BBCode sentence for an engine event. [param names] = player names by
-## player id; [param colors] (optional) = their seat colours.
-static func event(ev: Dictionary, names: Array, colors: Array = []) -> String:
-	return Events.new(names, colors).sentence(ev)
+## player id; [param colors] (optional) = their seat colours; [param cards]
+## (optional) resolves card ids some events carry (`symbol_used.card`,
+## `cost_paid.card`…): a Dictionary id → card, or a Callable such as
+## `Session.card_face`. Without it those cards read "une carte".
+static func event(ev: Dictionary, names: Array, colors: Array = [], cards: Variant = null) -> String:
+	return Events.new(names, colors, cards).sentence(ev)
 
 
-## Same as [method event] with BBCode tags removed (captions, accessibility).
-static func event_plain(ev: Dictionary, names: Array) -> String:
-	return strip_bbcode(event(ev, names))
+## Same as [method event] with BBCode tags removed (accessibility, logs).
+static func event_plain(ev: Dictionary, names: Array, cards: Variant = null) -> String:
+	return strip_bbcode(event(ev, names, [], cards))
 
 
-## Every event type that has a sentence.
+## Short plain caption for the director's banners / popups ("Tête-à-queue !",
+## "Virage 2 · Limite 3 · Vitesse 6 → −3 Chaleur"); "" for silent events.
+static func caption(ev: Dictionary, names: Array, cards: Variant = null) -> String:
+	return Captions.new(names, cards).caption(ev)
+
+
+## Tone of a caption: &"info", &"success", &"warning", &"danger", &"heat",
+## &"cooldown", &"stress", &"boost", &"adrenaline" or &"slipstream".
+static func caption_tone(ev: Dictionary) -> StringName:
+	return Captions.tone(ev)
+
+
+## Every engine event type (all have a dedicated sentence).
 static func event_types() -> Array[String]:
-	return Events.TYPES
+	return Events.all_types()
+
+
+## True if the event type has a dedicated sentence (not the generic fallback).
+static func has_event(type: String) -> bool:
+	return Events.new([], []).handles(type)
 
 
 # --- Cards & symbols -----------------------------------------------------------

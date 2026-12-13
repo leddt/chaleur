@@ -183,4 +183,10 @@ func _sample_events() -> Dictionary:
 		"finish_crossed": {"type": "finish_crossed", "p": 0},
 		"ranks": {"type": "ranks", "ranks": [{"p": 0, "rank": 1}, {"p": 1, "rank": 2}]},
 		"race_finished": {"type": "race_finished", "ranking": [0, 1]},
+		"draft_discard": {"type": "draft_discard", "round": 1, "cards": [upgrade, CardDb.face("upg_01_4wd")]},
+		"garage_ready": {"type": "garage_ready", "p": 1},
+		"direct_play": {"type": "direct_play", "p": 0, "card": upgrade},
+		"refresh": {"type": "refresh", "p": 0, "cards": [upgrade]},
+		"refresh_toggled": {"type": "refresh_toggled", "p": 0, "card": "g_c01", "symbol": 1, "on": false},
+		"accelerate_set": {"type": "accelerate_set", "p": 0, "card": "g_c01", "symbol": 0, "on": true},
 	}

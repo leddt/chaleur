@@ -111,5 +111,5 @@ static func redact(events: Array[Dictionary], viewer: int) -> Array[Dictionary]:
 
 
 ## Movement forecast for UI hints (see core/README.md, "preview_move").
-func preview_move(player: int, extra_speed: int, as_slipstream: bool = false, slip_boost: bool = true) -> Dictionary:
+func preview_move(player: int, extra_speed: int, as_slipstream: bool = false, slip_boost: int = -1) -> Dictionary:
 	return MovePreview.preview(state, player, extra_speed, as_slipstream, slip_boost)

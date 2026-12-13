@@ -6,29 +6,85 @@ const Movement := preload("res://core/resolve/movement.gd")
 const TurnGate := preload("res://core/resolve/turn_gate.gd")
 const Flow := preload("res://core/resolve/flow_directive.gd")
 const UpgradeEffects := preload("res://core/garage/upgrade_effects.gd")
+const SymbolBook := preload("res://core/garage/symbol_book.gd")
+const SymbolState := preload("res://core/garage/symbol_state.gd")
 
 const BASE_DISTANCE := 2
 
 
-## Spaces the active car slipstreams: 2, plus the Slipstream boost when
-## `boost` is asked for and available. The boost is optional (advanced rules:
-## the 2 Spaces "may be increased"); it is never available when it would reach
-## the finish line. The plain 2 spaces decide whether slipstreaming is allowed.
-static func distance(state: RaceState, boost: bool = true) -> int:
-	return BASE_DISTANCE + (boost_amount(state) if boost else 0)
+## Slipstream boost (advanced rules: the 2 Spaces "may be increased by #").
+## Each Slipstream symbol in play is optional on its own, so the player picks
+## any subset of them; a subset that would reach the finish line is refused
+## (the plain 2 spaces decide whether slipstreaming is allowed at all).
 
 
-## Extra spaces the Slipstream boost offers this turn (0 when none/unusable).
-static func boost_amount(state: RaceState) -> int:
-	if state.turn == null or state.turn.slipstream_bonus <= 0 or not _boost_fits(state):
-		return 0
-	return state.turn.slipstream_bonus
+## Spaces moved for a slipstream with `boost` extra spaces (see boost_choices).
+static func distance(state: RaceState, boost: int = -1) -> int:
+	return BASE_DISTANCE + (max_boost(state) if boost < 0 else boost)
 
 
-static func _boost_fits(state: RaceState) -> bool:
+## Ready Slipstream symbols of the active car.
+static func boost_symbols(state: RaceState) -> Array[Dictionary]:
+	if state.turn == null:
+		return []
+	return SymbolBook.find(state, SymbolKind.SLIPSTREAM, SymbolState.READY)
+
+
+## Extra-space totals the player can choose (ascending, 0 excluded): every
+## sum of a subset of the ready symbols that stays before the finish line.
+static func boost_choices(state: RaceState) -> Array[int]:
+	var out: Array[int] = []
+	var syms := boost_symbols(state)
+	if syms.is_empty():
+		return out
 	var p := state.player(state.turn.player)
-	var to := p.progress + BASE_DISTANCE + state.turn.slipstream_bonus
-	return to < state.track.finish_progress()
+	var finish := state.track.finish_progress()
+	for mask in range(1, 1 << syms.size()):
+		var total := _sum(syms, mask)
+		if p.progress + BASE_DISTANCE + total < finish and not total in out:
+			out.append(total)
+	out.sort()
+	return out
+
+
+## Largest available boost (0 when none).
+static func max_boost(state: RaceState) -> int:
+	var c := boost_choices(state)
+	return c[-1] if not c.is_empty() else 0
+
+
+## Symbols to use for a boost of exactly `total` (fewest symbols first).
+static func symbols_for(state: RaceState, total: int) -> Array[Dictionary]:
+	var syms := boost_symbols(state)
+	var best: Array[Dictionary] = []
+	var best_count := 999
+	for mask in range(1, 1 << syms.size()):
+		if _sum(syms, mask) != total:
+			continue
+		var pick: Array[Dictionary] = []
+		for i in syms.size():
+			if mask & (1 << i):
+				pick.append(syms[i])
+		if pick.size() < best_count:
+			best = pick
+			best_count = pick.size()
+	return best
+
+
+static func _sum(syms: Array[Dictionary], mask: int) -> int:
+	var total := 0
+	for i in syms.size():
+		if mask & (1 << i):
+			total += int(syms[i]["amount"])
+	return total
+
+
+## Requested boost of a command: true/absent = largest, false = none, int = exact.
+static func requested_boost(state: RaceState, cmd: Dictionary) -> int:
+	var b: Variant = cmd.get("boost", true)
+	if b is bool:
+		return max_boost(state) if b else 0
+	return int(b)
 
 
 static func skip_reason(state: RaceState) -> String:
@@ -63,29 +119,35 @@ static func enter(_state: RaceState) -> bool:
 	return false
 
 
-## `{"type": "slipstream", "use": bool, "boost"?: bool}` — `boost` (default
-## true) applies the optional Slipstream boost when one is available.
+## `{"type": "slipstream", "use": bool, "boost"?: bool | int}` — `boost`:
+## true/absent = largest available boost, false = plain 2, int = one of
+## boost_choices (exact extra spaces).
 static func validate(state: RaceState, p: int, cmd: Dictionary) -> CmdResult:
 	var r := TurnGate.check(state, p, RaceStep.SLIPSTREAM)
 	if not r.ok:
 		return r
 	if not cmd.get("use") is bool:
 		return CmdResult.fail(&"bad_args")
-	if cmd.has("boost") and not cmd["boost"] is bool:
+	var b: Variant = cmd.get("boost", true)
+	if not (b is bool or b is int or (b is float and float(b) == floorf(float(b)))):
 		return CmdResult.fail(&"bad_args")
+	if not b is bool and bool(cmd["use"]):
+		var n := int(b)
+		if n != 0 and not n in boost_choices(state):
+			return CmdResult.fail(&"bad_args")
 	return CmdResult.success()
 
 
 static func apply(state: RaceState, p: int, cmd: Dictionary) -> int:
 	var ps := state.player(p)
 	var use := bool(cmd["use"])
-	var boost := bool(cmd.get("boost", true))
+	var boost := requested_boost(state, cmd) if use else 0
 	var spaces := distance(state, boost)
 	state.turn.slipstream_used = use
 	state.emit({"type": "slipstream", "p": p, "used": use, "distance": spaces if use else 0})
 	if use:
 		ps.add_stat("slipstreams")
-		if spaces > BASE_DISTANCE:
-			UpgradeEffects.note_slipstream(state, ps)
+		if boost > 0:
+			UpgradeEffects.note_slipstream(state, ps, symbols_for(state, boost))
 		Movement.advance(state, ps, spaces, "slipstream")
 	return Flow.FINISH_STEP

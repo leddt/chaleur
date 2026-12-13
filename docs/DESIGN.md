@@ -211,7 +211,7 @@ Port v1 transport (ENet listen-server, noray NAT punch/relay with the same share
 ## 10. Wave-1 amendments (authoritative over earlier sections)
 - Engine events beyond §3.6: `draft_discard`, `garage_ready`, `direct_play`, `refresh`, `refresh_toggled`, `accelerate_set`; Heat costs use `cost_paid`. Extra fields: `cards` on cooldown/spin_out, `distance` on slipstream, `cause` on discard. The exhaustive list is game/core/README.md.
 - Viewer snapshots carry no `config.seed`; `snapshot(viewer).me.discard` is the viewer's own discard pile.
-- Slipstream boost is OPTIONAL (advanced rules: "may be increased by #"). When `options.actions.slipstream.boost > 0` the UI offers three choices: « Aspiration +2 », « Aspiration +N (avec bonus) », « Non merci » (command `{use, boost}`), each with a ghost preview (`preview_move(p, 0, true, boost)`). Supersedes §2's "slipstream boost auto".
+- Slipstream boost is OPTIONAL, per symbol (advanced rules: "may be increased by #"; a player may have 2+ boost cards in play). UI offers « Aspiration +2 », one button per `options.actions.slipstream.boost_choices` value (« Aspiration +3 (bonus +1) »…), and « Non merci »; command `{use, boost:int}`; ghost preview `preview_move(p, 0, true, boost)`. Supersedes §2's "slipstream boost auto".
 - Settings volumes: master, music, sfx, ui, ambience; `Settings.scaled_duration()` / `is_instant()`; `Look.motion()` for UI tweens.
 - Music contexts: menu, lobby, garage, race_calm, race_tense, final_lap, podium; stingers `final_lap`, `victory`. Music starts at the first `Music.set_context` call (screens/director must call it).
 - Seat colours: `Look.player_color(i)` is the only source; `CarColors.color(i)` delegates to it.

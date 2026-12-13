@@ -11,8 +11,8 @@ const Speed := preload("res://core/resolve/speed.gd")
 ## During its own turn the Speed already gained counts; before the reveal move
 ## (REVEAL sub-steps) the revealed cards' Speed is still to cover and counts
 ## too. `extra` adds to Speed unless `as_slipstream` (then `extra` is ignored:
-## the slipstream distance is used, with the optional boost if `slip_boost`).
-static func preview(state: RaceState, p: int, extra: int, as_slipstream: bool, slip_boost: bool = true) -> Dictionary:
+## the slipstream distance is used, plus `slip_boost` extra spaces; -1 = largest available boost).
+static func preview(state: RaceState, p: int, extra: int, as_slipstream: bool, slip_boost: int = -1) -> Dictionary:
 	var ps := state.player(p)
 	var in_turn := state.turn != null and state.turn.player == p
 	var speed := state.turn.speed() if in_turn else 0

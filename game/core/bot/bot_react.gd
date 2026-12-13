@@ -68,9 +68,9 @@ static func slipstream(view: BotView) -> Dictionary:
 	var stay := BotEval.judge(view.engine.preview_move(view.player, 0), heat)
 	var best := {"type": "slipstream", "use": false}
 	var best_score: float = BotEval.score(view, stay, heat)
-	var choices: Array[bool] = [false]
-	if int(view.options["actions"]["slipstream"].get("boost", 0)) > 0:
-		choices.append(true)
+	var choices: Array[int] = [0]
+	for c in view.options["actions"]["slipstream"].get("boost_choices", []):
+		choices.append(int(c))
 	for boost in choices:
 		var move := BotEval.judge(view.engine.preview_move(view.player, 0, true, boost), heat)
 		if move["spin"]:

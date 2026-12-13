@@ -121,7 +121,7 @@ Spot 0 is on the Race Line. Positions are `{"progress": int, "spot": int}`.
 | `boost` | – | REACT, once |
 | `adrenaline` | – | REACT, once, Adrenaline holders only (+1 space, +1 Speed) |
 | `end_react` | – | REACT |
-| `slipstream` | `use:bool`, `boost?:bool` (default true: apply the optional Slipstream boost if available) | SLIPSTREAM |
+| `slipstream` | `use:bool`, `boost?:bool|int` (true/absent = largest boost, false = plain 2, int = one of `boost_choices`) | SLIPSTREAM |
 | `discard` | `cards:[ids]` (may be empty) | DISCARD |
 | `draft_pick` | `card:String` (market card id) | DRAFT, your pick |
 | `garage_ready` | – | GARAGE_REVIEW, once |
@@ -214,7 +214,8 @@ Step `skipped` reasons (`step` event `reason`):
     "adrenaline": {"ok"},
     "end_react":  {"ok"},
     "slipstream": {"ok", "distance": int,       # 2 + available boost (= what boost:true moves)
-                   "base_distance": 2, "boost": int},  # boost: optional extra spaces (0 = none / would reach the finish)
+                   "base_distance": 2, "boost": int,   # boost: largest optional extra (0 = none)
+                   "boost_choices": [int]},            # every subset sum of the ready Slipstream symbols that stays before the finish
     "discard":    {"ok"},
     "draft_pick": {"ok"}, "garage_ready": {"ok"},
   },
@@ -244,7 +245,7 @@ Step `skipped` reasons (`step` event `reason`):
 }
 ```
 
-## `preview_move(player, extra, as_slipstream = false, slip_boost = true)`
+## `preview_move(player, extra, as_slipstream = false, slip_boost = -1)` (slip_boost: extra spaces, -1 = largest)
 
 During the player's own turn, the starting point is the current position and
 the Speed already gained. Before the reveal move (sub-steps `REVEAL_COSTS` /
@@ -418,7 +419,7 @@ Step 3, REVEAL stages: reveal cards → Stress flips → **"+" flips** (one flip
   symbols, one `cooldown` per Heat card). A symbol counts as used when a
   cooldown is attributed to it (the first unused Cooldown symbol takes each
   cooldown).
-- **Slipstream boost (D12, optional)**: the rules say the 2 Spaces "may be increased by #", so the player chooses: `{"type":"slipstream","use":true,"boost":false}` moves the plain 2. `options.actions.slipstream.boost` is the extra available (0 when none, or when it would reach the finish line — then only the plain 2 is possible). Boost symbols are marked used only when the boost is applied.
+- **Slipstream boost (D12, optional per symbol)**: the rules say the 2 Spaces "may be increased by #"; each Slipstream symbol in play is optional on its own. `options.actions.slipstream.boost_choices` lists the reachable extra totals (subset sums staying before the finish line); the command `{"type":"slipstream","use":true,"boost":N}` uses exactly the symbols summing to N (fewest symbols), the others stay unused. `boost:false` = plain 2, `true`/absent = largest.
 - **Refresh**: on by default, `use_symbol {"on": false}` to decline; used at
   `end_react`; the card goes on top of the draw deck in step 9 (and is usually
   drawn right back).

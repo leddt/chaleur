@@ -126,11 +126,11 @@ static func note_cooldown(state: RaceState, p: PlayerState) -> void:
 		use(state, p, ready[0])
 
 
-## Slipstream taken: the Slipstream boost symbols (already in the distance)
-## are used.
-static func note_slipstream(state: RaceState, p: PlayerState) -> void:
-	for s in SymbolBook.find(state, SymbolKind.SLIPSTREAM, SymbolState.READY):
-		use(state, p, s, {"distance": state.turn.slipstream_bonus})
+## Slipstream taken with a boost: the chosen Slipstream symbols are used
+## (each reports its own amount; the others stay unused).
+static func note_slipstream(state: RaceState, p: PlayerState, chosen: Array[Dictionary]) -> void:
+	for s in chosen:
+		use(state, p, s, {"distance": int(s["amount"])})
 
 
 ## End of React: Refresh symbols left on are used, then every Accelerate icon

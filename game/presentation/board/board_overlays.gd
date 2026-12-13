@@ -21,6 +21,25 @@ func _init(p_badges: Node2D, p_popups: Node2D, p_ghosts: Node2D) -> void:
 	ghosts = p_ghosts
 
 
+## Screen scale of a corner sign at zoom [param z] in a view [param view_h]
+## px tall: readable on a full board, but small previews (setup, lobby) may
+## shrink them so they never smother the track.
+static func badge_screen_scale(z: float, view_h: float) -> float:
+	var low := clampf(view_h / 720.0 * 1.2, 0.45, 0.85)
+	return clampf(z * 1.1, low, 1.5)
+
+
+## Popup accent of a BoardStage.PopupKind (OK, WARN, DANGER).
+static func kind_color(kind: int) -> Color:
+	match kind:
+		1:
+			return BoardStyle.WARN_COLOR
+		2:
+			return BoardStyle.DANGER_COLOR
+		_:
+			return BoardStyle.OK_COLOR
+
+
 ## Rebuilds the corner signs of [param model].
 func build_badges(model: TrackModel) -> void:
 	for child in badges.get_children():
@@ -59,7 +78,7 @@ func corner_popup(corner: TrackCorner, text: String, accent: Color) -> CornerPop
 ## free view rect, [param to_screen] = world -> screen.
 func update_scale(z: float, area: Rect2, to_screen: Callable) -> void:
 	z = maxf(z, 0.0001)
-	var badge_scale := clampf(z * 1.1, 0.85, 1.5) / z
+	var badge_scale := badge_screen_scale(z, area.size.y) / z
 	for badge: Node2D in badges.get_children():
 		badge.call(&"set_view_scale", badge_scale)
 	for popup: Node2D in popups.get_children():

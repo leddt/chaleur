@@ -88,7 +88,7 @@ func _host_shots() -> void:
 	max_p.set_ready(true)
 	await wait(0.6)
 	await shot("08_lobby_host_waiting_ready")
-	screen.room.refresh(Net.lobby(), -1, {"code": "noray.example.org:Ab3xYz"}, "")
+	screen.room.refresh(Net.lobby(), -1, {"code": "noray.example.org:Ab3xYz"}, "", Net.lobby_track())
 	await shot("09_lobby_host_share_code")
 	puppets[1].set_ready(true)
 	Net.set_race("orsainville", 2, {"enabled": true, "regular": true, "advanced": false, "quick_start": false})

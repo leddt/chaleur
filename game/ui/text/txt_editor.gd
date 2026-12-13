@@ -127,9 +127,9 @@ const BLEACHERS_MAX_REASON := "Un circuit compte au plus %d gradins."
 # Couleurs
 const COLORS_TITLE := "Couleurs du circuit"
 const ASPHALT := "Asphalte"
-const GRAIN_LIGHT := "Grain clair"
-const GRAIN_DARK := "Grain foncé"
-const GRAIN_LOCK := "Grain automatique"
+const GRAIN_LIGHT := "Nuance claire"
+const GRAIN_DARK := "Nuance foncée"
+const GRAIN_LOCK := "Nuances automatiques"
 const COLOR_LABELS := {
 	"race_line": "Ligne de course", "kerb_a": "Vibreur (rouge)", "kerb_b": "Vibreur (blanc)",
 	"centerline": "Séparation des voies", "start_line": "Ligne de départ", "corner_line": "Ligne de virage",

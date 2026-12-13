@@ -139,6 +139,19 @@ static func _spot_for(i: int, count: int, spots: Array[int], current: float) -> 
 	return current
 
 
+## Shows or hides [param token], fading over [param seconds] (0 = at once).
+func show_token(token: CarToken, shown: bool, seconds: float) -> void:
+	if seconds <= 0.0:
+		token.visible = shown
+		return
+	token.visible = true
+	token.modulate.a = 0.0 if shown else 1.0
+	await fade(token, 1.0 if shown else 0.0, seconds)
+	if is_instance_valid(token):
+		token.visible = shown
+		token.modulate.a = 1.0
+
+
 ## Fades [param token] to [param alpha].
 func fade(token: CarToken, alpha: float, seconds: float) -> void:
 	var from := token.modulate.a

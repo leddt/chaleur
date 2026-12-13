@@ -191,7 +191,7 @@ Queue of events → sequence of animation "beats" (async, awaitable). Each beat:
 Top bar 52px (round/lap, step tracker, menu/help/journal buttons). Left standings column ~230px (race order: colour car icon, name, gear badge, engine heat, lap, status ✓/▶/🏁). Center: board (track) with follow camera, zoom in/out, recentre. Bottom cockpit ~200px: left = gear shifter + engine/deck/discard counters; center = hand (cards ~104×148, fully visible); right = action panel (title, 2-line instruction, buttons). Public "Cartes jouées" strip overlays the bottom of the board for the active player. Overlays/modals use shared kit components.
 
 ### 5.5 Visual direction
-Keep v1 identity (see `docs/audit/av.md`): palette asphalt/cardboard/race red/fuel blue/mustard, Archivo Black (titles/numbers) + Barlow Condensed (UI text), kerb motif, procedural track with shaders. Upgrade: player colours distinct from semantic colours (Chaleur = orange-red, Refroidissement = cyan, Stress = violet, warnings = mustard), large readable type (min 14px at 720p), cars ~3× bigger, drawn procedurally (body tinted, details untinted, number plate), card faces drawn in code with clear type icons, smooth easing everywhere, particle effects (exhaust, sparks, skid marks, confetti), title screen with animated background.
+Keep v1 identity (see `docs/audit/av.md`): palette asphalt/cardboard/race red/fuel blue/mustard, Archivo Black (titles/numbers) + Barlow Condensed (UI text), kerb motif, procedural track with shaders (the board itself is now a printed board-game board, see §15). Upgrade: player colours distinct from semantic colours (Chaleur = orange-red, Refroidissement = cyan, Stress = violet, warnings = mustard), large readable type (min 14px at 720p), cars ~3× bigger, drawn procedurally (body tinted, details untinted, number plate), card faces drawn in code with clear type icons, smooth easing everywhere, particle effects (exhaust, sparks, skid marks, confetti), title screen with animated background.
 
 ### 5.6 Audio
 `Sfx.play(&"name", opts)` — named cues, voice pool, pitch variation, buses `Sfx`/`Ui`. Cues are synthesized (Python/numpy → WAV in `game/assets/sfx/`, generator script committed in `tools/sfx/`), plus v1 mp3s where better. Music: port v1 dynamic stem system (`Music.set_context(&"menu"|&"lobby"|&"race_calm"|&"race_tense"|&"final_lap"|&"podium")`).
@@ -331,3 +331,66 @@ a file that may hold another geometry.
 **Files.** Over 250 lines after this feature: none of the new files;
 accepted older ones as listed in §13 (`session_local.gd` is now 126 lines,
 `net_host.gd` 249, `lobby.gd` 251, `setup.gd` 252).
+
+## 15. Board look (tabletop) — authoritative over §5.5 for the board
+
+**Look.** The board is a printed premium board-game board: flat vector
+tones, thin ink keylines, soft baked drop shadows, no pixel grain. It is
+the only board look (race, setup / lobby previews, title-screen attract
+race, track editor) and sits with the flat UI (charcoal panels, cream cards,
+mustard accent). Code and layer details: `game/presentation/board/README.md`
+("Look").
+
+**Layers** (bottom → top, `presentation/board/`, assembled by
+`board_layers.gd`): ground (flat field, broad smooth drift, lighter apron
+toward the road, baked shadows, faint paper tooth) → road (ink keyline,
+pale race-line lip, dark outer lip, flat asphalt with a slow drift) →
+markings (kerbs on a continuous band with a keyline, lane dashes,
+separators, grid brackets, chequered line, corner lines) → scenery (rocks;
+bleachers: slab, tiers, roof over the back ~40 % with seams and a
+kerb-coloured fascia, a calm muted crowd that fades to a tint strip when
+small; tree canopies in four global passes so a clump reads as one mass
+with its highlight on the outer lit edge) → skids, ghosts, cars, particles
+→ faint cloud shade → corner signs, popups. Smooth variation is
+band-limited noise (1–3 octaves faded out by `fwidth` before pixel size).
+Strokes and filled shapes are anti-aliased with a feather kept near one
+screen pixel at any zoom (`ink.gd`: stroked layers redraw when the zoom
+crosses an octave).
+
+**Colours (data-driven).** Everything comes from the track document:
+`TrackStyle` (asphalt and its two drift tones — "Nuance claire / foncée" in
+the editor —, race-line lip, kerbs a/b, lane, start, corner and space
+lines, vegetation a/b) and the `ground_theme` (`TrackGround` presets grass,
+dirt, sand, snow, rock: base, accent, vein, drift contrast, apron, shadow
+strength, tooth). Presets are code, not document data: the format is
+unchanged and no field was added. The asphalt drift averages to the picked
+asphalt colour. Light themes stay at least 0.08 below the cream cards in
+luminance; every theme separates from the asphalt; rocks are pushed darker
+when too close to the ground; a race-line lip that barely contrasts with
+the ground gets a darker, wider keyline; the bleacher fascia uses kerb b as
+stripes only when it stands out from the roof.
+
+**Soft masks.** `board_masks.gd` + `mask_baker.gd`: road drop shadow (R),
+apron halo (G) and scenery shadows (B, stand roofs cast a longer one) are
+rendered once per track in a throw-away SubViewport (2.5 world units per
+texel, ≤ 1024 px a side), blurred on a worker thread (blur radii in world
+units), and shared by ground, asphalt and paint (a tree over the road casts
+one unbroken shadow). The ground never pops: the masks fade in (0.4 s);
+`set_track` with the same track id keeps the current ones until the new
+ones swap in, and a request for identical geometry and scenery bakes
+nothing. The fade has two groups (road, scenery). A board detached
+mid-bake bakes again when it returns. Headless (tests) skips the bake.
+
+**Editor.** Colour and theme edits only touch uniforms and small redraws
+(no re-bake). Geometry and scenery edits rebuild their layers; masks
+re-bake after 0.35 s of quiet (longer than the 0.12 s drag rebuild), so a
+drag bakes once when it pauses or ends. During a drag the stale group
+dims out (road shadow and apron for a trace drag, scenery shadows for a
+décor drag) and fades back after the bake, so nothing trails behind the
+moved item. The placement ghost and the palette swatches use the board's
+own painters (ghost translucent as one picture).
+
+**Screenshots.** `docs/shots/look/` (drivers `board_demo_look.tscn`,
+`board_demo_race.tscn`), `board/`, `editor/`, `tracks/`, `race/`,
+`screens/`, `online/`; the prototypes stay in `docs/shots/proto/`.
+

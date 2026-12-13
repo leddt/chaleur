@@ -1,35 +1,45 @@
-// Shared hash / value noise / fbm for board shaders.
+// Band-limited noise for the board shaders (flat printed look: no pixel grain).
+// Gradient noise with a quintic fade: zero mean and C2-smooth, so an octave
+// can be faded out as it approaches the pixel size without shifting the mean.
+// `fw` arguments are the screen footprint of one pixel in the noise's units.
 
-float hash21(vec2 p) {
-	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+vec2 b_hash22(vec2 p) {
+	vec3 p3 = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
 	p3 += dot(p3, p3.yzx + 33.33);
-	return fract((p3.x + p3.y) * p3.z);
+	return fract((p3.xx + p3.yz) * p3.zy) * 2.0 - 1.0;
 }
 
-float value_noise(vec2 p) {
+// Roughly in [-0.7, 0.7], mean 0.
+float b_noise(vec2 p) {
 	vec2 i = floor(p);
 	vec2 f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	float a = hash21(i);
-	float b = hash21(i + vec2(1.0, 0.0));
-	float c = hash21(i + vec2(0.0, 1.0));
-	float d = hash21(i + vec2(1.0, 1.0));
-	return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+	vec2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+	float a = dot(b_hash22(i), f);
+	float b = dot(b_hash22(i + vec2(1.0, 0.0)), f - vec2(1.0, 0.0));
+	float c = dot(b_hash22(i + vec2(0.0, 1.0)), f - vec2(0.0, 1.0));
+	float d = dot(b_hash22(i + vec2(1.0, 1.0)), f - vec2(1.0, 1.0));
+	return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
 }
 
-float fbm_n(vec2 p, int octaves) {
+// Weight of a feature of period 1 seen with a pixel footprint `fw`:
+// 1 while a period spans >= ~4 px, 0 below ~2 px.
+float b_lod(float fw) {
+	return 1.0 - smoothstep(0.25, 0.5, fw);
+}
+
+// 1-3 octaves, each faded out before it reaches the pixel size (no shimmer,
+// no blocks at any zoom). Roughly in [-0.6, 0.6], mean 0.
+float b_fbm(vec2 p, int octaves, float fw) {
 	float v = 0.0;
 	float a = 0.5;
-	float sum = 0.0;
-	vec2 q = p;
-	for (int i = 0; i < 6; i++) {
+	float f = 1.0;
+	for (int i = 0; i < 3; i++) {
 		if (i >= octaves) {
 			break;
 		}
-		v += a * value_noise(q);
-		sum += a;
-		q = q * 2.03 + vec2(1.7, 9.2);
+		v += a * b_lod(fw * f) * b_noise(p * f + vec2(float(i) * 17.31, float(i) * -9.17));
+		f *= 2.03;
 		a *= 0.5;
 	}
-	return v / max(sum, 0.0001);
+	return v * 1.4;
 }

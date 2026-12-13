@@ -68,13 +68,14 @@ func on_changed(kind: StringName) -> void:
 ## Applies every pending change to the board now.
 func flush() -> void:
 	_since = 0.0
+	var live := ed.in_gesture()
 	if _geometry:
 		_geometry = false
 		_layers.clear()
 		var model := TrackModel.from_document(ed.doc, ed.track_id if ed.track_id != "" else "editor")
 		if model != null:
 			st.model = model
-			board.show_track(model)
+			board.show_track(model, live)
 			_cars_key = ""
 			st.live_baked = PackedVector2Array()
 		else:
@@ -83,14 +84,15 @@ func flush() -> void:
 		sync_cars()
 		model_rebuilt.emit()
 	elif st.model != null:
+		# Independent: a scenery edit landing in the colour throttle still lands.
+		if _layers.has(EditorBoard.DECOR):
+			st.model.decorations = ed.doc.decorations
+			board.refresh_layers(EditorBoard.DECOR, live)
 		if _layers.has(EditorBoard.STYLE):
 			st.model.ground_theme = ed.doc.ground_theme
 			st.model.style = ed.doc.style
 			board.refresh_layers(EditorBoard.STYLE)
 			_style_wait = STYLE_REPAINT_S
-		elif _layers.has(EditorBoard.DECOR):
-			st.model.decorations = ed.doc.decorations
-			board.refresh_layers(EditorBoard.DECOR)
 		_layers.clear()
 		st.clamp_to(ed)
 	overlay.queue_redraw()

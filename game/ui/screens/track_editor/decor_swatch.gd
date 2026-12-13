@@ -8,6 +8,7 @@ const DecorEdit := preload("res://ui/screens/track_editor/decor_edit.gd")
 var brush := ""
 var item_seed := 1
 var style: TrackStyle = TrackStyle.new()
+var ground_theme := TrackGround.DEFAULT_THEME
 
 
 func _init() -> void:
@@ -15,10 +16,11 @@ func _init() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 
-func show_brush(p_brush: String, p_seed: int, p_style: TrackStyle) -> void:
+func show_brush(p_brush: String, p_seed: int, p_style: TrackStyle, p_ground: String) -> void:
 	brush = p_brush
 	item_seed = p_seed
 	style = p_style
+	ground_theme = p_ground
 	queue_redraw()
 
 
@@ -31,7 +33,7 @@ func _draw() -> void:
 	var r := maxf(DecorEdit.shape_radius(item), 1.0)
 	var fit := minf(box.size.x, box.size.y) * 0.5 / r
 	draw_set_transform(box.get_center(), 0.0, Vector2(fit, fit))
-	OverlayDecor.draw_ghost(self, item, style, 1.0)
+	OverlayDecor.draw_item(self, item, style, ground_theme)
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 
 

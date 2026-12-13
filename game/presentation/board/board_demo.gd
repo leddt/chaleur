@@ -79,6 +79,7 @@ func _showcase(model: TrackModel) -> void:
 	for i in 6:
 		grid[i] = rt.grid_position(i)
 	_board.place_cars(grid)
+	await _board.masks_settled()
 	await _wait(0.8)
 	await _shot(model.id, "grid_fit")
 	await _board.focus_car(3)

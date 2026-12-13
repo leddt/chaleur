@@ -42,8 +42,7 @@ func test_shapes_are_seed_stable() -> void:
 	var rock := TrackDecor.rock_shape(a)
 	assert_between(rock.radii.size(), 5, 8)
 	var stands := TrackDecor.parse_item({"type": "bleachers", "position": [0, 0], "seed": 7})
-	assert_gt(TrackDecor.bleacher_shape(stands).spectators.size(), 0)
-	assert_eq(TrackDecor.bleacher_shape(stands).spectators.size(), TrackDecor.bleacher_shape(stands).spectators.size())
+	assert_eq(TrackDecor.bleacher_tier_count(stands.size), 3, "default stands: three tiers")
 
 
 func test_shapes_match_v1_rng_sequence() -> void:

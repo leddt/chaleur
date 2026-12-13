@@ -12,11 +12,7 @@ enum PopupKind { OK, WARN, DANGER }
 signal car_entered_space(player: int, progress: int)
 
 const Animator := preload("res://presentation/board/board_animator.gd")
-const GroundLayer := preload("res://presentation/board/ground_layer.gd")
-const RoadLayer := preload("res://presentation/board/road_layer.gd")
-const MarkingsLayer := preload("res://presentation/board/markings_layer.gd")
-const DecorLayer := preload("res://presentation/board/decor_layer.gd")
-const CloudLayer := preload("res://presentation/board/cloud_layer.gd")
+const BoardLayers := preload("res://presentation/board/board_layers.gd")
 const SkidMarks := preload("res://presentation/board/skid_marks.gd")
 const Overlays := preload("res://presentation/board/board_overlays.gd")
 
@@ -33,14 +29,10 @@ var _model: TrackModel
 var _camera := BoardCamera.new()
 var _animator := Animator.new(self)
 var _viewport: SubViewport
-var _ground: Node2D
-var _road: Node2D
-var _markings: Node2D
-var _decor: Node2D
+var _layers := BoardLayers.new()
 var _skids: Node2D
 var _cars: Node2D
 var _fx: Node2D
-var _clouds: Node2D
 var _overlays: Overlays
 var _tokens: Dictionary = {} ## player -> CarToken
 
@@ -57,15 +49,16 @@ func _init() -> void:
 	_viewport.handle_input_locally = false
 	_viewport.disable_3d = true
 	container.add_child(_viewport)
-	_ground = _layer(GroundLayer.new(), "Ground")
-	_road = _layer(RoadLayer.new(), "Road")
-	_markings = _layer(MarkingsLayer.new(), "Markings")
-	_decor = _layer(DecorLayer.new(), "Decor")
+	add_child(_layers.masks)
+	_layer(_layers.ground, "Ground")
+	_layer(_layers.road, "Road")
+	_layer(_layers.markings, "Markings")
+	_layer(_layers.decor, "Decor")
 	_skids = _layer(SkidMarks.new(), "SkidMarks")
 	var ghosts := _layer(Node2D.new(), "Ghosts")
 	_cars = _layer(Node2D.new(), "Cars")
 	_fx = _layer(Node2D.new(), "Fx")
-	_clouds = _layer(CloudLayer.new(), "Clouds")
+	_layer(_layers.clouds, "Clouds")
 	var badges := _layer(Node2D.new(), "Badges")
 	_overlays = Overlays.new(badges, _layer(Node2D.new(), "Popups"), ghosts)
 	_animator.skids = _skids
@@ -76,15 +69,28 @@ func _init() -> void:
 # --- Setup -----------------------------------------------------------------
 
 ## Shows a track (removes cars, ghosts and marks) and fits the camera to it.
+## The soft masks (shadows, apron) bake right after and fade in; a new
+## version of the same track keeps the current ones until then.
 func set_track(model: TrackModel) -> void:
+	var same_track := _model != null and model != null and _model.id == model.id
 	_model = model
 	_animator.model = model
 	clear_cars()
 	_skids.clear()
-	for layer: Node2D in [_ground, _road, _markings, _decor, _clouds]:
-		layer.call(&"setup", model)
+	_layers.setup(model, same_track)
 	_overlays.build_badges(model)
 	_on_track_set()
+
+
+## A soft-mask bake is scheduled or running (tools, tests).
+func masks_pending() -> bool:
+	return _layers.masks.is_baking()
+
+
+## Waits until the board's soft masks are baked and faded in (screenshots).
+func masks_settled() -> void:
+	while is_inside_tree() and not _layers.masks.is_settled():
+		await get_tree().process_frame
 
 
 func track() -> TrackModel:
@@ -134,15 +140,7 @@ func set_car_visible(player: int, shown: bool, animate: bool = false) -> void:
 		return
 	if not shown:
 		_on_car_hidden(player)
-	if not animate or time_scale <= 0.0 or not is_inside_tree():
-		token.visible = shown
-		return
-	token.visible = true
-	token.modulate.a = 0.0 if shown else 1.0
-	await _animator.fade(token, 1.0 if shown else 0.0, FADE_SECONDS * time_scale)
-	if is_instance_valid(token):
-		token.visible = shown
-		token.modulate.a = 1.0
+	await _animator.show_token(token, shown, FADE_SECONDS * time_scale if animate and is_inside_tree() else 0.0)
 
 
 func is_car_visible(player: int) -> bool:
@@ -206,7 +204,7 @@ func corner_popup(corner_id: int, text: String, kind: PopupKind = PopupKind.OK) 
 	var c := _model.corner(corner_id) if _model != null else null
 	if c == null:
 		return
-	var popup := _overlays.corner_popup(c, text, _kind_color(kind))
+	var popup := _overlays.corner_popup(c, text, Overlays.kind_color(kind))
 	_update_overlay_scale()
 	await popup.play(POPUP_HOLD, maxf(time_scale, 0.0))
 
@@ -250,14 +248,3 @@ func _on_car_hidden(_player: int) -> void:
 
 func _update_overlay_scale() -> void:
 	pass
-
-
-
-static func _kind_color(kind: PopupKind) -> Color:
-	match kind:
-		PopupKind.WARN:
-			return BoardStyle.WARN_COLOR
-		PopupKind.DANGER:
-			return BoardStyle.DANGER_COLOR
-		_:
-			return BoardStyle.OK_COLOR

@@ -73,6 +73,21 @@ func recenter() -> void:
 		fit_all()
 
 
+## Puts the camera on [param center] at [param zoom_level] at once (tools,
+## screenshots); the automatic camera takes over again on the next recenter.
+func snap_view(center: Vector2, zoom_level: float) -> void:
+	_follow = -1
+	_span = Rect2()
+	_camera.target_center = center
+	_camera.target_zoom = zoom_level
+	_camera.snap()
+
+
+## World point at the centre of the view.
+func view_center() -> Vector2:
+	return _camera.center
+
+
 # --- Camera internals --------------------------------------------------------
 
 func _on_track_set() -> void:
@@ -124,6 +139,7 @@ func _process(delta: float) -> void:
 		_camera.target_center = token.position + Vector2.from_angle(token.heading) * FOLLOW_LEAD
 	_camera.step(delta)
 	_viewport.canvas_transform = _camera.canvas_transform()
+	_layers.set_zoom(_camera.zoom)
 	_update_overlay_scale()
 
 

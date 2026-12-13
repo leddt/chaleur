@@ -6,7 +6,10 @@ extends BoardView
 ## editor's tools get the mouse first ([member input_handler]); what they
 ## leave pans (middle / right drag) and zooms (wheel). Rebuilding the track
 ## keeps the current camera, and cheap partial refreshes exist for scenery
-## and colours.
+## and colours (colours only touch uniforms and small redraws). The soft
+## masks re-bake once edits settle ([constant MASK_DEBOUNCE]): a drag that
+## rebuilds the track every few frames never waits on a bake, and meanwhile
+## the stale shadows dim out (a moved road or tree never leaves a ghost).
 ##
 ## [codeblock]
 ## var board := EditorBoard.new()
@@ -19,10 +22,14 @@ extends BoardView
 ## Zoom (screen px per world unit) changed: redraw screen-sized gizmos.
 signal zoom_changed(zoom: float)
 
+const BoardMasks := preload("res://presentation/board/board_masks.gd")
 const BADGE_RADIUS := preload("res://presentation/board/corner_badge.gd").RADIUS
 const DECOR := &"decor"
 const STYLE := &"style"
 const MARKINGS := &"markings"
+## Seconds of quiet before the soft masks re-bake (longer than the editor's
+## drag rebuild throttle, so a drag bakes once, when it pauses or ends).
+const MASK_DEBOUNCE := 0.35
 
 ## (event: InputEvent) -> bool: true when an editor tool consumed the event.
 var input_handler: Callable
@@ -36,12 +43,17 @@ func add_overlay(node: Node2D) -> void:
 
 
 ## Shows [param model]; the first call fits it, later ones keep the camera.
-func show_track(model: TrackModel) -> void:
+## [param live]: mid-gesture rebuild (a drag), the road's shadow and apron
+## dim out until the re-bake instead of trailing behind the moved road.
+func show_track(model: TrackModel, live: bool = false) -> void:
+	_layers.masks.debounce = MASK_DEBOUNCE
 	if _model == null or model == null:
 		set_track(model)
 		return
 	var keep := [_camera.center, _camera.zoom, _camera.target_center, _camera.target_zoom, _user_override]
 	set_track(model)
+	if live:
+		_layers.masks.request(model, true, BoardMasks.DIM_ROAD)
 	_camera.center = keep[0]
 	_camera.zoom = keep[1]
 	_camera.target_center = keep[2]
@@ -51,18 +63,18 @@ func show_track(model: TrackModel) -> void:
 
 ## Repaints layers from the current model after in-place edits:
 ## [constant DECOR] (decorations), [constant MARKINGS] (kerbs, lines) or
-## [constant STYLE] (colours and ground: every painted layer).
-func refresh_layers(what: StringName) -> void:
+## [constant STYLE] (colours and ground: every painted layer). [param live]:
+## mid-gesture scenery edit, its shadows dim out until the re-bake.
+func refresh_layers(what: StringName, live: bool = false) -> void:
 	if _model == null:
 		return
 	match what:
 		DECOR:
-			_decor.call(&"setup", _model)
+			_layers.redecorate(_model, BoardMasks.DIM_SCENERY if live else 0)
 		MARKINGS:
-			_markings.call(&"setup", _model)
+			_layers.remark(_model)
 		_:
-			for layer: Node2D in [_ground, _road, _markings, _decor]:
-				layer.call(&"setup", _model)
+			_layers.restyle(_model)
 
 
 ## World position under a point of this control.
@@ -84,13 +96,13 @@ func badge_world_position(corner: TrackCorner) -> Vector2:
 	var outward := (side - center).normalized()
 	var nudge := bp - (center + outward * (TrackGeometry.ROAD_HALF_WIDTH + TrackGeometry.CORNER_BADGE_GAP))
 	var z := maxf(_camera.zoom, 0.0001)
-	var badge_scale := clampf(z * 1.1, 0.85, 1.5) / z
+	var badge_scale := Overlays.badge_screen_scale(z, _camera.view_rect().size.y) / z
 	return side + outward * (BADGE_RADIUS + 5.0) * badge_scale + nudge
 
 
 ## Screen radius of a speed sign.
 func badge_screen_radius() -> float:
-	return BADGE_RADIUS * clampf(_camera.zoom * 1.1, 0.85, 1.5)
+	return BADGE_RADIUS * Overlays.badge_screen_scale(_camera.zoom, _camera.view_rect().size.y)
 
 
 func _process(delta: float) -> void:

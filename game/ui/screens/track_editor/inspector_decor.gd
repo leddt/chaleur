@@ -8,6 +8,7 @@ const DecorSwatch := preload("res://ui/screens/track_editor/decor_swatch.gd")
 var ground: OptionButton
 var tiles: Array[KitButton] = []
 var swatches: Array[Control] = []
+var captions: Array[Label] = []
 var reroll: KitButton
 var selection_label: Label
 var delete_button: KitButton
@@ -39,6 +40,7 @@ func _build() -> void:
 		caption.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 		caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b.add_child(caption)
+		captions.append(caption)
 		if i == 0:
 			b.set_meta(&"never_lock", true)
 		grid.add_child(b)
@@ -67,7 +69,13 @@ func _sync() -> void:
 		var v := KitButton.Variant.PRIMARY if st.brush == brush else KitButton.Variant.SECONDARY
 		if tiles[i].variant != v:
 			tiles[i].variant = v
-		swatches[i].call(&"show_brush", brush, st.place_seed(brush), ed.doc.style)
+		# Dark ink on the mustard of the active tile (the muted caption colour
+		# would vanish there).
+		if st.brush == brush:
+			captions[i].add_theme_color_override(&"font_color", Look.INK)
+		else:
+			captions[i].remove_theme_color_override(&"font_color")
+		swatches[i].call(&"show_brush", brush, st.place_seed(brush), ed.doc.style, ed.doc.ground_theme)
 	reroll.visible = st.is_placing()
 	selection_label.visible = not st.decor.is_empty()
 	selection_label.text = Txt.Editor.DECOR_SELECTED % st.decor.size()

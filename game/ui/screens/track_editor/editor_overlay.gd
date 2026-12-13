@@ -5,6 +5,7 @@ extends Node2D
 ## (overlay_decor.gd). Stroke widths and labels keep a constant screen size.
 
 const OverlayDecor := preload("res://ui/screens/track_editor/overlay_decor.gd")
+const PaintCanvas := preload("res://presentation/board/paint_canvas.gd")
 const SpaceEdit := preload("res://ui/screens/track_editor/space_edit.gd")
 const SplineEdit := preload("res://ui/screens/track_editor/spline_edit.gd")
 
@@ -18,6 +19,10 @@ var ed: TrackEditorDoc
 var st: TrackEditorState
 var tools: RefCounted ## editor_tools.gd
 var board: EditorBoard
+## Placement ghost: the real item look, translucent as one picture, below
+## the gizmos.
+var _ghost := CanvasGroup.new()
+var _ghost_item: Node2D = PaintCanvas.new(_paint_ghost, "Item")
 
 
 func setup(p_ed: TrackEditorDoc, p_st: TrackEditorState, p_tools: RefCounted, p_board: EditorBoard) -> void:
@@ -26,11 +31,22 @@ func setup(p_ed: TrackEditorDoc, p_st: TrackEditorState, p_tools: RefCounted, p_
 	tools = p_tools
 	board = p_board
 	z_index = 10
+	_ghost.name = "Ghost"
+	_ghost.self_modulate.a = OverlayDecor.GHOST_ALPHA
+	_ghost.show_behind_parent = true
+	_ghost.add_child(_ghost_item)
+	add_child(_ghost)
+
+
+func _paint_ghost(canvas: CanvasItem) -> void:
+	if st != null and ed != null:
+		OverlayDecor.draw_placing(canvas, ed, st)
 
 
 func _draw() -> void:
 	if st == null or ed == null:
 		return
+	_ghost_item.queue_redraw()
 	var z := maxf(board.world_to_px(1.0), 0.0001)
 	if st.live_baked.size() > 1:
 		var line := st.live_baked.duplicate()

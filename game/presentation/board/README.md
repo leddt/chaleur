@@ -43,12 +43,37 @@ Input: mouse wheel zooms at the cursor, drag (left/middle/right) pans, double-cl
 
 ## Look
 
-Layers (bottom → top): ground shader (theme from the track) → road shadow, race-line lip,
-asphalt grain shader → kerbs, lane divider, subtle space separators, start-grid boxes,
-chequered start/finish line, corner lines → scenery (rocks, bleachers, swaying tree
-canopies and bobbing crowds as MultiMesh) → skid marks → ghosts → cars → particles →
-drifting cloud shadows → corner signs (speed limit + corner number chip, kept readable at
-any zoom and pushed clear of the road) → popups.
+A printed premium board-game board: flat vector tones, thin keylines, soft baked
+shadows, no pixel grain. Everything is data-driven by `TrackStyle` colours and the
+`TrackGround` theme (5 presets: grass, dirt, sand, snow, rock).
+
+Layers (bottom → top): ground (`ground_layer.gd`, `shaders/ground.gdshader`: flat field,
+broad smooth drift, lighter apron toward the road, baked drop shadows) → road
+(`road_layer.gd`: ink keyline, race-line lip, outer lip, flat asphalt with a slow tonal
+drift) → markings (`markings_layer.gd` + `kerb_painter.gd`: kerbs on a continuous band
+with a keyline, lane divider, separators, start grid, chequered line, corner lines) →
+scenery (`decor_layer.gd`: rocks `decor_rocks.gd`, bleachers + tidy muted crowd
+`decor_bleachers.gd`, tree canopies `decor_trees.gd` drawn in four global passes so clumps
+read as one mass) → skid marks → ghosts → cars → particles → faint drifting cloud shade →
+corner signs → popups. `board_layers.gd` owns the printed layers and their masks (setup,
+editor refreshes). Strokes and filled shapes go through `ink.gd`: Godot's anti-aliasing
+feather is in drawing units, so the stroked layers (road, markings, scenery) are drawn
+at k × world scale inside a node scaled 1/k, k following the zoom by octaves; edges stay
+about a pixel soft at any zoom.
+
+Soft masks (`board_masks.gd` + `mask_baker.gd`): road and scenery drop shadows and the
+apron halo are rendered once per track into a throw-away SubViewport (≤ 1024 px a side,
+2.5 world units per texel; blur radii in world units), blurred on a worker thread, then
+fade in (0.4 s) — the ground never pops. The fade has two groups (road, scenery); an
+identical request (same geometry and scenery) bakes nothing; a board detached mid-bake
+bakes again when it returns. Scenery shadows also darken the asphalt and paint, so a tree leaning
+over the road casts one unbroken shadow. `set_track` with the same track id keeps the
+current masks until the new ones are ready; `EditorBoard` debounces re-bakes
+(`MASK_DEBOUNCE`) so drags never wait on a bake; during a drag the stale group (road or
+scenery) dims out until the re-bake. Colour edits (`refresh_layers(STYLE)`)
+only touch uniforms and small redraws (`restyle` on each layer). Smooth variation uses
+band-limited gradient noise (`shaders/noise.gdshaderinc`: 1–3 octaves, each faded out by
+`fwidth` before it reaches pixel size).
 
 Cars (`car_sprite.gd`) are procedural 1960s open-wheelers, `BoardStyle.CAR_LENGTH` × `CAR_WIDTH`
 = 34 × 16 world units (a space is ~37 long): body tinted with the player colour, untinted tyres/cockpit/helmet, upright
@@ -60,3 +85,6 @@ Player colours: `Palette.player_color(i)` (the Look autoload's class); `CarColor
 
 Demo / screenshots: `tools/godot.sh res://presentation/board/board_demo.tscn -- --shots=/abs/dir`
 (writes 1280×720 PNGs and quits; without `--shots` it loops). Shots: `docs/shots/board/`.
+Look comparison (framings of the board-look prototypes, `docs/shots/proto/` vs
+`docs/shots/look/`) and frame-time protocol: `board_demo_look.tscn -- --out=/abs/dir` or
+`-- --perf`; shot 6 (race HUD): `board_demo_race.tscn` (see its header).

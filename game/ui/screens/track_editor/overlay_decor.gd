@@ -1,20 +1,23 @@
 extends RefCounted
-## Décor gizmos of the editor overlay: placement ghost, selection frames,
+## Décor gizmos of the editor overlay: placement ghost (drawn with the
+## board's own painters, so it previews the real look), selection frames,
 ## scale / resize / rotate handles and the marquee (v1 look).
 
 const DecorEdit := preload("res://ui/screens/track_editor/decor_edit.gd")
+const Rocks := preload("res://presentation/board/decor_rocks.gd")
+const Bleachers := preload("res://presentation/board/decor_bleachers.gd")
+const Trees := preload("res://presentation/board/decor_trees.gd")
 
 const FRAME := Color(0.95, 0.85, 0.2, 0.95)
 const MARQUEE_FILL := Color(0.5, 0.78, 1.0, 0.12)
 const MARQUEE_EDGE := Color(0.5, 0.78, 1.0, 0.85)
-const GHOST_ALPHA := 0.55
-const CONCRETE := Color(0.62, 0.6, 0.56)
+## Opacity of the placement ghost (its CanvasGroup: overlaps never stack).
+const GHOST_ALPHA := 0.6
 
 
 static func draw(canvas: CanvasItem, ed: TrackEditorDoc, st: TrackEditorState, z: float) -> void:
 	if st.is_placing() and st.ghost_on:
 		var ghost := DecorEdit.make_item(st.brush, st.ghost_pos, st.place_seed(st.brush))
-		draw_ghost(canvas, ghost, ed.doc.style, GHOST_ALPHA)
 		canvas.draw_arc(ghost.position, DecorEdit.shape_radius(ghost) * DecorEdit.HIT_PAD, 0.0, TAU, 40,
 				Color(FRAME, 0.8), 1.5 / z, true)
 	if st.marquee_on:
@@ -48,30 +51,26 @@ static func draw(canvas: CanvasItem, ed: TrackEditorDoc, st: TrackEditorState, z
 	_rotate_handle(canvas, box[0].lerp(box[1], 0.5), DecorEdit.group_rotate_handle(rect), z)
 
 
-## Translucent silhouette of an item (placement preview, palette swatches).
-static func draw_ghost(canvas: CanvasItem, item: TrackDecor.Item, style: TrackStyle, alpha: float) -> void:
-	var xf := item.xform()
+## The placement ghost, opaque (the overlay draws it in a translucent
+## CanvasGroup).
+static func draw_placing(canvas: CanvasItem, ed: TrackEditorDoc, st: TrackEditorState) -> void:
+	if st.mode != TrackEditorState.Mode.DECOR or not st.is_placing() or not st.ghost_on:
+		return
+	var item := DecorEdit.make_item(st.brush, st.ghost_pos, st.place_seed(st.brush))
+	var front := Bleachers.front_sign(item, st.model) if st.model != null else 1.0
+	draw_item(canvas, item, ed.doc.style, ed.doc.ground_theme, front)
+
+
+## An item as the board draws it (placement ghost, palette swatches).
+static func draw_item(canvas: CanvasItem, item: TrackDecor.Item, style: TrackStyle, ground_theme: String,
+		front: float = 1.0) -> void:
 	match item.type:
 		TrackDecor.ROCK:
-			var shape := TrackDecor.rock_shape(item)
-			var pts := PackedVector2Array()
-			for i in shape.radii.size():
-				pts.append(xf * Vector2.from_angle(shape.rotation + TAU * float(i) / shape.radii.size()) * shape.radii[i])
-			canvas.draw_colored_polygon(pts, Color(CONCRETE.darkened(shape.base_dark), alpha))
+			Rocks.draw(canvas, item, Rocks.base_color(ground_theme))
 		TrackDecor.BLEACHERS:
-			var h := item.size * 0.5
-			var quad := PackedVector2Array([xf * -h, xf * Vector2(h.x, -h.y), xf * h, xf * Vector2(-h.x, h.y)])
-			canvas.draw_colored_polygon(quad, Color(CONCRETE, alpha))
-			var tiers := TrackDecor.bleacher_tier_count(item.size)
-			for t in range(1, tiers):
-				var y := -h.y + float(t) * TrackDecor.BLEACHER_TIER_DEPTH
-				canvas.draw_line(xf * Vector2(-h.x, y), xf * Vector2(h.x, y), Color(0, 0, 0, alpha * 0.4), 1.0, true)
+			Bleachers.draw(canvas, item, style, front)
 		_:
-			var shape := TrackDecor.tree_shape(item)
-			var s := item.scale
-			for b in shape.blobs:
-				var c := style.vegetation_a.lerp(style.vegetation_b, clampf(b.dark * 3.0, 0.0, 1.0))
-				canvas.draw_circle(xf * (Vector2.from_angle(b.angle) * b.dist), b.radius * s, Color(c, alpha), true, -1.0, true)
+			Trees.draw_preview(canvas, item, style)
 
 
 static func _loop(canvas: CanvasItem, pts: PackedVector2Array, width: float) -> void:

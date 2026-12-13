@@ -2,7 +2,9 @@ class_name TrackGround
 extends RefCounted
 
 ## Ground (board background) themes, from the document field `ground_theme`.
-## Pure data: the board renderer feeds a Preset to its ground shader.
+## Pure data: the board renderer feeds a Preset to its ground shader (flat
+## printed field). Tuned against the UI: light themes stay well below the
+## cream cards (no glare), every theme separates clearly from the asphalt.
 
 const GRASS := "grass"
 const DIRT := "dirt"
@@ -17,25 +19,30 @@ const THEMES: Array[String] = [GRASS, DIRT, SAND, SNOW, ROCK]
 class Preset:
 	extends RefCounted
 
+	## Field colour, lighter tone (drift and apron), edge falloff colour.
 	var base: Color
 	var accent: Color
 	var vein: Color
-	var pattern_scale: float
+	## Strength of the broad, smooth tonal drift (0..1).
 	var contrast: float
-	var vein_strength: float
-	var grit: float
+	## How much the field lightens toward the road (0..1).
+	var apron: float
+	## Drop-shadow strength (light grounds need a touch more to read).
+	var shadow: float
+	## Paper tooth amount (tiny, faded out before pixel size).
+	var tooth: float
 
 	func _init(
-		p_base: Color, p_accent: Color, p_vein: Color, p_scale: float,
-		p_contrast: float, p_vein_strength: float, p_grit: float
+		p_base: Color, p_accent: Color, p_vein: Color,
+		p_contrast: float, p_apron: float, p_shadow: float, p_tooth: float
 	) -> void:
 		base = p_base
 		accent = p_accent
 		vein = p_vein
-		pattern_scale = p_scale
 		contrast = p_contrast
-		vein_strength = p_vein_strength
-		grit = p_grit
+		apron = p_apron
+		shadow = p_shadow
+		tooth = p_tooth
 
 
 ## Known theme id, or DEFAULT_THEME.
@@ -52,21 +59,21 @@ static func preset(theme_id: String) -> Preset:
 	match normalize(theme_id):
 		DIRT:
 			return Preset.new(
-				Color(0.34, 0.26, 0.20), Color(0.46, 0.36, 0.27), Color(0.22, 0.16, 0.12),
-				16.0, 0.58, 0.45, 0.35)
+				Color(0.40, 0.29, 0.20), Color(0.51, 0.39, 0.28), Color(0.25, 0.18, 0.13),
+				0.55, 0.55, 0.42, 0.012)
 		SAND:
 			return Preset.new(
-				Color(0.78, 0.70, 0.52), Color(0.88, 0.81, 0.62), Color(0.62, 0.52, 0.36),
-				12.0, 0.42, 0.28, 0.55)
+				Color(0.70, 0.61, 0.45), Color(0.78, 0.69, 0.52), Color(0.55, 0.46, 0.33),
+				0.45, 0.45, 0.48, 0.010)
 		SNOW:
 			return Preset.new(
-				Color(0.86, 0.89, 0.92), Color(0.96, 0.97, 0.98), Color(0.68, 0.74, 0.80),
-				11.0, 0.35, 0.22, 0.12)
+				Color(0.67, 0.71, 0.76), Color(0.75, 0.78, 0.82), Color(0.50, 0.56, 0.63),
+				0.40, 0.45, 0.50, 0.008)
 		ROCK:
 			return Preset.new(
-				Color(0.38, 0.38, 0.40), Color(0.52, 0.51, 0.50), Color(0.24, 0.23, 0.22),
-				18.0, 0.68, 0.55, 0.48)
+				Color(0.50, 0.46, 0.41), Color(0.59, 0.55, 0.49), Color(0.34, 0.31, 0.28),
+				0.60, 0.50, 0.44, 0.014)
 		_:
 			return Preset.new(
 				Color(0.16, 0.28, 0.20), Color(0.28, 0.42, 0.30), Color(0.10, 0.18, 0.13),
-				14.0, 0.55, 0.38, 0.18)
+				0.55, 0.55, 0.40, 0.012)

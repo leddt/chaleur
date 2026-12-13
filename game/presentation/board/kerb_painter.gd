@@ -1,11 +1,17 @@
 extends RefCounted
 
 ## Red/cream slanted kerb stripes along the road edges of flagged spaces
-## (document `kerbs`, geometric inside/outside edges). Ported from v1.
+## (document `kerbs`, geometric inside/outside edges), printed cleanly: a
+## continuous kerb_b band underneath (no hairline gaps between stripes at any
+## zoom), kerb_a stripes on top and a thin dark keyline on the outer edge.
+
+const Ink := preload("res://presentation/board/ink.gd")
 
 const THICKNESS := 5.5
 const STRIPE_LEN := 9.0
 const SLANT := 3.5
+const KEYLINE := Color(0.08, 0.08, 0.09, 0.85)
+const KEYLINE_WIDTH := 1.3
 
 
 static func draw(canvas: CanvasItem, model: TrackModel) -> void:
@@ -63,6 +69,13 @@ static func _stripes(
 	var n := edge.size()
 	if n < 2:
 		return
+	var key := PackedVector2Array()
+	var band := PackedVector2Array()
+	for i in n:
+		band.append(edge[i] + outward[i].normalized() * THICKNESS * 0.5)
+		key.append(edge[i] + outward[i].normalized() * (THICKNESS + 0.5))
+	Ink.polyline(canvas, key, KEYLINE, KEYLINE_WIDTH)
+	Ink.polyline(canvas, band, b, THICKNESS)
 	var cum := PackedFloat32Array([0.0])
 	for i in range(1, n):
 		cum.append(cum[i - 1] + edge[i].distance_to(edge[i - 1]))
@@ -82,12 +95,16 @@ static func _stripes(
 		var poly := PackedVector2Array([
 			p0, p1, p1 + o1 * THICKNESS + tang1 * SLANT, p0 + o0 * THICKNESS + tang0 * SLANT,
 		])
-		var color := a if stripe % 2 == 0 else b
-		canvas.draw_colored_polygon(poly, color)
-		poly.append(poly[0])
-		canvas.draw_polyline(poly, color, 0.5, true)
+		# Tight bends can twist a slanted stripe: skip it rather than fail.
+		if stripe % 2 == 0 and _simple_quad(poly):
+			Ink.fill(canvas, poly, a)
 		t = t1
 		stripe += 1
+
+
+## Convex enough to triangulate: both diagonals cross (not twisted or flat).
+static func _simple_quad(q: PackedVector2Array) -> bool:
+	return Geometry2D.segment_intersects_segment(q[0], q[2], q[1], q[3]) != null
 
 
 ## Index i such that cum[i] <= dist < cum[i+1] (clamped to [0, n-2]).

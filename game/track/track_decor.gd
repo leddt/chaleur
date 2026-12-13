@@ -55,7 +55,6 @@ class Blob:
 	var radius: float
 	var light: float
 	var dark: float
-	var phase: float
 
 
 class TreeShape:
@@ -63,7 +62,6 @@ class TreeShape:
 
 	var canopy_radius: float
 	var blobs: Array[Blob] = []
-	var trunk_tint: float
 	var highlight_angle: float
 
 
@@ -76,27 +74,6 @@ class RockShape:
 	var base_dark: float
 	var face_light: float
 	var facet_start: int
-
-
-class Spectator:
-	extends RefCounted
-
-	var pos: Vector2
-	var radius: float
-	var shade: float
-	var phase: float
-	var bob: float
-
-
-class BleacherShape:
-	extends RefCounted
-
-	var tiers: int
-	var width: float
-	var depth: float
-	var base_tint: float
-	var tier_shades: PackedFloat32Array
-	var spectators: Array[Spectator] = []
 
 
 ## Parses the `decorations` array (invalid entries are skipped).
@@ -171,9 +148,9 @@ static func tree_shape(item: Item) -> TreeShape:
 		b.radius = shape.canopy_radius * rng.randf_range(0.42, 0.72)
 		b.light = rng.randf_range(-0.08, 0.18)
 		b.dark = rng.randf_range(0.0, 0.22)
-		b.phase = rng.randf() * TAU
+		rng.randf()  # was the v1 sway phase: drawn to keep the seeded sequence
 		shape.blobs.append(b)
-	shape.trunk_tint = rng.randf_range(-0.05, 0.08)
+	rng.randf()  # was the v1 trunk tint: same
 	shape.highlight_angle = rng.randf() * TAU
 	return shape
 
@@ -189,36 +166,6 @@ static func rock_shape(item: Item) -> RockShape:
 	shape.base_dark = rng.randf_range(0.05, 0.25)
 	shape.face_light = rng.randf_range(0.04, 0.14)
 	shape.facet_start = rng.randi_range(0, maxi(n - 1, 0))
-	return shape
-
-
-static func bleacher_shape(item: Item) -> BleacherShape:
-	var rng := item._rng()
-	var shape := BleacherShape.new()
-	shape.tiers = bleacher_tier_count(item.size)
-	shape.width = item.size.x
-	shape.depth = float(shape.tiers) * BLEACHER_TIER_DEPTH
-	shape.base_tint = rng.randf_range(-0.04, 0.06)
-	for _t in shape.tiers:
-		shape.tier_shades.append(rng.randf_range(-0.028, 0.032))
-	var slot_w := 3.3
-	var cols := maxi(2, int(floor(shape.width / slot_w)))
-	for t in shape.tiers:
-		for c in cols:
-			# About 62 % occupancy.
-			if rng.randf() > 0.62:
-				continue
-			var u := (float(c) + 0.5) / float(cols)
-			var s := Spectator.new()
-			var x := (u - 0.5) * shape.width * 0.92 + rng.randf_range(-0.7, 0.7)
-			var y_tier := -0.5 * float(shape.tiers) + float(t) + 0.5
-			var y := y_tier * BLEACHER_TIER_DEPTH + rng.randf_range(-0.9, 0.9)
-			s.pos = Vector2(x, y)
-			s.radius = rng.randf_range(0.85, 1.25)
-			s.shade = rng.randf_range(0.0, 0.22)
-			s.phase = rng.randf() * TAU
-			s.bob = rng.randf_range(0.45, 1.0)
-			shape.spectators.append(s)
 	return shape
 
 

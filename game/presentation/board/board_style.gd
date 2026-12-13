@@ -56,3 +56,10 @@ static func _msdf(source: FontFile) -> FontFile:
 	f.msdf_pixel_range = 8
 	f.msdf_size = 48
 	return f
+
+
+## WCAG contrast ratio of two colours (1 = same brightness, 21 = black/white).
+static func contrast(a: Color, b: Color) -> float:
+	var la := a.get_luminance()
+	var lb := b.get_luminance()
+	return (maxf(la, lb) + 0.05) / (minf(la, lb) + 0.05)

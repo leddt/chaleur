@@ -82,6 +82,13 @@ const _REASONS := {
 	"no_save": "Aucune course sauvegardée.",
 	"save_invalid": "La sauvegarde est illisible : elle a été effacée.",
 	"sent": "Action envoyée, en attente de l'hôte.",
+	"not_your_seat": "Ce n'est pas ta voiture.",
+	"not_connected": "Tu n'es plus connecté à la partie.",
+	"bad_message": "Message invalide reçu de l'hôte.",
+	"seats_open": "Des places en ligne attendent encore un joueur.",
+	"not_ready": "Tous les joueurs ne sont pas prêts.",
+	"match_running": "La course a déjà commencé.",
+	"seat_taken": "Cette place est occupée par un joueur connecté.",
 }
 
 

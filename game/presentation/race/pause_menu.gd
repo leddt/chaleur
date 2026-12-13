@@ -1,20 +1,23 @@
 extends Control
 ## Race pause menu (menu button / Échap): Reprendre, Options, Quitter vers le
 ## menu (race kept in the save), Abandonner (save deleted, confirmed).
+## Online ([param online] &"host" / &"client"): Reprendre, Retour au salon
+## (host), Quitter la partie en ligne; no Options (the race goes on).
 ## It never pauses the scene tree: the screen holds the director instead.
 
 signal chosen(choice: StringName)
 
 
-## Opens the menu; returns &"resume", &"settings", &"quit" or &"abandon".
-static func open(host: Node, can_save: bool) -> StringName:
+## Opens the menu; returns &"resume", &"settings", &"quit" or &"abandon"
+## (online: &"resume", &"lobby" or &"leave").
+static func open(host: Node, can_save: bool, online: StringName = &"") -> StringName:
 	var menu: Control = load("res://presentation/race/pause_menu.gd").new()
-	menu.call(&"_build", can_save)
+	menu.call(&"_build", can_save, online)
 	host.get_tree().root.add_child(menu)
 	return await menu.chosen
 
 
-func _build(can_save: bool) -> void:
+func _build(can_save: bool, online: StringName = &"") -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var scrim := ColorRect.new()
@@ -41,6 +44,12 @@ func _build(can_save: bool) -> void:
 	col.add_child(kerb)
 	var resume := _button(col, Txt.UI.PAUSE_RESUME, KitButton.Variant.PRIMARY, &"play", &"resume", "Entrée")
 	resume.ready.connect(resume.grab_focus)
+	if online != &"":
+		if online == &"host":
+			_button(col, Txt.Net.PAUSE_LOBBY, KitButton.Variant.SECONDARY, &"network", &"lobby")
+		_button(col, Txt.Net.PAUSE_LEAVE, KitButton.Variant.DANGER, &"arrow_left", &"leave")
+		_fade_in()
+		return
 	_button(col, Txt.UI.SETTINGS, KitButton.Variant.SECONDARY, &"settings", &"settings")
 	_button(col, Txt.UI.PAUSE_QUIT, KitButton.Variant.SECONDARY, &"arrow_left", &"quit")
 	if can_save:
@@ -51,6 +60,10 @@ func _build(can_save: bool) -> void:
 		note.custom_minimum_size = Vector2(360, 0)
 		col.add_child(note)
 	_button(col, Txt.UI.PAUSE_ABANDON, KitButton.Variant.DANGER, &"cross", &"abandon")
+	_fade_in()
+
+
+func _fade_in() -> void:
 	modulate.a = 0.0
 	var tw := create_tween()
 	tw.tween_property(self, ^"modulate:a", 1.0, Look.T_MED)

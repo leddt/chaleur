@@ -1,2 +1,138 @@
-extends Node
-## STUB — to be implemented (see docs/DESIGN.md).
+extends "res://net/net_link.gd"
+## Online play (autoload `Net`, DESIGN §8). Transport (ENet listen server,
+## direct IP + UPnP, or noray NAT punch / relay with the share code
+## `server:oid`), the lobby protocol and the online Session backends.
+## Screens use this node for the lobby and `Session` for the match itself.
+## Connection (host / join / leave, signals): net_link.gd.
+## API, wire format and security checks: net/README.md. Text: Txt.Net.
+
+
+## What the player last typed to join (prefills the lobby, "Rejoindre").
+var last_join := ""
+var _heartbeat := 0.0
+
+
+## Client: heartbeat of the rejoin record (rejoin_memory.gd).
+## Host through noray: the relay registration is gone (new players can no
+## longer join with the code): the code is withdrawn and failed("noray_lost")
+## warns the lobby (the link and the match stay up).
+func _process(delta: float) -> void:
+	super(delta)
+	if is_client() and client_role.seat >= 0:
+		_heartbeat -= delta
+		if _heartbeat <= 0.0:
+			_heartbeat = RejoinMemory.HEARTBEAT_S
+			RejoinMemory.remember(_join_target, token)
+	if is_host() and _noray.hosting and _noray.oid != "" and not _noray.registered():
+		_noray.oid = ""
+		_set_status("hosting_noray_lost")
+		hints_changed.emit()
+		failed.emit("noray_lost")
+
+
+# --- Lobby ---------------------------------------------------------------------------
+
+## Public lobby view ({} when offline).
+func lobby() -> Dictionary:
+	if host_role != null:
+		return host_role.lobby.public_view()
+	return client_role.lobby_view.duplicate(true) if client_role != null else {}
+
+
+## Client: our seat (-1 before the welcome, and on the host).
+func my_seat() -> int:
+	return client_role.seat if client_role != null else -1
+
+
+## Host: seats of the next match (REMOTE seats are open for players).
+## "" or an error key (Txt.Net.error).
+func set_seats(seats: Array[SeatInfo], handicaps: Array[int] = []) -> String:
+	return host_role.set_seats(seats, handicaps) if host_role != null else "not_host"
+
+
+## Host: track, laps (0 = track default) and Garage options.
+func set_race(track_id: String, laps: int, garage: Dictionary) -> void:
+	if host_role != null:
+		host_role.set_race(track_id, laps, garage)
+
+
+## Host: starts the match (random hidden seed). "" or an error key.
+func start_match() -> String:
+	return host_role.start_match() if host_role != null else "not_host"
+
+
+## Host: new race with the same lobby (results screen "Rejouer").
+func rematch() -> String:
+	return host_role.rematch() if host_role != null else "not_host"
+
+
+## Host: closes the match, everyone back to the lobby.
+func return_to_lobby() -> void:
+	if host_role != null:
+		host_role.return_to_lobby()
+
+
+## Host: a bot takes the dropped seat over now.
+func give_seat_to_bot(seat: int, level: int = -1) -> bool:
+	return host_role.give_seat_to_bot(seat, level) if host_role != null else false
+
+
+## Host: no automatic takeover for this dropped seat (wait for the player).
+func keep_waiting(seat: int) -> void:
+	if host_role != null:
+		host_role.keep_waiting(seat)
+
+
+## Host, lobby only: removes the player of seat [param seat] (they cannot
+## come back to this lobby). False if nobody holds it.
+func kick(seat: int) -> bool:
+	return host_role.kick(seat) if host_role != null else false
+
+
+## Host: dropped seats not taken over by a computer (the race may wait on
+## them): each can still go to a computer with give_seat_to_bot.
+func dropped_seats() -> Array[int]:
+	return host_role.dropped_seats() if host_role != null else [] as Array[int]
+
+
+## Host and clients: seats whose remote player is disconnected (lobby view).
+func offline_seats() -> Array[int]:
+	var out: Array[int] = []
+	var seats: Array = lobby().get("seats", [])
+	for i in seats.size():
+		var s: Dictionary = seats[i]
+		if str(s.get("kind", "")) == "remote" and not bool(s.get("open", false)) and not bool(s.get("connected", true)):
+			out.append(i)
+	return out
+
+
+## Client: ready flag in the lobby.
+func set_ready(on: bool) -> void:
+	if client_role != null:
+		client_role.set_ready(on)
+
+
+# --- Share hints -------------------------------------------------------------------
+
+## `server:oid` → {host, oid} (ip_hints.gd), {} if invalid.
+static func parse_share_code(code: String) -> Dictionary:
+	return IpHints.parse_share_code(code)
+
+
+## noray share code `server:oid` ("" when not hosting through noray).
+func share_code() -> String:
+	if not is_host() or not _noray.hosting or _noray.oid == "":
+		return ""
+	return "%s:%s" % [noray_server, _noray.oid]
+
+
+## {code, public ("ip:port" or ""), lan ["ip:port"…], upnp (key), upnp_args}
+## for Txt.Net.share_lines(hints()).
+func hints() -> Dictionary:
+	var ext := public_ip if public_ip != "" else _upnp.external_ip
+	var lan: Array[String] = []
+	for ip in lan_ips:
+		lan.append("%s:%d" % [ip, port])
+	var address := "%s:%d" % [ext, port] if ext != "" else ""
+	return {"code": share_code(), "public": address, "lan": lan, "upnp": _upnp.status_key,
+			"upnp_args": {"port": port, "address": address}}

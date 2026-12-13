@@ -31,7 +31,7 @@ func humans() -> Array[int]:
 
 ## Called when the director has played everything.
 func advance() -> void:
-	if held or _ending or screen.director.is_busy():
+	if held or _ending or screen.director.is_busy() or not Session.has_match():
 		return
 	screen.sync_from_snapshot()
 	_update_music()
@@ -52,7 +52,7 @@ func advance() -> void:
 			_on_pump_failed()
 		return
 	var waiting := Session.waiting_for_local_humans()
-	if waiting.is_empty():
+	if waiting.is_empty() or screen.input_locked():
 		_show_watching()
 		return
 	if Session.phase() == RacePhase.PLAN:

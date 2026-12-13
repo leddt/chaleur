@@ -52,6 +52,19 @@ func refresh(vm: RefCounted, names: Array, colors: Array, statuses: Dictionary, 
 		move_child(badge, i + 1)
 
 
+## Online: marks a disconnected player's row (dimmed, warning icon) or
+## restores its seat-kind icon ([param kind]: &"human" / &"bot" / &"network").
+func set_dropped(p: int, dropped: bool, kind: StringName, tooltip: String = "") -> void:
+	var badge: PlayerBadge = _rows.get(p)
+	if badge == null:
+		return
+	badge.set_kind(&"warning" if dropped else kind)
+	badge.modulate = Color(1, 1, 1, 0.55) if dropped else Color.WHITE
+	badge.set_meta(&"dropped", dropped)
+	if dropped and tooltip != "":
+		badge.tooltip_text = "%s\n%s" % [badge.tooltip_text.get_slice("\n", 0), tooltip]
+
+
 ## Short flash of a row (Heat paid, spin-out…).
 func flash(p: int, color: Color) -> void:
 	var badge: PlayerBadge = _rows.get(p)
@@ -59,7 +72,8 @@ func flash(p: int, color: Color) -> void:
 		return
 	var tw := badge.create_tween()
 	tw.tween_property(badge, ^"modulate", color.lightened(0.4), 0.08)
-	tw.tween_property(badge, ^"modulate", Color.WHITE, 0.5)
+	var rest := Color(1, 1, 1, 0.55) if bool(badge.get_meta(&"dropped", false)) else Color.WHITE
+	tw.tween_property(badge, ^"modulate", rest, 0.5)
 
 
 ## Global centre of a player's row (Vector2.ZERO if unknown).

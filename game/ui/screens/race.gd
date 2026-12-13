@@ -12,6 +12,8 @@ const Narrator := preload("res://ui/screens/race_narrator.gd")
 const Menus := preload("res://ui/screens/race_menus.gd")
 const Flow := preload("res://ui/screens/race_flow.gd")
 const Demo := preload("res://ui/screens/race_demo.gd")
+const RaceOnline := preload("res://ui/screens/race_online.gd")
+const OnlineRoutes := preload("res://ui/screens/online/online_routes.gd")
 const R := preload("res://ui/text/txt_race.gd")
 
 var hud: RaceHud
@@ -25,6 +27,8 @@ var _names: Array[String] = []
 var _colors: Array[Color] = []
 var narrator: Narrator
 var menus: Menus
+## Online helper (race_online.gd), null offline.
+var online: RaceOnline
 ## Tests: replaces the end-of-race navigation (results screen).
 var race_over_handler: Callable
 
@@ -40,6 +44,7 @@ func _ready() -> void:
 	add_child(demo)
 	demo.prepare(params)
 	_build()
+	online = RaceOnline.attach(self) as RaceOnline
 	_connect()
 	sync_from_snapshot()
 	narrator.attach_journal()
@@ -132,8 +137,15 @@ func refresh_hand() -> void:
 	hud.cockpit.set_empty_message(R.SPECTATOR_HAND if Session.local_humans().is_empty() and cards.is_empty() else "")
 
 
+## Online client: a command is on its way to the host (input locked).
+func input_locked() -> bool:
+	return online != null and online.awaiting
+
+
 ## Action panel while others play (or bots plan).
 func show_watching() -> void:
+	if online != null and online.show_watching():
+		return
 	var a := beats.vm.active
 	if Session.phase() == RacePhase.PLAN or a < 0:
 		hud.action.show_header(R.PLAN_EYEBROW, R.PLAN_TITLE, R.BOTS_THINKING, Look.MUSTARD)
@@ -152,7 +164,9 @@ func race_over() -> void:
 		return
 	if await demo.finish():
 		return
-	if Router.can_go(&"results"):
+	if Session.is_online():
+		Router.go(OnlineRoutes.entry_route())
+	elif Router.can_go(&"results"):
 		Router.go(&"results")
 	else:
 		Router.go(&"main_menu")
@@ -231,15 +245,23 @@ func _on_events(events: Array[Dictionary]) -> void:
 	director.enqueue(events)
 
 
+## Busy: the open panels close while beats play, except a plan still being
+## built (online, other players' plans arrive meanwhile: closing it would
+## reset the choices and reopen it, input_opened("plan") twice).
 func _on_busy(busy: bool) -> void:
 	hud.top_bar.set_busy(busy or (Session.bots_pending() and not Session.is_finished()))
 	if busy:
+		var keep_plan := plan.is_open() and Session.phase() == RacePhase.PLAN \
+				and plan.player in Session.waiting_for_local_humans()
+		if online != null:
+			online.on_busy()
 		hud.hints.dismiss()
-		if plan.is_open():
+		if plan.is_open() and not keep_plan:
 			plan.close()
 		if resolve.current_mode != "":
 			resolve.close()
-		narrator.narrate({})
+		if not keep_plan:
+			narrator.narrate({})
 
 
 ## Every beat: advance the view model, write the journal, refresh standings.

@@ -158,9 +158,11 @@ static func cooldown_row_detail(left: int, max_count: int) -> String:
 	return "%s · remets 1 Chaleur de ta main au moteur" % cooldown_detail(left, max_count)
 
 
-## Cooldown never available in this gear: "Pas de refroidissement en 3e…".
+## Cooldown never available in this gear: "Pas de refroidissement en 3e
+## vitesse…" ("vitesse": never read as a race position next to "3e" ranks).
 static func cooldown_none(gear_name: String) -> String:
-	return "Pas de refroidissement %s (seulement en 1re et 2e)." % ("en " + gear_name if gear_name != "" else "à ce rapport")
+	return "Pas de refroidissement %s (seulement en 1re et en 2e vitesse)." % (
+			"en %s vitesse" % gear_name if gear_name != "" else "à ce rapport")
 
 
 ## "Prendre l'aspiration (+2)".

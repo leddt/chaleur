@@ -1,23 +1,25 @@
-extends "res://session/session_view.gd"
+extends "res://session/session_local.gd"
 ## The current match (autoload `Session`, DESIGN §5.1). Screens talk only to
-## this node; the engine runs behind a MatchBackend (LocalBackend today,
-## online backends in wave 3). Queries and signals: session_view.gd.
+## this node; the engine runs behind a MatchBackend. Local lifecycle, commands,
+## bot pump and save: session_local.gd. Queries and signals: session_view.gd.
+## This file: online matches (built by the Net autoload, never saved).
 ## Contract and pacing rules: session/README.md.
 
-const MatchSetup := preload("res://session/match_setup.gd")
+const RemoteHostBackend := preload("res://session/remote_host_backend.gd")
+const ClientBackend := preload("res://session/client_backend.gd")
+const MatchWire := preload("res://session/match_wire.gd")
 
 
-# --- Lifecycle -------------------------------------------------------------------
-
-## Starts a race on this device. [param race_config] players are rebuilt from the
-## seats (names from seats, handicaps kept from config.players when sizes match);
-## `race_config.laps == 0` uses the track's default laps. False + last_error on failure.
-## [param persist] false: a throwaway match (mock screens, demos) that never
-## writes nor deletes the save, even with a local human seat.
-func start_local(race_config: RaceConfig, p_track_id: String, p_seats: Array[SeatInfo], persist: bool = true) -> bool:
+## Hosts an online match: like start_local, but [param p_seats] may hold
+## REMOTE seats, bound to transport peers by [param seat_peers] (seat -> peer
+## id). Each bound peer is sent its START message. Never saved.
+## [param before_start] is called with the new backend before any message is
+## emitted: connect its `outgoing(peer, msg)` signal there.
+func start_host(race_config: RaceConfig, p_track_id: String, p_seats: Array[SeatInfo],
+		seat_peers: Dictionary, before_start: Callable = Callable()) -> bool:
 	last_error = ""
 	var model := TrackLibrary.load(p_track_id)
-	var setup := MatchSetup.sync_config(race_config, p_seats, model)
+	var setup := MatchSetup.sync_config(race_config, p_seats, model, true)
 	last_error = str(setup["error"])
 	if last_error != "":
 		return false
@@ -26,218 +28,111 @@ func start_local(race_config: RaceConfig, p_track_id: String, p_seats: Array[Sea
 	if engine == null:
 		last_error = RaceEngine.config_error(cfg, model.to_race_track(cfg.laps))
 		return false
-	_open(engine, p_track_id, model, p_seats, cfg)
-	_persist = persist
+	var factory := func(humans: Array[int]) -> MatchBackend:
+		return RemoteHostBackend.new(engine, humans, seats, p_track_id)
+	_open(factory, p_track_id, model, p_seats, cfg)
+	_persist = false
 	_stats = MatchStats.new(p_seats.size())
-	_publish(_backend.setup_events())
+	var backend: RemoteHostBackend = _backend
+	backend.resync_requested.connect(_send_sync)
+	if before_start.is_valid():
+		before_start.call(backend)
+	for seat_index: int in seat_peers:
+		if seat_index >= 0 and seat_index < seats.size() and seats[seat_index].is_remote():
+			backend.bind_seat(seat_index, int(seat_peers[seat_index]))
+			backend.send_sync(seat_index, MatchWire.START)
+	_publish(backend.setup_events())
 	_after_change()
 	return true
 
 
-## Same race setup again (new seed when [param seed_value] < 0). False if none.
-func restart(seed_value: int = -1) -> bool:
-	if _config == null:
-		return false
-	var cfg := RaceConfig.from_dict(_config.to_dict())
-	cfg.seed = seed_value if seed_value >= 0 else randi()
-	var same_seats := seats.duplicate()
-	var keep := _persist
-	end_match()
-	return start_local(cfg, track_id, same_seats, keep)
-
-
-## Forgets the in-memory match. An unfinished local race stays saved (resume
-## later); a finished one's save is deleted, only if this match wrote or
-## loaded it (an all-bot or throwaway match never touches the player's save).
-func end_match() -> void:
-	if _backend == null:
-		return
-	if is_finished() and _owns_save:
-		save_store.delete()
-	_owns_save = false
-	_backend.close()
-	_backend.events_published.disconnect(_on_backend_events)
-	_backend.command_refused.disconnect(_on_backend_refused)
-	_backend = null
-	_track = null
-	_phase = ""
-
-
-## Quits the match for good: deletes the save (if this match owns it, or when
-## no match is open), then end_match().
-func abandon() -> void:
-	if _owns_save or _backend == null:
-		save_store.delete()
-	end_match()
-
-
-# --- Save / resume -----------------------------------------------------------------
-
-func has_save() -> bool:
-	return not save_summary().is_empty()
-
-
-## {track_id, names: Array, round, phase, saved_at (unix s)} of the save, {} if none.
-func save_summary() -> Dictionary:
-	return SaveCodec.summary(save_store.read())
-
-
-## Loads the saved race. False + last_error ("no_save", "save_invalid", "track").
-## A corrupt save is deleted.
-func resume() -> bool:
+## Opens the client side of an online match from the host's START (or SYNC,
+## on rejoin) message. False + last_error ("bad_message", "track").
+## [param before_start] is called with the ClientBackend before any event.
+func start_client(msg: Dictionary, before_start: Callable = Callable()) -> bool:
 	last_error = ""
-	var data := save_store.read()
-	if data.is_empty():
-		last_error = "no_save" if not save_store.exists() else "save_invalid"
-		save_store.delete()
+	if MatchWire.check_from_host(msg) != "" or not str(msg["t"]) in [MatchWire.START, MatchWire.SYNC]:
+		last_error = "bad_message"
 		return false
-	var loaded := SaveCodec.decode(data)
-	if loaded.is_empty():
-		last_error = "save_invalid"
-		save_store.delete()
-		return false
-	var model := TrackLibrary.load(str(loaded["track_id"]))
+	var model := TrackLibrary.load(str(msg["track_id"]))
 	if model == null:
 		last_error = "track"
 		return false
-	var engine: RaceEngine = loaded["engine"]
-	_open(engine, str(loaded["track_id"]), model, loaded["seats"], engine.state.config)
-	_owns_save = true
-	_persist = true
-	_stats = loaded["stats"]
-	_journal = loaded["journal"]
+	var p_seats := SeatInfo.list_from_dicts(msg["seats"])
+	var sync: Dictionary = msg["sync"]
+	var cfg := RaceConfig.from_dict(sync["snap"]["config"])
+	var backend := ClientBackend.new(msg)
+	_open(func(_humans: Array[int]) -> MatchBackend: return backend, str(msg["track_id"]), model, p_seats, cfg)
+	_persist = false
+	_stats = MatchStats.new(p_seats.size())
+	backend.state_synced.connect(_on_client_synced)
+	backend.seats_received.connect(_on_client_seats)
+	if before_start.is_valid():
+		before_start.call(backend)
+	if msg.get("stats") is Dictionary:
+		_stats.load_dict(msg["stats"])
+	var events: Array[Dictionary] = []
+	events.assign(msg["events"])
+	if not events.is_empty():
+		_publish(events)
 	_after_change()
 	return true
 
 
-# --- Commands & bots ---------------------------------------------------------------
-
-## Submits [param cmd] for [param player]. Accepted events are published
-## (events_published) before this returns; result.events = this device's copy.
-func submit(player: int, cmd: Dictionary) -> CmdResult:
-	if _backend == null:
-		return CmdResult.fail(&"no_match")
-	var r := _backend.submit(player, cmd)
-	if r.ok:
-		_after_change()
-	return r
-
-
-## Dry run of submit (no events).
-func check(player: int, cmd: Dictionary) -> CmdResult:
-	return _backend.check(player, cmd) if _backend != null else CmdResult.fail(&"no_match")
-
-
-## True when the race waits on at least one bot this device drives.
-func bots_pending() -> bool:
-	return _backend != null and not BotPump.pending_bots(_backend, seats).is_empty()
-
-
-## One bot beat: in PLAN / GARAGE_REVIEW every waiting bot submits (plans are
-## simultaneous); otherwise the single waiting bot plays one command.
-## Returns false when no bot had anything to do. See README "Pacing".
-func pump() -> bool:
-	if _backend == null:
+## Host: a bot of [param level] takes over remote seat [param p] (its player
+## dropped). Clients are told; the presentation pumps on `seats_changed`.
+func take_over_seat(p: int, level: int = SeatInfo.BALANCED) -> bool:
+	if not is_host() or seat(p) == null or not seats[p].is_remote():
 		return false
-	var did := BotPump.pump(_backend, seats)
-	if did and not _in_run:
-		_after_change()
-	return did
+	var backend: RemoteHostBackend = _backend
+	backend.unbind_seat(p)
+	seats[p] = SeatInfo.bot(seats[p].name, seats[p].color_index, level)
+	backend.send_seats()
+	seats_changed.emit()
+	_after_change()
+	return true
 
 
-## Alias of [method pump] (one bot step).
-func step_bot() -> bool:
-	return pump()
+## Host: the player of seat [param p] is back on [param peer] (same token).
+## The seat becomes REMOTE again (even after a bot took it over) and the peer
+## gets a full SYNC.
+func restore_remote_seat(p: int, peer: int) -> bool:
+	if not is_host() or seat(p) == null or seats[p].is_human():
+		return false
+	var backend: RemoteHostBackend = _backend
+	if not seats[p].is_remote():
+		seats[p] = SeatInfo.make(seats[p].name, seats[p].color_index, SeatInfo.Kind.REMOTE)
+		seats_changed.emit()
+	backend.bind_seat(p, peer)
+	_send_sync(p)
+	backend.send_seats()
+	return true
 
 
-## Headless: pumps until no bot is waiting (or the cap). Returns beats run.
-func run_bots(max_beats: int = BOT_COMMAND_CAP) -> int:
-	var outer := not _in_run
-	_in_run = true
-	var n := 0
-	while n < max_beats and _backend != null and BotPump.pump(_backend, seats):
-		n += 1
-	_in_run = not outer
-	if outer:
-		_flush()
-	return n
+## Host: the remote seat [param p] lost its peer (nothing is sent to it).
+func unbind_remote_seat(p: int) -> void:
+	if is_host():
+		(_backend as RemoteHostBackend).unbind_seat(p)
 
 
-# --- Internals -----------------------------------------------------------------------
+## Host: full state for remote seat [param p], with the public stats so far.
+func _send_sync(p: int) -> void:
+	(_backend as RemoteHostBackend).send_sync(p, MatchWire.SYNC, {"stats": _stats.to_dict()})
 
-func _open(engine: RaceEngine, p_track_id: String, model: TrackModel, p_seats: Array, cfg: RaceConfig) -> void:
-	end_match()
-	seats.clear()
-	var humans: Array[int] = []
-	for s: SeatInfo in p_seats:
-		if s.is_human():
-			humans.append(seats.size())
-		seats.append(s.duplicate_seat())
-	track_id = p_track_id
-	_track = model
-	_config = RaceConfig.from_dict(cfg.to_dict())
-	_journal = []
-	_cards = {}
-	_ranking = []
-	_backend = LocalBackend.new(engine, humans)
-	_backend.events_published.connect(_on_backend_events)
-	_backend.command_refused.connect(_on_backend_refused)
-	_phase = _backend.phase()
+
+func _on_client_synced() -> void:
 	_dirty = true
-	match_started.emit()
-
-
-func _on_backend_events(events: Array[Dictionary]) -> void:
-	_publish(events)
-
-
-func _on_backend_refused(player: int, result: CmdResult) -> void:
-	command_refused.emit(player, result)
-
-
-func _publish(events: Array[Dictionary]) -> void:
-	_stats.add_events(events)
-	SaveCodec.remember_cards(_cards, events)
-	_journal.append_array(events)
-	_dirty = true
-	var finished := false
-	for ev in events:
-		if str(ev.get("type", "")) == "race_finished":
-			_ranking.assign(ev.get("ranking", []))
-			finished = true
-	events_published.emit(events)
 	var now := _backend.phase()
 	if now != _phase:
 		_phase = now
 		phase_changed.emit(now)
-	if finished:
-		if _owns_save:
-			save_store.delete()
-			_owns_save = false
-		match_ended.emit(_ranking.duplicate())
+	_after_change()
 
 
-func _after_change() -> void:
-	if _in_run:
+func _on_client_seats(dicts: Array[Dictionary]) -> void:
+	var fresh := SeatInfo.list_from_dicts(dicts)
+	if fresh.size() != seats.size():
 		return
-	if auto_pump:
-		run_bots()  # flushes
-	else:
-		_flush()
-
-
-func _flush() -> void:
-	if _dirty and _backend != null:
-		_dirty = false
-		if snapshot_changed.get_connections().size() > 0:
-			snapshot_changed.emit(public_snapshot())
-		_autosave()
-
-
-func _autosave() -> void:
-	if not autosave or not _persist or _backend == null or local_humans().is_empty() or is_finished():
-		return
-	var data := SaveCodec.encode(_backend.save_data(), track_id, seats, _stats, _journal)
-	if not data.is_empty():
-		save_store.write(data)
-		_owns_save = true
+	for i in fresh.size():
+		seats[i] = fresh[i]
+	seats_changed.emit()

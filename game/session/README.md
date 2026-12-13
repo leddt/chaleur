@@ -1,17 +1,19 @@
 # `session/` — the current match (autoload `Session`)
 
 Screens talk **only** to `Session` (never to `RaceEngine`). It owns the match
-for local play today and online play in wave 3 (DESIGN §5.1). Layering:
+for local and online play (DESIGN §5.1). Layering:
 `session → core, track` only (no `ui/`: French text, colours and scenes stay in
 `ui/`).
 
 | File | Role |
 |---|---|
-| `session.gd` | the autoload: lifecycle, commands, bot pump, save (extends `session_view.gd`) |
+| `session.gd` | the autoload: online matches (extends `session_local.gd`) |
+| `session_local.gd` | lifecycle, commands, bot pump, save (extends `session_view.gd`) |
 | `session_view.gd` | signals, state, every read query |
 | `match_setup.gd` | seat/config validation for `start_local` |
 | `seat_info.gd` ★`SeatInfo` | a seat: `name`, `color_index`, `kind` (`HUMAN`/`BOT`/`REMOTE`), `bot_level` |
-| `match_backend.gd` ★`MatchBackend` | interface of "where the engine runs" (documented for wave 3) |
+| `match_backend.gd` ★`MatchBackend` | interface of "where the engine runs" |
+| `remote_host_backend.gd`, `client_backend.gd`, `viewer_engine.gd`, `match_wire.gd`, `command_guard.gd` | online (see "Online") |
 | `local_backend.gd` | engine on this device + device redaction |
 | `bot_pump.gd` | one bot "beat" (pure helper) |
 | `match_stats.gd` | per-player stats from public events (results screen) |
@@ -84,7 +86,8 @@ Stats keys: `heat_paid` (= `heat_corner + heat_shift + heat_boost + heat_upgrade
 | `snapshot_changed(snapshot)` | after each `submit` / `pump` / start, with `public_snapshot()` (built only if connected) |
 | `phase_changed(phase)` | RacePhase changed (garage screen: leave on `"PLAN"`) |
 | `match_ended(ranking: Array[int])` | `race_finished` seen (own save already deleted) |
-| `command_refused(player, result)` | asynchronous refusal (online backends only; local refusals are the `submit` return value) |
+| `command_refused(player, result)` | asynchronous refusal (online client only; local refusals are the `submit` return value) |
+| `seats_changed` | online: a seat changed kind (bot takeover, player back) |
 
 **Device redaction.** Private events (`private_to: p`, today the `draw`
 cards) keep their `cards` only when `p` is a local human. With no local human
@@ -115,7 +118,7 @@ func _on_queue_drained() -> void:            # director: all beats played
 		await get_tree().create_timer(think_delay).timeout   # optional, scaled by Settings
 		Session.pump()                       # → events_published → director queue
 	elif Session.waiting_for_local_humans().is_empty() and not Session.is_finished():
-		pass                                 # waiting on a remote player (wave 3)
+		pass                                 # waiting on a remote player (online)
 	else:
 		show input for the waiting local human(s)
 ```
@@ -159,17 +162,75 @@ Save format (`user://saves/current.json`, JSON): `{"format": "chaleur-save",
 engine snapshot, "stats": MatchStats dict, "journal": [last 400 events],
 "saved_at": unix seconds}`. A resumed race replays identically (tested).
 
-## Online (wave 3): plug a backend
+## Online
 
-`Session` holds one `MatchBackend` (`match_backend.gd` documents the
-contract). `LocalBackend` runs the engine here. Planned:
-`RemoteHostBackend` (a LocalBackend that also sends each remote viewer
-`RaceEngine.redact(events, viewer)`; REMOTE seats are not bots, so `pump()`
-ignores them) and `ClientBackend` (no engine: `submit` sends and returns
-`ok` + `reason &"sent"`; events arrive via `events_published`, refusals via
-`command_refused`; `drives_bots()` false; not saveable). Add a
-`Session.start_host(...)` / `join(...)` that builds them; the screen-facing
-API above does not change.
+The `Net` autoload (`net/README.md`) runs the lobby and builds online
+matches through the calls below; screens keep using the API above. Online
+matches are **never saved** (no autosave, `restart()` returns false: the
+host uses `Net.rematch()`).
+
+| File | Role |
+|---|---|
+| `session.gd` | `start_host`, `start_client`, seat takeover / restore (lifecycle of local matches: `session_local.gd`) |
+| `remote_host_backend.gd` | host: a LocalBackend that also serves remote seats |
+| `client_backend.gd` | client: no engine; host-synced state + viewer engine |
+| `viewer_engine.gd` | RaceEngine rebuilt from a viewer-redacted snapshot (check / preview only) |
+| `match_wire.gd` | in-match messages (shapes in `net/README.md`) and their checks |
+| `command_guard.gd` | exact shape check of a command received from the network |
+
+```gdscript
+# Host (Net does this on start_match): REMOTE seats bound to transport peers.
+Session.start_host(config, "limoilou", seats, {1: peer_id}, func(b): b.outgoing.connect(send))
+# Client (Net does this on the host's START message):
+Session.start_client(start_msg, func(b): b.outgoing.connect(send_to_host))
+```
+
+- `is_online()`, `is_host()`, `is_client()`; `match_backend()` (net/ only).
+- **Host** (`RemoteHostBackend`): the engine runs here, authoritative; bots
+  run only here (REMOTE seats are not bots: `pump()` ignores them).
+  `local_humans()` = the host's HUMAN seats; the host device never sees a
+  remote player's draws (`spectator_sees_all` is off online). Every
+  accepted command — local, bot or remote — is sent to each connected
+  remote seat as its own `RaceEngine.redact(events, seat)` batch plus a
+  sync (`snapshot(seat)`, `options(seat)`, `pending_players()`), *before*
+  the local `events_published`. Remote commands arrive through
+  `receive(peer, msg)`: accepted only for the seat bound to that peer and
+  after `command_guard.gd`; their events reach the host's screens through
+  `events_published` like any other (then snapshot_changed / auto_pump run
+  as after a local submit). Refusals go back to the sender only.
+- **Client** (`ClientBackend`): `submit(own seat, cmd)` sends and returns
+  ok with `reason == &"sent"` (nothing changes yet); the verdict arrives as
+  `events_published` (the events of everyone's commands, redacted for this
+  seat) or `command_refused(player, result)`. `submit` for another seat:
+  `not_your_seat`; after the link closed: `not_connected`. `local_humans()`
+  = `[own seat]`; on the client, `seats[own]` is HUMAN, bots BOT, every other
+  seat REMOTE. `bots_pending()` is always false. `stats()` and `journal()`
+  are rebuilt from the received events (a rejoining client gets the host's
+  stats, and an empty journal: build from the snapshot).
+- **Synchronous answers on the client** (no round trip): `options(own)`,
+  `view_snapshot`, `public_snapshot`, `waiting_for`, `phase` are the
+  host's values from the last batch (exact). `check` and `preview_move`
+  use a viewer engine rebuilt from the redacted snapshot after every
+  batch: exact for every `preview_move` (all cars, slipstream ghosts,
+  reveal-choice forecasts) and for checks of plan / discard / cooldown /
+  slipstream / symbols / direct play / draft picks; boost, adrenaline,
+  end_react, unplan and garage_ready answer from the host's options. Hidden
+  piles are placeholders, so a check that would read a hidden pile's
+  content could differ: the host's verdict wins (`command_refused`).
+  `options(other seat)` is the viewer engine's guess (avoid it).
+- **Seats during a match** (host): `take_over_seat(p, level)` turns a
+  dropped REMOTE seat into a BOT (`seats_changed` on every device);
+  `restore_remote_seat(p, peer)` gives it back (full SYNC to that peer);
+  `unbind_remote_seat(p)` stops sending to a gone peer. Race screen:
+  **listen to `seats_changed` and pump if `bots_pending()`** when idle
+  (a takeover may happen while waiting on that seat).
+- Signals: `seats_changed` (both sides), `command_refused` (client),
+  `phase_changed` / `snapshot_changed` after a SYNC too (rejoin, resync).
+- UI on a client: after a `submit` that returned `&"sent"`, lock the input
+  until `events_published` or `command_refused` arrives (toast
+  `Txt.reason(result.reason, result.reason_args)` on refusal). Quitting an
+  online race is `Net.leave()` (not `Session.end_match()`); the host's
+  results screen calls `Net.rematch()` / `Net.return_to_lobby()`.
 
 ## Command line (`ui/screens/boot.gd`, parsed by `launch_args.gd`)
 
@@ -196,4 +257,7 @@ screen can be opened in a non-menu mode, boot quits with code 1.
 
 `tools/test.sh session` — lifecycle, entry routes, bot pump / full 4-bot race,
 auto_pump, hot-seat redaction, save/resume JSON round trip (identical
-continuation), stats, launch args, Router (scene change injected).
+continuation), stats, launch args, Router (scene change injected), online
+backends wired without network (redaction per remote viewer, seat ownership,
+malformed messages, viewer engine placeholders, takeover / restore).
+Online over real ENet: `tools/test.sh net` (net/README.md).

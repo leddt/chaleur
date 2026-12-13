@@ -16,6 +16,9 @@ signal phase_changed(phase: String)
 signal match_ended(ranking: Array[int])
 ## Asynchronous refusal of a command (online backends only).
 signal command_refused(player: int, result: CmdResult)
+## Online: a seat changed kind (a bot took over a dropped remote seat, or its
+## player came back). Read `seats` again; pump if bots_pending().
+signal seats_changed
 
 const LocalBackend := preload("res://session/local_backend.gd")
 const MatchStats := preload("res://session/match_stats.gd")
@@ -59,11 +62,34 @@ var _phase := ""
 var _ranking: Array[int] = []
 var _dirty := false
 var _in_run := false
+## > 0 while a local submit / pump runs (events then flush once, at the end).
+var _local_depth := 0
 
 # --- Reading the match -------------------------------------------------------------
 
 func has_match() -> bool:
 	return _backend != null
+
+
+## The match is online (this device hosts it or is a client of it).
+func is_online() -> bool:
+	return is_host() or is_client()
+
+
+## This device hosts an online match (RemoteHostBackend).
+func is_host() -> bool:
+	return _backend != null and _backend.has_signal(&"outgoing") and _backend.drives_bots()
+
+
+## This device is a client of an online match (ClientBackend: no engine here).
+func is_client() -> bool:
+	return _backend != null and _backend.has_signal(&"outgoing") and not _backend.drives_bots()
+
+
+## The backend of the current match (net/ wires online backends). Screens
+## never use it.
+func match_backend() -> MatchBackend:
+	return _backend
 
 
 ## A match is loaded and not finished.

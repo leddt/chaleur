@@ -22,6 +22,8 @@ const UI := preload("res://ui/text/txt_ui.gd")
 ## Race-screen strings: `Txt.Race.PLAN_SUBMIT`, `Txt.Race.turn_title(name)`…
 const Race := preload("res://ui/text/txt_race.gd")
 const Cards := preload("res://ui/text/txt_cards.gd")
+## Online play: `Txt.Net.error(key)`, `Txt.Net.status(key)`, share hints.
+const Net := preload("res://ui/text/txt_net.gd")
 const Help := preload("res://ui/text/txt_help.gd")
 
 ## The 9 rule steps in order (SHIFT, PLAY, REVEAL … REPLENISH).

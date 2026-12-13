@@ -6,16 +6,17 @@ extends RefCounted
 ## Implementations:
 ## - `LocalBackend` (local_backend.gd): the engine runs on this device (solo,
 ##   hot-seat, demo). Authoritative, drives bots, saveable.
-## - wave 3, `RemoteHostBackend`: a LocalBackend whose engine also serves remote
-##   seats. Same as local here, plus: send each remote viewer
-##   `RaceEngine.redact(events, viewer)` and refuse commands for seats it does
-##   not own.
-## - wave 3, `ClientBackend`: no engine. `submit` sends the command to the host
-##   and returns `CmdResult` ok with no events and `reason = &"sent"`; the
-##   host's verdict arrives later as `events_published` (accepted) or
-##   `command_refused` (refused). `options` / `snapshot` / `preview_move` read
-##   the last state the host synced. `drives_bots()` is false (the host runs
-##   bots) and `save_data()` is `{}`.
+## - `RemoteHostBackend` (remote_host_backend.gd): a LocalBackend whose engine
+##   also serves remote seats: sends each remote viewer
+##   `RaceEngine.redact(events, viewer)` + its view sync, and refuses commands
+##   from peers for seats they do not hold. Never saved by Session.
+## - `ClientBackend` (client_backend.gd): no engine. `submit` sends the command
+##   to the host and returns `CmdResult` ok with no events and
+##   `reason = &"sent"`; the host's verdict arrives later as
+##   `events_published` (accepted) or `command_refused` (refused). `options` /
+##   `snapshot` read the last state the host synced; `check` / `preview_move`
+##   run on a viewer engine (viewer_engine.gd). `drives_bots()` is false (the
+##   host runs bots) and `save_data()` is `{}`.
 ##
 ## Contract for every backend: emit `events_published` with events already
 ## redacted for this device's viewers (`device_viewers()`), in engine order,

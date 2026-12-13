@@ -52,9 +52,20 @@ func open_pause() -> void:
 	_modal_open = true
 	screen.director.held = true
 	screen.flow.held = true
-	var can_save := not Session.local_humans().is_empty()
-	var choice: StringName = await PauseMenu.open(screen, can_save)
+	var online: StringName = (&"host" if Session.is_host() else &"client") if Session.is_online() else &""
+	var can_save := not Session.local_humans().is_empty() and online == &""
+	var choice: StringName = await PauseMenu.open(screen, can_save, online)
 	match choice:
+		&"lobby":
+			if Session.is_host() and await KitModal.confirm(screen, Txt.Net.LOBBY_CONFIRM_TITLE,
+					Txt.Net.LOBBY_CONFIRM_BODY, Txt.Net.PAUSE_LOBBY, Txt.UI.CANCEL, true):
+				Net.return_to_lobby()
+				return
+		&"leave":
+			var body := Txt.Net.QUIT_HOST_BODY if Session.is_host() else Txt.Net.QUIT_CLIENT_BODY
+			if await KitModal.confirm(screen, Txt.Net.QUIT_TITLE, body, Txt.Net.PAUSE_LEAVE, Txt.UI.CANCEL, true):
+				if await _leave(Net.leave):
+					return
 		&"settings":
 			if Router.can_go(&"settings") and not Router.is_busy():
 				if await Router.go(&"settings", {"from": &"race"}):

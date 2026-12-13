@@ -66,11 +66,24 @@ static func slipstream(view: BotView) -> Dictionary:
 		return {"type": "slipstream", "use": false}
 	var heat := view.engine_heat()
 	var stay := BotEval.judge(view.engine.preview_move(view.player, 0), heat)
-	var move := BotEval.judge(view.engine.preview_move(view.player, 0, true), heat)
-	var use: bool = BotEval.score(view, move, heat) > BotEval.score(view, stay, heat)
-	if view.profile.slipstream_heat_free and int(move["heat"]) > int(stay["heat"]):
-		use = false
-	return {"type": "slipstream", "use": use and not move["spin"]}
+	var best := {"type": "slipstream", "use": false}
+	var best_score: float = BotEval.score(view, stay, heat)
+	var choices: Array[bool] = [false]
+	if int(view.options["actions"]["slipstream"].get("boost", 0)) > 0:
+		choices.append(true)
+	for boost in choices:
+		var move := BotEval.judge(view.engine.preview_move(view.player, 0, true, boost), heat)
+		if move["spin"]:
+			continue
+		if view.profile.slipstream_heat_free and int(move["heat"]) > int(stay["heat"]):
+			continue
+		var score: float = BotEval.score(view, move, heat)
+		if score > best_score:
+			best_score = score
+			best = {"type": "slipstream", "use": true}
+			if choices.size() > 1:
+				best["boost"] = boost
+	return best
 
 
 ## Score of the turn if the car moves `extra` more spaces after spending

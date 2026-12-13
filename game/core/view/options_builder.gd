@@ -63,7 +63,11 @@ static func _actions(state: RaceState, p: int) -> Dictionary:
 		"cards": heat_cards,
 	})
 	var slip := Commands.validate(state, p, {"type": "slipstream", "use": true})
-	a["slipstream"] = slip.to_option({"distance": SlipstreamStep.distance(state) if in_turn else 0})
+	a["slipstream"] = slip.to_option({
+		"distance": SlipstreamStep.distance(state) if in_turn else 0,
+		"base_distance": SlipstreamStep.BASE_DISTANCE,
+		"boost": SlipstreamStep.boost_amount(state) if in_turn else 0,
+	})
 	return a
 
 

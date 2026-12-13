@@ -25,6 +25,34 @@ func test_slipstream_boost_does_not_forbid_plain_slipstream_near_finish() -> voi
 	assert_eq(e.state.player(0).progress, 22, "boost declined: the plain 2 spaces only")
 
 
+
+## The Slipstream boost is optional ("may be increased by #"): the player can
+## take the plain 2 spaces even when the boost fits before the finish line.
+func test_slipstream_boost_can_be_declined() -> void:
+	# Car 0 at 8 plays upg_15 (Speed 2, Slipstream +2) -> 10; car 1 at 11.
+	var t := G.turn(["upg_15_rpm"], [], 6, 8, [], 11)
+	var e: RaceEngine = t["e"]
+	e.submit(0, {"type": "end_react"})
+	assert_eq(e.state.step, RaceStep.SLIPSTREAM)
+	var slip: Dictionary = e.options(0)["actions"]["slipstream"]
+	assert_eq(int(slip["base_distance"]), 2)
+	assert_eq(int(slip["boost"]), 2)
+	assert_eq(int(slip["distance"]), 4)
+	assert_eq(int(e.preview_move(0, 0, true, false)["distance"]), 2)
+	assert_eq(int(e.preview_move(0, 0, true, true)["distance"]), 4)
+	var r := e.submit(0, {"type": "slipstream", "use": true, "boost": false})
+	assert_true(r.ok)
+	assert_eq(e.state.player(0).progress, 12, "boost declined: plain 2 spaces")
+	assert_eq(int(F.of_type(r.events, "slipstream")[0]["distance"]), 2)
+
+
+func test_slipstream_boost_taken_by_default() -> void:
+	var t := G.turn(["upg_15_rpm"], [], 6, 8, [], 11)
+	var e: RaceEngine = t["e"]
+	e.submit(0, {"type": "end_react"})
+	assert_true(e.submit(0, {"type": "slipstream", "use": true, "boost": true}).ok)
+	assert_eq(e.state.player(0).progress, 14, "boost taken: 2 + 2 spaces")
+
 ## Heat symbol (advanced rules p. 4): the fallback applies only when the player
 ## "cannot pay the Heat cost". The engine's own model (README Garage "Heat",
 ## D10) treats a cost payable after cooldowns as payable and forces it. Direct

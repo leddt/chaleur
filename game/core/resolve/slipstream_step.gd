@@ -10,11 +10,19 @@ const UpgradeEffects := preload("res://core/garage/upgrade_effects.gd")
 const BASE_DISTANCE := 2
 
 
-## Spaces the active car slipstreams: 2 + the Slipstream boost, or the plain 2
-## when the boost would reach the finish line (the boost is optional, the
-## plain 2 spaces decide whether slipstreaming is allowed at all).
-static func distance(state: RaceState) -> int:
-	return BASE_DISTANCE + (state.turn.slipstream_bonus if _boost_fits(state) else 0)
+## Spaces the active car slipstreams: 2, plus the Slipstream boost when
+## `boost` is asked for and available. The boost is optional (advanced rules:
+## the 2 Spaces "may be increased"); it is never available when it would reach
+## the finish line. The plain 2 spaces decide whether slipstreaming is allowed.
+static func distance(state: RaceState, boost: bool = true) -> int:
+	return BASE_DISTANCE + (boost_amount(state) if boost else 0)
+
+
+## Extra spaces the Slipstream boost offers this turn (0 when none/unusable).
+static func boost_amount(state: RaceState) -> int:
+	if state.turn == null or state.turn.slipstream_bonus <= 0 or not _boost_fits(state):
+		return 0
+	return state.turn.slipstream_bonus
 
 
 static func _boost_fits(state: RaceState) -> bool:
@@ -55,12 +63,15 @@ static func enter(_state: RaceState) -> bool:
 	return false
 
 
-## `{"type": "slipstream", "use": bool}`.
+## `{"type": "slipstream", "use": bool, "boost"?: bool}` — `boost` (default
+## true) applies the optional Slipstream boost when one is available.
 static func validate(state: RaceState, p: int, cmd: Dictionary) -> CmdResult:
 	var r := TurnGate.check(state, p, RaceStep.SLIPSTREAM)
 	if not r.ok:
 		return r
 	if not cmd.get("use") is bool:
+		return CmdResult.fail(&"bad_args")
+	if cmd.has("boost") and not cmd["boost"] is bool:
 		return CmdResult.fail(&"bad_args")
 	return CmdResult.success()
 
@@ -68,11 +79,12 @@ static func validate(state: RaceState, p: int, cmd: Dictionary) -> CmdResult:
 static func apply(state: RaceState, p: int, cmd: Dictionary) -> int:
 	var ps := state.player(p)
 	var use := bool(cmd["use"])
+	var boost := bool(cmd.get("boost", true))
+	var spaces := distance(state, boost)
 	state.turn.slipstream_used = use
-	state.emit({"type": "slipstream", "p": p, "used": use, "distance": distance(state) if use else 0})
+	state.emit({"type": "slipstream", "p": p, "used": use, "distance": spaces if use else 0})
 	if use:
 		ps.add_stat("slipstreams")
-		var spaces := distance(state)
 		if spaces > BASE_DISTANCE:
 			UpgradeEffects.note_slipstream(state, ps)
 		Movement.advance(state, ps, spaces, "slipstream")

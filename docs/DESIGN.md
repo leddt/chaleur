@@ -51,7 +51,7 @@ The rules are those of the PDFs as specified in `docs/audit/rules-core.md` and `
 1. Steps 1+2 are submitted together as one secret **plan** per player (`plan` command: gear + cards). Gears and cards are revealed when all plans are in (gear changes are announced at "plans revealed"; cards are revealed one player at a time at their step 3). A player may `unplan` until the last plan is submitted.
 2. Turn order frozen at the start of step 3 from positions (progress desc, spot asc).
 3. Corner and finish crossings are **recorded as they happen** (each move appends crossings with the corner id and the progress index) and resolved at step 7; a crossing is voided if blocking/spin-out puts the car back before that line. A car is marked finished at the end of its turn only if it is still past the line after step 7. Corners beyond the finish line (on the final lap) are ignored; corners before it are still checked.
-4. Slipstream: eligible if, after React, another car **still on the board** (incl. cars that finished this round, excl. Hall-of-Fame cars from earlier rounds) is in the same space (other spot) or exactly one space ahead (lap-agnostic, compare `space_of(progress)`). Not allowed if the car already crossed the finish line or if +2 would cross it on the final lap. Slipstream-boost symbols apply automatically when slipstreaming.
+4. Slipstream: eligible if, after React, another car **still on the board** (incl. cars that finished this round, excl. Hall-of-Fame cars from earlier rounds) is in the same space (other spot) or exactly one space ahead (lap-agnostic, compare `space_of(progress)`). Not allowed if the car already crossed the finish line or if +2 would cross it on the final lap. Slipstream-boost symbols are optional: the player chooses +2 or +2+boost (see §10).
 5. Cars in the Hall of Fame (finished in a previous round) are removed from the board and occupy no spots.
 6. Blocked behind a corner line → that crossing is voided (not checked).
 7. Stress reserve = 37 − (start_stress × players), minimum 0; if empty, spin-out takes what's left (emit event with actual count).
@@ -107,7 +107,7 @@ During `RESOLVE`, `active_player` and `step` ∈ `REVEAL, ADRENALINE, REACT, SLI
 | `direct_play` | `card:String`, `speed:int` | REACT |
 | `set_accelerate` | `card:String`, `symbol:int`, `on:bool` | REACT |
 | `end_react` | – | REACT (refused with reason if mandatory items unresolved) |
-| `slipstream` | `use:bool` | SLIPSTREAM |
+| `slipstream` | `use:bool`, `boost?:bool` | SLIPSTREAM |
 | `discard` | `cards:Array[String]` (may be empty) | DISCARD |
 
 ### 3.4 `options(player)` — UI never re-implements rules
@@ -211,7 +211,7 @@ Port v1 transport (ENet listen-server, noray NAT punch/relay with the same share
 ## 10. Wave-1 amendments (authoritative over earlier sections)
 - Engine events beyond §3.6: `draft_discard`, `garage_ready`, `direct_play`, `refresh`, `refresh_toggled`, `accelerate_set`; Heat costs use `cost_paid`. Extra fields: `cards` on cooldown/spin_out, `distance` on slipstream, `cause` on discard. The exhaustive list is game/core/README.md.
 - Viewer snapshots carry no `config.seed`; `snapshot(viewer).me.discard` is the viewer's own discard pile.
-- Slipstream: UI must display `options.actions.slipstream.distance` (the boost is dropped when it would reach the finish line).
+- Slipstream boost is OPTIONAL (advanced rules: "may be increased by #"). When `options.actions.slipstream.boost > 0` the UI offers three choices: « Aspiration +2 », « Aspiration +N (avec bonus) », « Non merci » (command `{use, boost}`), each with a ghost preview (`preview_move(p, 0, true, boost)`). Supersedes §2's "slipstream boost auto".
 - Settings volumes: master, music, sfx, ui, ambience; `Settings.scaled_duration()` / `is_instant()`; `Look.motion()` for UI tweens.
 - Music contexts: menu, lobby, garage, race_calm, race_tense, final_lap, podium; stingers `final_lap`, `victory`. Music starts at the first `Music.set_context` call (screens/director must call it).
 - Seat colours: `Look.player_color(i)` is the only source; `CarColors.color(i)` delegates to it.

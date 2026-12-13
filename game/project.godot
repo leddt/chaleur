@@ -1,0 +1,51 @@
+; Engine configuration file.
+config_version=5
+
+[application]
+
+config/name="Chaleur"
+config/description="Course automobile de cartes — adaptation numérique de Heat: Pedal to the Metal"
+run/main_scene="res://ui/screens/boot.tscn"
+config/features=PackedStringArray("4.7", "GL Compatibility")
+config/icon="res://icon.svg"
+
+[audio]
+
+buses/default_bus_layout="res://audio/bus_layout.tres"
+
+[autoload]
+
+Settings="*res://session/settings.gd"
+Look="*res://ui/theme/look.gd"
+Sfx="*res://audio/sfx.gd"
+Music="*res://audio/music.gd"
+Session="*res://session/session.gd"
+Router="*res://ui/router.gd"
+Net="*res://net/net.gd"
+Noray="*res://addons/netfox.noray/noray.gd"
+PacketHandshake="*res://addons/netfox.noray/packet-handshake.gd"
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/size/window_width_override=1600
+window/size/window_height_override=900
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/gut/plugin.cfg")
+
+[gui]
+
+timers/tooltip_delay_sec=0.35
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+anti_aliasing/quality/msaa_2d=2
+2d/snap/snap_2d_transforms_to_pixel=false
+environment/defaults/default_clear_color=Color(0.07, 0.075, 0.09, 1)

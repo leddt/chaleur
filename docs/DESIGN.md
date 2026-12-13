@@ -1,0 +1,207 @@
+# Chaleur v2 — Design & contracts
+
+Ground-up rewrite of `/home/david/code/heat` (v1). Same board-game rules (Heat: Pedal to the Metal, core + Garage module), better everything else. **Read this file before touching code.** Audits of v1 live in `docs/audit/` (`rules-core.md` and `rules-garage.md` are the rules spec; `ux.md`, `architecture.md`, `av.md` explain what v1 got wrong).
+
+## 0. Ground rules
+
+- Godot **4.7.2**, GDScript, GL Compatibility renderer. Project in `game/`. Base viewport 1280×720, `canvas_items` stretch, `expand` aspect (UI must hold from 1280×720 up to 2560×1440 and ultrawide).
+- **Always run Godot through `tools/godot.sh`** (flock-serialized; several agents share the project). Tests: `tools/test.sh [subdir]` (GUT 9.7.1, tests in `game/tests/unit/<area>/test_*.gd`).
+- Static typing everywhere (`var x: int`, typed arrays, return types). No untyped `Dictionary` soup across module boundaries except the documented wire formats (commands/events/snapshots), which are dictionaries **by design** (serializable, network-safe) and whose keys are documented here.
+- Code, identifiers, comments: English. **All player-facing text: French (Québec-friendly, but standard French terms).** No English or internal ids ever reach the screen. Player-facing strings live in `ui/text/` (see §6) — never hard-code French in core.
+- Layering (arrows = "may depend on"): `presentation, ui → session → core, track`; `net → session, core`; `audio` standalone (listens to events). **`core/` depends on nothing but itself** (no Node, no scene tree, no disk I/O, no `track/`). `track/` geometry depends on nothing in core except producing a `RaceTrack` (core type).
+- Files ≤ ~400 lines; split by responsibility. No god objects.
+- `project.godot` autoloads are fixed (Settings, Look, Sfx, Music, Session, Router, Net, Noray, PacketHandshake). Don't add autoloads without updating this doc.
+- Don't modify `/home/david/code/heat` (read-only reference). Port code from it when the audits say "reuse"/"port".
+
+## 1. Glossary (FR UI ↔ rules term ↔ code)
+
+| UI (French) | Rules (EN) | Code |
+|---|---|---|
+| Manche | Round | `round` |
+| Tour de piste | Lap | `lap` |
+| Rapport (1–4) | Gear | `gear` |
+| Carte Vitesse | Speed card | `CardKind.SPEED` |
+| Chaleur | Heat | `CardKind.HEAT`, `engine` pile |
+| Moteur | Engine (Heat stock) | `engine` |
+| Stress | Stress | `CardKind.STRESS` |
+| Amélioration | Upgrade | `CardKind.UPGRADE` |
+| Pioche / Défausse / Main | Draw deck / Discard / Hand | `deck`, `discard`, `hand` |
+| Cartes jouées | Play area | `play` |
+| Planification (étapes 1-2) | Shift gears + Play cards | phase `PLAN` |
+| Révélation & déplacement | Reveal & Move | step `REVEAL` |
+| Adrénaline | Adrenaline | step `ADRENALINE` |
+| Réaction | React | step `REACT` |
+| Boost | Boost | `boost` |
+| Refroidissement | Cooldown | `cooldown` |
+| Aspiration | Slipstream | step `SLIPSTREAM` |
+| Virage, limite de vitesse | Corner, speed limit | `corner`, `limit` |
+| Tête-à-queue | Spin out | `spin_out` |
+| Bloqué | Blocked | `blocked` |
+| Main encombrée | Cluttered hand | `cluttered` |
+| Défausse (étape) | Discard step | step `DISCARD` |
+| Pioche (étape) | Replenish | step `REPLENISH` |
+| Ligne d'arrivée / Podium | Finish line / Hall of Fame | `finished`, `rank` |
+| Garage, repêchage | Garage module, draft | phase `DRAFT` |
+| Ligne de course | Race line (spot 0) | `spot == 0` |
+
+## 2. Rules decisions (binding)
+
+The rules are those of the PDFs as specified in `docs/audit/rules-core.md` and `docs/audit/rules-garage.md`. **Fix every discrepancy listed there** (v1 bugs), with these explicit decisions where the PDF is silent:
+
+1. Steps 1+2 are submitted together as one secret **plan** per player (`plan` command: gear + cards). Gears and cards are revealed when all plans are in (gear changes are announced at "plans revealed"; cards are revealed one player at a time at their step 3). A player may `unplan` until the last plan is submitted.
+2. Turn order frozen at the start of step 3 from positions (progress desc, spot asc).
+3. Corner and finish crossings are **recorded as they happen** (each move appends crossings with the corner id and the progress index) and resolved at step 7; a crossing is voided if blocking/spin-out puts the car back before that line. A car is marked finished at the end of its turn only if it is still past the line after step 7. Corners beyond the finish line (on the final lap) are ignored; corners before it are still checked.
+4. Slipstream: eligible if, after React, another car **still on the board** (incl. cars that finished this round, excl. Hall-of-Fame cars from earlier rounds) is in the same space (other spot) or exactly one space ahead (lap-agnostic, compare `space_of(progress)`). Not allowed if the car already crossed the finish line or if +2 would cross it on the final lap. Slipstream-boost symbols apply automatically when slipstreaming.
+5. Cars in the Hall of Fame (finished in a previous round) are removed from the board and occupy no spots.
+6. Blocked behind a corner line → that crossing is voided (not checked).
+7. Stress reserve = 37 − (start_stress × players), minimum 0; if empty, spin-out takes what's left (emit event with actual count).
+8. Boost requires ≥1 Heat in engine **and** at least one Speed card available in deck+discard; otherwise not allowed (reason key). Heat is paid only if the flip can succeed.
+9. Deck + discard both empty → draw fewer cards; Stress resolves to 0 (event says so).
+10. Optional handicap per player (−1/−2 Heat at setup) is a setup option.
+11. Garage: implement D1–D9 fixes from `rules-garage.md`. Accelerate (D4/D5/D6): literal PDF — **every symbol used this turn** counts (one per symbol icon resolved/used, including mandatory ones, Stress "+" resolutions, Boost, Direct Play's symbols; not the Accelerate icon itself; not a Heat fallback flip). Each Accelerate icon is a separate optional choice, decided **when the player ends React** (toggle in the React checklist), so it always counts all symbols used.
+12. Heat costs on upgrades are settled before the move (v1 behaviour, D10), multi-value speeds chosen before the move (D11).
+13. Solo race (1 car) is allowed (gets adrenaline). Max 6 cars.
+
+## 3. Core rules engine (`game/core/`)
+
+Pure `RefCounted` code, deterministic given the seed. Everything serializable to `Dictionary` (JSON-safe: ints, floats, strings, bools, arrays, dicts) and back.
+
+### 3.1 Types (suggested split; names binding where marked ★)
+- ★`RaceConfig` — players `[{name, handicap:int}]`, `laps`, `seed`, `garage:{enabled, regular:bool, advanced:bool, quick_start:bool}`. `to_dict/from_dict`.
+- ★`RaceTrack` — rules view of a track: `id`, `name`, `space_count`, `spots: PackedInt32Array` (per space, usually 2), `corners: Array[CornerDef]` (★`CornerDef`: `id:int` (play space index of the space *before* the line), `number:int` (1-based in lap order from the start line), `limit:int`), `laps`, `start_heat`, `start_stress`, grid rules (`grid_per_space = 2`, grid behind the line at progress −1, −2…). Helpers: `space_of(progress)`, `lap_of(progress)`, `finish_progress()`, `corner_between(from_progress, to_progress) -> Array` etc. Built by `track/` from JSON, or by tests directly (`RaceTrack.simple(space_count, corners, laps)`).
+- ★`CardDb` — static catalog of card definitions (speed values/options, kind, discardable, symbols array of `{kind, amount}`, French title key). Port the content of v1 `data/cards/*.tres` and `data/cards/garage/*.tres` (48 garage designs, 2 copies in advanced pool…) into a single typed GDScript table or `.tres` resources — engine-agent's choice, but **no Node/scene dependency**.
+- `Card` instance: `{id:String (unique per race, e.g. "p2_c07"), def:StringName}` plus transient `chosen_speed`.
+- `PlayerState`, `RaceState` (all mutable race state), `Pile` helpers.
+- ★`RaceEngine` — the only entry point:
+
+```gdscript
+static func create(config: RaceConfig, track: RaceTrack) -> RaceEngine
+func submit(player: int, cmd: Dictionary) -> CmdResult      # mutates; returns events
+func check(player: int, cmd: Dictionary) -> CmdResult       # dry run, no mutation, no events
+func options(player: int) -> Dictionary                      # what this player can do now (see 3.4)
+func pending_players() -> Array[int]                         # who the game is waiting on
+func snapshot(viewer: int) -> Dictionary                     # redacted state (viewer -1 = omniscient)
+static func from_snapshot(d: Dictionary) -> RaceEngine       # omniscient snapshots only (save/load)
+func preview_move(player: int, extra_speed: int) -> Dictionary  # for UI hints (3.5)
+```
+★`CmdResult`: `ok: bool`, `reason: StringName` (stable key, e.g. `&"not_your_turn"`, `&"need_heat"`), `reason_args: Dictionary`, `events: Array[Dictionary]`.
+
+### 3.2 Phases and steps
+`phase`: `DRAFT` (garage draft rounds) → `GARAGE_REVIEW` → `PLAN` → `RESOLVE` → (back to `PLAN` for next round) … → `FINISHED`.
+During `RESOLVE`, `active_player` and `step` ∈ `REVEAL, ADRENALINE, REACT, SLIPSTREAM, CORNER, DISCARD, REPLENISH` (+ sub-state for mandatory upgrade costs / speed choice inside REVEAL when needed: `REVEAL_COSTS`, `REVEAL_CHOICE`). The engine advances automatically through steps that need no input and **emits a `step` event for every step of every turn, including skipped ones with a reason**, so the UI can render a faithful 9-step tracker.
+
+### 3.3 Commands (player → engine), `{"type": <String>, ...}`
+| type | fields | when |
+|---|---|---|
+| `draft_pick` | `card:String` | DRAFT, your pick |
+| `garage_ready` | – | GARAGE_REVIEW |
+| `plan` | `gear:int`, `cards:Array[String]` | PLAN (cluttered hand: all playable + Heat fillers, engine validates) |
+| `unplan` | – | PLAN, before everyone submitted |
+| `pay_cost` | `card:String`, `symbol:int` | REVEAL_COSTS (mandatory Heat on upgrades) |
+| `choose_speed` | `card:String`, `speed:int` | REVEAL_CHOICE |
+| `cooldown` | – | REACT (also allowed in REVEAL_COSTS) |
+| `boost` | – | REACT |
+| `adrenaline` | – | REACT |
+| `use_symbol` | `card:String`, `symbol:int`, `args:Dictionary` | REACT (garage symbols: salvage picks, reduce stress card, refresh toggle…) |
+| `direct_play` | `card:String`, `speed:int` | REACT |
+| `set_accelerate` | `card:String`, `symbol:int`, `on:bool` | REACT |
+| `end_react` | – | REACT (refused with reason if mandatory items unresolved) |
+| `slipstream` | `use:bool` | SLIPSTREAM |
+| `discard` | `cards:Array[String]` (may be empty) | DISCARD |
+
+### 3.4 `options(player)` — UI never re-implements rules
+Returns e.g. `{"phase":"PLAN", "step":"", "actions": {"boost": {"ok":false, "reason":"no_heat"}, "cooldown": {"ok":true, "left":2, "max":3}, ...}, "plan": {"gears":[{"gear":1,"ok":true,"cost":0},...], "cards_required_by_gear": {...}, "cluttered": false, "playable": [...ids]}, "discardable":[ids], "mandatory_left": [...], ...}`. Exact shape documented in `core/README.md` by the engine author; every disabled action carries a `reason` key.
+
+### 3.5 Previews
+`preview_move(player, extra)` returns where the car would land with current speed (+extra), corners crossed `[{corner_number, limit, speed, excess}]`, heat it would cost, and whether it spins out. Used by the Plan screen (speed range given Stress uncertainty is computed by the UI as min/max over unknown Stress = 1..4) and by Slipstream ghost car.
+
+### 3.6 Events (engine → everyone), `{"type": <String>, ...}`
+Every state change is described by an event, in order. Events carry enough data to animate **without reading the final state**. Field `p` = player id. Positions are `{"progress":int, "spot":int}`.
+
+| type | fields |
+|---|---|
+| `race_started` | `order:[p…]` (grid), `positions` |
+| `draft_round` / `draft_pick` / `draft_done` | round, market cards, picker, card |
+| `round_started` | `round`, `order` (turn order this round — known after plans; also re-sent in `plans_revealed`) |
+| `plan_submitted` / `plan_withdrawn` | `p` |
+| `plans_revealed` | `gears: {p: {from, to, heat_paid}}`, `order`, `adrenaline: [p…]` |
+| `turn_started` | `p`, `index`, `count` |
+| `step` | `p`, `step`, `status: "active"/"skipped"/"done"`, `reason` (if skipped) |
+| `cards_revealed` | `p`, `cards:[Card dict w/ def]` |
+| `flip` | `p`, `cause:"stress"/"boost"/"plus"/"fallback"`, `source:String` (card id), `discarded:[cards]`, `result:card or null`, `reshuffled:bool` |
+| `speed_chosen` | `p`, `card`, `speed` |
+| `cost_paid` | `p`, `card`, `amount` / `cost_fallback` `p`,`card`,`replacement` |
+| `speed_total` | `p`, `speed`, `parts:[{source, value}]` |
+| `move` | `p`, `from`, `to`, `path:[progress…]`, `cause:"reveal"/"boost"/"adrenaline"/"slipstream"/"direct_play"/"accelerate"/"spin_out"` |
+| `blocked` | `p`, `wanted:{progress,spot}`, `landed:{progress,spot}` |
+| `heat_paid` | `p`, `amount`, `cause:"shift"/"boost"/"corner"/"upgrade"` |
+| `cooldown` | `p`, `amount` |
+| `adrenaline_used` | `p` |
+| `symbol_used` | `p`, `card`, `symbol`, `kind`, details |
+| `slipstream` | `p`, `used:bool` |
+| `corner` | `p`, `corner_number`, `limit`, `speed`, `excess`, `heat_paid`, `ok:bool` |
+| `spin_out` | `p`, `corner_number`, `back_to`, `stress:int`, `gear_before` |
+| `cluttered` | `p` |
+| `discard` | `p`, `cards` (public: discarded cards are face up) |
+| `draw` | `p`, `count`, `cards` (**private**), `reshuffled:bool` |
+| `gear_set` | `p`, `gear`, `cause` (spin-out, cluttered) |
+| `lap` | `p`, `lap` |
+| `finish_crossed` | `p` |
+| `ranks` | `ranks:[{p, rank}]` (end of round) |
+| `race_finished` | `ranking:[p…]` |
+
+**Visibility:** an event may carry `"private_to": p`. `RaceEngine.redact(events, viewer)` (static) returns the viewer's version: private fields (`cards` in `draw`, hand contents, deck order) are stripped for others, keeping counts. Cards in `flip`, `cards_revealed`, `discard` are public. A plan's content is secret until `plans_revealed` (gear) / `cards_revealed`.
+
+### 3.7 Snapshot (viewer-redacted)
+`snapshot(viewer)`: config, track id, phase/step/active, round, players (public: name, gear, progress, spot, lap, finished, rank, engine count, hand count, deck count, discard count + top card, play area **only once revealed**, planned flag, stats), viewer's own hand (with ids/defs), garage market/picks. Never: others' hands, any deck order, RNG state. Omniscient `snapshot(-1)` includes everything for save/load (`from_snapshot`).
+
+### 3.8 Bots (`core/bot/`)
+`BotDriver.decide(engine, player) -> Dictionary` (a command) using only `options()`/`preview_move()`/own snapshot info. Heuristic: choose gear/cards to reach corners at or under limit (+heat budget), boost when safe, cooldown always when possible, slipstream when it doesn't cause unaffordable corners, discard low cards when high gear planned, draft by simple card value. Three difficulty levels are a bonus. Must never deadlock: tests run 200 full bot races (2–6 players, both tracks, garage on/off) asserting termination and invariants (card conservation per player, Heat count conservation, no illegal positions, ranks 1..N).
+
+## 4. Track module (`game/track/`)
+Port v1 geometry bit-for-bit (see `docs/audit/architecture.md` §4): `TrackSpline`, `TrackSegmenter`, binding, file I/O, colors, ground, decor params. Tracks are `game/assets/tracks/*.json` (format v1, unchanged). Golden tests: Limoilou 69 spaces, length 2646.96, first offsets `0, 37.97, 75.48, 112.96, 150.58`, play corners `[11:7, 32:3, 48:3, 56:2]`; Orsainville 60 spaces, length 2269.83, offsets `0, 40.29, 85.22, 124.73, 160.56`, corners `[19:2, 26:4, 38:3, 46:4, 11:5]`.
+★API: `TrackLibrary.list() -> Array[TrackInfo]` (`id`, `name`, `default_laps`, `space_count`, `corner_count`), `TrackLibrary.load(id) -> TrackModel`. `TrackModel`: `to_race_track(laps) -> RaceTrack`; geometry: `space_center(space) / pose(progress: float, spot: float) -> Transform2D` (continuous, for tweening along the path), `corner_line(corner_id) -> {a,b}`, `start_line()`, `bounds() -> Rect2`, style data (colors, ground theme, decorations).
+
+## 5. Presentation
+
+### 5.1 Session (`session/session.gd`, autoload `Session`)
+Owns the current match for **both** local and online play; the UI talks only to `Session`.
+- `start_local(config: RaceConfig, track_id: String, seats: Array[SeatInfo])`; `SeatInfo`: `name`, `color_index`, `kind` (`HUMAN`, `BOT`, `REMOTE`), `bot_level`.
+- `submit(player, cmd) -> CmdResult` (local: engine; client: send to host and wait).
+- Signals: `events_published(events: Array)` (already redacted for this device's viewer set), `snapshot_changed(snap)`, `match_ended`.
+- `view_snapshot(viewer)`, `local_humans() -> Array[int]`, `options(player)`, `preview_move(...)`.
+- Drives bots (with small human-readable delays handled by presentation, not by sleeping in core).
+- Save/resume of a local race (`user://saves/current.json`, omniscient snapshot + seats).
+- `Settings` autoload: volumes (master/music/sfx/ui), animation speed (`1.0`, `1.6`, `instant`), fullscreen, last player names/colors, noray server, show hints. Stored in `user://settings.cfg`.
+
+### 5.2 Turn structure UX (the core of the rewrite)
+- **Round flow**: `PLAN` (secret, simultaneous) → `RESOLVE` (public, one car at a time, 9-step tracker) → next round.
+- **Step tracker** (top bar, always visible): `1 Rapport · 2 Cartes · 3 Révélation · 4 Adrénaline · 5 Réaction · 6 Aspiration · 7 Virage · 8 Défausse · 9 Pioche`. During PLAN, 1–2 active; during RESOLVE, the active player's colour/name is shown with the steps; current step pulses, completed steps get a check, skipped steps are greyed with a tooltip/short reason ("Aucune voiture devant"). Plus "Manche 4 · Tour 2/3".
+- **Plan screen** (per human; handoff screen first when ≥2 local humans): gear shifter + hand in one place. Live summary: "Rapport 3 → 3 cartes", heat cost of double shift, selected speed sum (with "+ Stress ?" range), projected landing (ghost car) and next corners with limits and heat cost estimate. "Valider" button with explicit reason when disabled. Bots and remote players show "a planifié ✓" in the standings.
+- **Resolve**: camera follows the active car. Turn banner "Tour de Léa — 1er à jouer". Director plays the events (5.3). When the active seat is a local human and input is needed, the Action panel shows a **checklist** of available actions (labelled buttons with icons, mandatory ones flagged, disabled ones with reason text) and a single primary button ("Terminer la réaction", "Prendre l'aspiration (+2)" / "Non merci", "Défausser 2 cartes" / "Garder ma main"). With ≥2 local humans, the hand is covered by "Main de Léa — afficher" until tapped (no full-screen handoff in RESOLVE).
+- **Explain everything**: each consequence is shown where it happens (card flips in a public "Cartes jouées" strip, corner badge pops "Limite 3 · Vitesse 6 → −3 Chaleur", heat cards fly engine→discard, spin-out banner + car spin + stress cards fly to hand + gear slams to 1, blocked bump + "Bloqué"), and a running **journal** (French sentences, colour-coded, grouped by turn) is available in a side drawer.
+- **Help**: "?" button opens the rules page for the current step; a "Comment jouer" screen in the main menu; contextual first-time hints (toggle in settings).
+
+### 5.3 Director (`presentation/race/director.gd`)
+Queue of events → sequence of animation "beats" (async, awaitable). Each beat: visual action + optional caption + SFX cue. Input is locked while beats play; `Settings.anim_speed` scales durations; a "skip" key/button fast-forwards. Snapshot is applied to HUD widgets when the queue drains (widgets also update incrementally from events). Identical code path for local and online (online receives events over the wire).
+
+### 5.4 Layout @1280×720
+Top bar 52px (round/lap, step tracker, menu/help/journal buttons). Left standings column ~230px (race order: colour car icon, name, gear badge, engine heat, lap, status ✓/▶/🏁). Center: board (track) with follow camera, zoom in/out, recentre. Bottom cockpit ~200px: left = gear shifter + engine/deck/discard counters; center = hand (cards ~104×148, fully visible); right = action panel (title, 2-line instruction, buttons). Public "Cartes jouées" strip overlays the bottom of the board for the active player. Overlays/modals use shared kit components.
+
+### 5.5 Visual direction
+Keep v1 identity (see `docs/audit/av.md`): palette asphalt/cardboard/race red/fuel blue/mustard, Archivo Black (titles/numbers) + Barlow Condensed (UI text), kerb motif, procedural track with shaders. Upgrade: player colours distinct from semantic colours (Chaleur = orange-red, Refroidissement = cyan, Stress = violet, warnings = mustard), large readable type (min 14px at 720p), cars ~3× bigger, drawn procedurally (body tinted, details untinted, number plate), card faces drawn in code with clear type icons, smooth easing everywhere, particle effects (exhaust, sparks, skid marks, confetti), title screen with animated background.
+
+### 5.6 Audio
+`Sfx.play(&"name", opts)` — named cues, voice pool, pitch variation, buses `Sfx`/`Ui`. Cues are synthesized (Python/numpy → WAV in `game/assets/sfx/`, generator script committed in `tools/sfx/`), plus v1 mp3s where better. Music: port v1 dynamic stem system (`Music.set_context(&"menu"|&"lobby"|&"race_calm"|&"race_tense"|&"final_lap"|&"podium")`).
+
+## 6. Text (`game/ui/text/`)
+`Txt` static helpers: `Txt.reason(key, args) -> String`, `Txt.event(ev, names) -> String` (journal/caption sentences), `Txt.step_name(step)`, `Txt.card_title(def)`, `Txt.card_rules(def)` (effect text generated from symbols), glossary/rules help pages. All French text in this folder.
+
+## 7. Screens & navigation
+`Router.go(&"main_menu"|&"setup"|&"lobby"|&"garage"|&"race"|&"results"|&"settings"|&"how_to_play", params)` with fade transitions. Main menu: Course locale, En ligne, Comment jouer, Options, Quitter (+ Reprendre si sauvegarde). Setup: track picker with live preview, laps, 1–6 seats (name, colour, Humain/Bot + niveau, handicap), Garage options, seed (advanced). Results: podium, per-player stats (Chaleur dépensée, tête-à-queue, aspirations, boosts, vitesse max), Rejouer / Nouvelle course / Menu.
+
+## 8. Online
+Port v1 transport (ENet listen-server, noray NAT punch/relay with the same share-code format `host:oid`, direct IP + UPnP). Host authoritative: clients send commands; host validates with `RaceEngine.submit`, broadcasts per-viewer redacted event batches + periodic/sync snapshots. Protocol version handshake, stable seats, host-only return to lobby, clean error screens, graceful disconnect (bot takes over a dropped seat, option). See `docs/audit/architecture.md` §3.
+
+## 9. Debug/QA hooks
+`godot -- --demo-race[=seed] [--bots=4] [--shots=DIR] [--fast]` runs an all-bot race through the real UI and (with `--shots`) saves numbered screenshots at key beats, then quits. Used by agents to look at the game. `--scene=<route>` opens a screen directly with mock data.

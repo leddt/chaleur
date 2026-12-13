@@ -70,7 +70,7 @@ func scene_path(route: StringName) -> String:
 	return ""
 
 
-## Debug/tests: adds or overrides a route.
+## Adds or overrides a route (online screen variants, debug and tests).
 func register_route(route: StringName, path: String) -> void:
 	_extra_routes[route] = path
 

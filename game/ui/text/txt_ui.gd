@@ -30,7 +30,6 @@ const MENU_ONLINE := "En ligne"
 const MENU_HOW_TO := "Comment jouer"
 const MENU_SETTINGS := "Options"
 const MENU_QUIT := "Quitter"
-const MENU_ONLINE_SOON := "Le jeu en ligne arrive bientôt."
 const QUIT_GAME_TITLE := "Quitter Chaleur ?"
 const QUIT_GAME_BODY := "Ta course en cours est sauvegardée."
 
@@ -250,14 +249,6 @@ static func rank_label(rank: int) -> String:
 # --- Screens: main menu, lobby, settings ----------------------------------------
 const MENU_FOOTER := "Adaptation numérique non officielle de « Heat: Pedal to the Metal »"
 const LOBBY_EYEBROW := "Multijoueur"
-const LOBBY_SOON_TITLE := "Bientôt en ligne"
-## [icon, text] lines of the online placeholder.
-const LOBBY_PLANNED := [
-	["network", "Héberge une course et partage un code d'invitation à tes amis."],
-	["human", "Chacun pilote depuis son propre appareil, sa main reste secrète."],
-	["bot", "Complète la grille avec des pilotes ordinateur."],
-]
-const LOBBY_MEANWHILE := "En attendant, la course locale se joue à plusieurs sur un même appareil, chacun son tour."
 const SETTINGS_EYEBROW := "Réglages"
 const SETTINGS_AUDIO_HINT := "Relâche un curseur pour entendre un exemple."
 const SETTINGS_ANIM_HINT := "Rapide accélère les déplacements et les cartes ; Instantanée les supprime."

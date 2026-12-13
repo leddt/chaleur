@@ -43,7 +43,7 @@ func _add_row(s: SeatInfo) -> void:
 	var col := Ui.vbox(4)
 	row.add_child(col)
 	var top := Ui.hbox(8)
-	top.add_child(Ui.icon(&"bot" if s.is_bot() else &"human", 18, Look.TEXT_MUTED))
+	top.add_child(Ui.icon(&"bot" if s.is_bot() else (&"network" if s.is_remote() else &"human"), 18, Look.TEXT_MUTED))
 	var name_label := Ui.label(s.name, &"Heading", Look.FS_M)
 	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS

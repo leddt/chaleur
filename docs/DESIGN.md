@@ -229,3 +229,11 @@ Port v1 transport (ENet listen-server, noray NAT punch/relay with the same share
 - Skip button reads « Passer »; animation speeds are Normale / Rapide / Instantanée everywhere.
 - Seat handicaps are remembered in `Settings.last_seats`.
 - Screenshot drivers: race `--demo-race … --shots=DIR`; screens `res://ui/screens/common/screens_shots.tscn --shots=DIR [--only=…]`.
+
+## 12. Wave-3 amendments (online)
+
+- `game/net/README.md` is the reference for the transport, wire format (`PROTOCOL_VERSION`, zstd framing, size caps), security checks, flood guard and drop policy; `game/session/README.md` "Online" documents `start_host` / `start_client`, `RemoteHostBackend`, `ClientBackend` and the client **viewer engine** (check / preview_move from the viewer's own redacted snapshot; options of the own seat are the host's exact values).
+- Seats are stable; reconnect tokens survive a crash (`user://net_rejoin.json`, heartbeat). A dropped remote seat goes to a bot after 30 s unless the host chooses « Attendre »; the host can still hand it over later (« Confier à un ordinateur »).
+- Online screen variants are registered routes (`online_garage`, `online_results`) via `OnlineRoutes`; `Router.register_route` is public API for that.
+- Online matches are never saved. The client input is locked between a submit (`reason "sent"`) and the host's answer.
+- Screenshot driver: `res://ui/screens/online/online_shots.tscn` (in-process puppets).

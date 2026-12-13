@@ -356,6 +356,8 @@ func _await_camera() -> void:
 		return
 	var waited := 0.0
 	while waited < CAMERA_MOVE_SECONDS * 1.6 and not _camera.is_settled():
+		if not is_inside_tree():
+			return
 		await get_tree().process_frame
 		waited += get_process_delta_time()
 		if waited >= CAMERA_MOVE_SECONDS:

@@ -1,4 +1,4 @@
 /build/
 game/.godot/
 *.tmp
-/tools/__pycache__/
+__pycache__/

@@ -28,3 +28,10 @@ loops may not be redistributed as a standalone sample library. See the
 The author asks users to share a link to work made with the loops. Attribution
 is included in the project README even though the sample pages phrase it as a
 request rather than a license condition.
+
+## Stingers
+
+`stingers/final_lap.wav` and `stingers/victory.wav` are synthesized by
+`tools/sfx/generate.py` (owned, no third-party content). They are written in A
+minor / C major at 120 BPM so they sit on top of the Coop stems when started on
+a bar line.

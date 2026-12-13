@@ -1,0 +1,59 @@
+# Board renderer (`presentation/board/`)
+
+`BoardView` (a `Control`) draws a `TrackModel` and animates the cars. It renders into
+its own `SubViewport` (world coordinates = track units; the camera is the viewport's
+canvas transform), so particles and marks stay in world space while the camera moves.
+
+```gdscript
+var board := BoardView.new()
+board.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+add_child(board)
+board.set_insets(230, 52, 0, 200)          # screen px hidden by the HUD (left, top, right, bottom)
+board.set_track(TrackLibrary.load("limoilou"))
+board.add_car(p, CarColors.color(color_index), seat_number)
+board.place_cars(positions)                # {p: {"progress", "spot"}} or [{"p", "progress", "spot"}]
+board.time_scale = 1.0                     # Settings.anim_speed: 1.0, 1/1.6, 0 = instant
+```
+
+## Director API (all awaitable; each returns when its animation is over)
+
+| Call | What it shows |
+|---|---|
+| `await move_car(p, path: Array[int], spots: Array[int] = [], duration_scale := 1.0, effect := MoveEffect.NORMAL)` | Drives space by space through `path` (the `move` event's progress list, without the start). `spots`: one per path entry, or only the final spot (lane kept until the last space), or empty (keep lane). Gentle overall ease with a slight ease per space, exhaust puffs, drift/lean in corners. `MoveEffect.SLIPSTREAM` adds draft streaks. ~0.17 s per space. Emits `car_entered_space(p, progress)` per space (SFX ticks). |
+| `await bump_car(p)` | Blocked: lunge, sparks, spring back. |
+| `await spin_out_car(p, back_to: {"progress", "spot"})` | Two turns while sliding back, smoke, persistent skid marks (fade after ~40 s). |
+| `await celebrate_finish(p)` | Confetti burst. |
+| `await corner_popup(corner_id, text, kind := PopupKind.OK)` | Badge flash + caption (`OK` green, `WARN` mustard, `DANGER` red-orange). Returns once popped in; it fades by itself after ~2.4 s. `text` comes from `ui/text`. Kept inside the free view area. |
+| `await focus_car(p)` / `follow_car(p)` | Camera follows the car (closer zoom). `follow_car` does not wait. |
+| `await fit_all()` | Whole track in the free area. |
+| `recenter()` | Back to automatic camera after manual pan/zoom. |
+| `show_ghost(p, progress, spot)` / `hide_ghost(p := -1)` | Translucent preview car (slipstream target, plan preview). |
+| `highlight_car(p)` / `clear_highlight()` | Pulsing ring in the player's colour (one car at a time). |
+
+To act during an animation (e.g. caption mid-move), start the coroutine without `await`
+from a helper and wait on your own signal (see `Job` in `board_demo.gd`).
+
+Other: signal `view_changed(user_override)` (show a "recentrer" button while true),
+`world_to_screen(world)`, `car_position(p)`, `zoom()`, `track()`, `clear_cars()`.
+
+Input: mouse wheel zooms at the cursor, drag (left/middle/right) pans, double-click recentres.
+
+## Look
+
+Layers (bottom → top): ground shader (theme from the track) → road shadow, race-line lip,
+asphalt grain shader → kerbs, lane divider, subtle space separators, start-grid boxes,
+chequered start/finish line, corner lines → scenery (rocks, bleachers, swaying tree
+canopies and bobbing crowds as MultiMesh) → skid marks → ghosts → cars → particles →
+drifting cloud shadows → corner signs (speed limit + corner number chip, kept readable at
+any zoom and pushed clear of the road) → popups.
+
+Cars (`car_sprite.gd`) are procedural 1960s open-wheelers, 34 × 16 world units (a space is
+~37 long): body tinted with the player colour, untinted tyres/cockpit/helmet, upright
+number plate, soft shadow. At 1280×720 a car is 37–46 px long at fit zoom on a full-screen
+board; with the race HUD insets (230/52/200) fit zoom gives 23–29 px and the follow camera
+51–63 px (Limoilou–Orsainville).
+
+Player colours: `car_colors.gd` (`CarColors.color(i)`), provisional until `Look.player_color(i)`.
+
+Demo / screenshots: `tools/godot.sh res://presentation/board/board_demo.tscn -- --shots=/abs/dir`
+(writes 1280×720 PNGs and quits; without `--shots` it loops). Shots: `docs/shots/board/`.

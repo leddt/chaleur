@@ -70,6 +70,7 @@ Pure `RefCounted` code, deterministic given the seed. Everything serializable to
 - ★`RaceConfig` — players `[{name, handicap:int}]`, `laps`, `seed`, `garage:{enabled, regular:bool, advanced:bool, quick_start:bool}`. `to_dict/from_dict`.
 - ★`RaceTrack` — rules view of a track: `id`, `name`, `space_count`, `spots: PackedInt32Array` (per space, usually 2), `corners: Array[CornerDef]` (★`CornerDef`: `id:int` (play space index of the space *before* the line), `number:int` (1-based in lap order from the start line), `limit:int`), `laps`, `start_heat`, `start_stress`, grid rules (`grid_per_space = 2`, grid behind the line at progress −1, −2…). Helpers: `space_of(progress)`, `lap_of(progress)`, `finish_progress()`, `corner_between(from_progress, to_progress) -> Array` etc. Built by `track/` from JSON, or by tests directly (`RaceTrack.simple(space_count, corners, laps)`).
 - ★`CardDb` — static catalog of card definitions (speed values/options, kind, discardable, symbols array of `{kind, amount}`, French title key). Port the content of v1 `data/cards/*.tres` and `data/cards/garage/*.tres` (48 garage designs, 2 copies in advanced pool…) into a single typed GDScript table or `.tres` resources — engine-agent's choice, but **no Node/scene dependency**.
+- ★Card wire format (events/snapshots/UI): `{"id": "p2_c07", "def": "speed_3", "kind": "speed"|"heat"|"stress"|"upgrade"|"starter", "speed": int or -1, "speeds": [ints] (multi-value), "symbols": [{"kind": <symbol>, "amount": int}], "discardable": bool, "title": <def id for Txt.card_title>}`. Symbol kind strings (binding): `plus`, `heat`, `scrap`, `adjust_limit`, `salvage`, `cooldown`, `slipstream`, `reduce_stress`, `refresh`, `direct_play`, `accelerate`. Mandatory: `plus`, `heat`, `scrap`, `adjust_limit`. `CardDb.face(def) -> Dictionary` returns this dict without `id`.
 - `Card` instance: `{id:String (unique per race, e.g. "p2_c07"), def:StringName}` plus transient `chosen_speed`.
 - `PlayerState`, `RaceState` (all mutable race state), `Pile` helpers.
 - ★`RaceEngine` — the only entry point:
@@ -205,3 +206,13 @@ Port v1 transport (ENet listen-server, noray NAT punch/relay with the same share
 
 ## 9. Debug/QA hooks
 `godot -- --demo-race[=seed] [--bots=4] [--shots=DIR] [--fast]` runs an all-bot race through the real UI and (with `--shots`) saves numbered screenshots at key beats, then quits. Used by agents to look at the game. `--scene=<route>` opens a screen directly with mock data.
+
+
+## 10. Wave-1 amendments (authoritative over earlier sections)
+- Engine events beyond §3.6: `draft_discard`, `garage_ready`, `direct_play`, `refresh`, `refresh_toggled`, `accelerate_set`; Heat costs use `cost_paid`. Extra fields: `cards` on cooldown/spin_out, `distance` on slipstream, `cause` on discard. The exhaustive list is game/core/README.md.
+- Viewer snapshots carry no `config.seed`; `snapshot(viewer).me.discard` is the viewer's own discard pile.
+- Slipstream: UI must display `options.actions.slipstream.distance` (the boost is dropped when it would reach the finish line).
+- Settings volumes: master, music, sfx, ui, ambience; `Settings.scaled_duration()` / `is_instant()`; `Look.motion()` for UI tweens.
+- Music contexts: menu, lobby, garage, race_calm, race_tense, final_lap, podium; stingers `final_lap`, `victory`. Music starts at the first `Music.set_context` call (screens/director must call it).
+- Seat colours: `Look.player_color(i)` is the only source; `CarColors.color(i)` delegates to it.
+- Router wraps scene changes in `SceneTransition.cover/reveal` and calls `KitToast.clear_all`.

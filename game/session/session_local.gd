@@ -1,9 +1,35 @@
 extends "res://session/session_view.gd"
 ## Local lifecycle of the Session autoload (start_local, resume, submit, bot
-## pump, save). Online matches: session.gd. Queries and signals:
-## session_view.gd. Contract and pacing rules: session/README.md.
+## pump, save) and its signals. Online matches (and `seats_changed`):
+## session.gd. Queries: session_view.gd. Contract and pacing rules: session/README.md.
+
+## A match was started or resumed (screens may now read seats / snapshots).
+signal match_started
+## Events for this device, already redacted, in engine order. Feed the director.
+signal events_published(events: Array[Dictionary])
+## Public snapshot (no hand) after every accepted command batch. Only built
+## when something is connected.
+signal snapshot_changed(snapshot: Dictionary)
+## RacePhase changed (e.g. "GARAGE_REVIEW" → "PLAN": leave the garage screen).
+signal phase_changed(phase: String)
+## The race is over (`race_finished` seen). [param ranking] = player ids.
+signal match_ended(ranking: Array[int])
+## Asynchronous refusal of a command (online backends only).
+signal command_refused(player: int, result: CmdResult)
 
 const MatchSetup := preload("res://session/match_setup.gd")
+
+## This match wrote (autosave) or loaded (resume) the save: only then may it
+## delete it (race finished, end_match, abandon).
+var _owns_save := false
+## False for throwaway matches (start_local persist=false): never saved.
+var _persist := true
+## Events arrived since the last snapshot_changed.
+var _dirty := false
+## run_bots is running (nested pumps flush once, at the end).
+var _in_run := false
+## > 0 while a local submit / pump runs (events then flush once, at the end).
+var _local_depth := 0
 
 
 # --- Lifecycle -------------------------------------------------------------------

@@ -104,7 +104,6 @@ const HOSTING_TITLE := "Ouverture du salon"
 const ERROR_TITLE := "Connexion impossible"
 const SHARE_TITLE := "Inviter des amis"
 const CLIENT_PANEL := "Partie en ligne"
-const SHARE_CODE_LABEL := "Code de la partie"
 const SHARE_CODE_HINT := "Tes amis le collent dans « Rejoindre une partie »."
 const SHARE_DIRECT_HINT := "Donne l'une de ces adresses à tes amis."
 const RACE_TITLE := "Course"
@@ -171,13 +170,6 @@ static func upnp(key: String, args: Dictionary = {}) -> String:
 
 static func has_error(key: String) -> bool:
 	return _ERRORS.has(key)
-
-
-## Every error key with a dedicated sentence.
-static func error_keys() -> Array[String]:
-	var out: Array[String] = []
-	out.assign(_ERRORS.keys())
-	return out
 
 
 ## Host share lines from Net.hints(): code (noray) or Internet + LAN addresses.

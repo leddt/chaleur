@@ -5,7 +5,7 @@ extends PanelContainer
 ##
 ## [codeblock]
 ## var row := PlayerBadge.new()
-## row.set_player("Léa", Look.player_color(0), 1)
+## row.set_player("Léa", Palette.player_color(0), 1)
 ## row.set_stats(3, 4, 2, 3)          # gear, engine heat, lap, laps
 ## row.set_status(&"planned")         # waiting | planned | active | finished
 ## row.active = true
@@ -21,7 +21,7 @@ var active: bool = false:
 		active = value
 		_restyle()
 
-var _color: Color = Look.player_color(0)
+var _color: Color = Palette.player_color(0)
 var _chip: PanelContainer
 var _chip_icon: TextureRect
 var _position: Label
@@ -97,7 +97,7 @@ func set_stats(gear: int, engine_heat: int, lap: int, laps: int) -> void:
 	_gear.text = "R%d" % gear
 	_heat.text = str(engine_heat)
 	_lap.text = "%d/%d" % [lap, laps]
-	tooltip_text = "%s\nRapport %d · %d Chaleur au moteur · Tour %d sur %d" % [_name.text, gear, engine_heat, lap, laps]
+	tooltip_text = Txt.Race.badge_tooltip(_name.text, gear, engine_heat, lap, laps)
 
 
 ## Status icon: &"waiting", &"planned", &"active" or &"finished".
@@ -135,7 +135,7 @@ func _restyle() -> void:
 	chip.border_color = _color.darkened(0.4)
 	chip.anti_aliasing = true
 	_chip.add_theme_stylebox_override(&"panel", chip)
-	var ink := Look.text_on(_color)
+	var ink := Palette.text_on(_color)
 	_chip_icon.texture = Icons.tex(&"car", 24, ink)
 	_position.add_theme_color_override(&"font_color", ink)
 	var panel := StyleBoxFlat.new()

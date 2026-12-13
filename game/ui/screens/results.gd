@@ -89,7 +89,7 @@ func _podium_panel() -> Control:
 	var entries: Array[Dictionary] = []
 	for i in mini(3, ranking.size()):
 		var s := Session.seat(ranking[i])
-		entries.append({"name": s.name, "color": Look.player_color(s.color_index), "rank": i + 1})
+		entries.append({"name": s.name, "color": Palette.player_color(s.color_index), "rank": i + 1})
 	podium.setup(entries)
 	col.add_child(podium)
 	_others = Ui.vbox(4)
@@ -106,7 +106,7 @@ func _place_row(rank: int, s: SeatInfo) -> Control:
 	r.custom_minimum_size = Vector2(44, 0)
 	row.add_child(r)
 	var bar := ColorRect.new()
-	bar.color = Look.player_color(s.color_index)
+	bar.color = Palette.player_color(s.color_index)
 	bar.custom_minimum_size = Vector2(6, 24)
 	row.add_child(bar)
 	row.add_child(Ui.label(s.name, &"", Look.FS_M))

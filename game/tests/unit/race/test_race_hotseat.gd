@@ -54,7 +54,7 @@ func _on_events(events: Array[Dictionary]) -> void:
 func _wait(limit: float, done: Callable) -> void:
 	var start := Time.get_ticks_msec()
 	while not done.call() and Time.get_ticks_msec() - start < limit * 1000.0:
-		await wait_frames(4)
+		await wait_physics_frames(4)
 
 
 func test_counters_accelerate_through_the_ui() -> void:
@@ -97,7 +97,7 @@ func test_edit_request_shows_the_editors_handoff_first() -> void:
 ## Plays humans like the bot would; checks counters at each plan; plays the
 ## staged Accelerate card through its checklist row.
 func _drive(kind: String, p: int) -> void:
-	await wait_frames(1)
+	await wait_physics_frames(1)
 	if not is_instance_valid(_screen):
 		return
 	match kind:
@@ -177,7 +177,7 @@ func test_reasking_keeps_a_discard_selection() -> void:
 	_screen.race_over_handler = func() -> void: _over = true
 	var state := {"discard": false}
 	_screen.flow.input_opened.connect(func(kind: String, p: int) -> void:
-		await wait_frames(1)
+		await wait_physics_frames(1)
 		if kind == "discard" and not state["discard"]:
 			state["discard"] = true
 			return
@@ -191,6 +191,6 @@ func test_reasking_keeps_a_discard_selection() -> void:
 	_screen.hud.cockpit.hand.set_selected([ids[0]])
 	var before: Array[String] = _screen.hud.cockpit.hand.selected_ids()
 	_screen.flow.advance()  # what closing the pause menu does
-	await wait_frames(2)
+	await wait_physics_frames(2)
 	assert_eq(_screen.resolve.current_mode, "discard")
 	assert_eq(_screen.hud.cockpit.hand.selected_ids(), before, "selection kept")

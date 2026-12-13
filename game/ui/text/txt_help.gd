@@ -19,7 +19,7 @@ const _STEP_BODIES := {
 
 const _PAGES := [
 	{"id": "overview", "title": "La course",
-		"body": "[b]Chaleur[/b] est une course de voitures où l'on pilote avec des cartes. Le premier à franchir la ligne d'arrivée après le nombre de tours prévu gagne.\n\nTon moteur contient des cartes [color={heat}]Chaleur[/color]. Aller vite, sauter des rapports ou prendre un virage trop rapidement fait passer cette Chaleur dans ton paquet, où elle encombre ta main. Tout l'art est de doser : pousser quand ça paie, refroidir quand il le faut.\n\nChaque joueur a son paquet : cartes Vitesse 1 à 4, quelques cartes de départ et du [color={stress}]Stress[/color]. Ta main compte toujours 7 cartes."},
+		"body": "[b]Chaleur[/b] est une course de voitures où l'on pilote avec des cartes. Le premier à franchir la ligne d'arrivée après le nombre de tours prévu gagne.\n\nTon moteur contient des cartes [color={heat}]Chaleur[/color]. Aller vite, sauter des rapports ou prendre un virage trop rapidement fait passer cette Chaleur dans ton paquet, où elle encombre ta main. Tout l'art est de doser : pousser quand ça paie, refroidir quand il le faut.\n\nChaque joueur a son paquet : cartes Vitesse 1 à 4, quelques cartes de départ et du [color={stress}]Stress[/color]. Tu complètes ta main à 7 cartes à la fin de chaque tour."},
 	{"id": "round", "title": "Une manche",
 		"body": "Chaque manche se joue en deux temps.\n\n[b]1. Planification[/b] (étapes 1 et 2) : tout le monde choisit en secret son rapport et ses cartes, en même temps.\n\n[b]2. Résolution[/b] (étapes 3 à 9) : on joue une voiture à la fois, de la première à la dernière. Chaque pilote révèle ses cartes, avance, réagit, profite éventuellement de l'aspiration, paie ses virages, défausse et complète sa main.\n\nLe bandeau du haut montre toujours l'étape en cours ; les étapes sautées sont grisées avec la raison."},
 	{"id": "heat", "title": "La Chaleur",
@@ -29,7 +29,7 @@ const _PAGES := [
 	{"id": "slipstream", "title": "L'aspiration",
 		"body": "Coller une autre voiture, ça aide ! À l'étape 6, si tu es à côté d'une voiture ou exactement une case derrière, tu peux avancer de [color={slip}]2 cases[/color] gratuitement.\n\n• Ça ne compte pas dans ta Vitesse pour les virages… mais les lignes franchies seront vérifiées.\n• Les voitures déjà au Podium ne comptent plus.\n• Pas d'aspiration pour franchir l'arrivée au dernier tour.\n\nAstuce : finir sa Réaction juste derrière quelqu'un avant une ligne droite, c'est souvent 2 cases gratuites."},
 	{"id": "garage", "title": "Le Garage",
-		"body": "Le module Garage remplace tes cartes de départ par des [b]améliorations[/b] choisies avant la course, par repêchage : chacun prend une carte à la fois dans un marché commun, sur trois rondes.\n\nLes améliorations portent des [b]symboles[/b] :\n• [color={danger}]obligatoires[/color] : Chaleur à payer, mise au rebut, limite ajustée, retournement ;\n• [b]optionnels[/b] : refroidissement, récupération, aspiration renforcée, anti-stress, recyclage, jeu direct, accélération.\n\nLes coûts obligatoires se règlent avant de bouger ; les options s'utilisent pendant la Réaction, depuis la liste d'actions."},
+		"body": "Le module Garage remplace tes cartes de départ par des [b]améliorations[/b] choisies avant la course, par repêchage : chacun prend une carte à la fois dans un marché commun, sur trois rondes.\n\nLes améliorations portent des [b]symboles[/b] :\n• [color={danger}]obligatoires[/color] : Chaleur à payer, mise au rebut, limite ajustée, retournement ;\n• [b]optionnels[/b] : refroidissement, récupération, aspiration renforcée, anti-stress, recyclage, jeu direct, accélération.\n\nLes coûts obligatoires se règlent avant de bouger ; les options s'utilisent pendant la Réaction, depuis la liste d'actions. Chaque option est un choix : rien ne se déclenche tout seul."},
 ]
 
 const _GLOSSARY := [
@@ -97,8 +97,8 @@ static func glossary() -> Array[Dictionary]:
 
 static func _colored(p: Dictionary) -> Dictionary:
 	var body := str(p["body"]).format({
-		"heat": Look.hex(Look.HEAT), "stress": Look.hex(Look.STRESS), "cool": Look.hex(Look.COOLDOWN),
-		"boost": Look.hex(Look.BOOST), "adrenaline": Look.hex(Look.ADRENALINE),
-		"slip": Look.hex(Look.SLIPSTREAM), "danger": Look.hex(Look.DANGER),
+		"heat": Palette.hex(Look.HEAT), "stress": Palette.hex(Look.STRESS), "cool": Palette.hex(Look.COOLDOWN),
+		"boost": Palette.hex(Look.BOOST), "adrenaline": Palette.hex(Look.ADRENALINE),
+		"slip": Palette.hex(Look.SLIPSTREAM), "danger": Palette.hex(Look.DANGER),
 	})
 	return {"id": p["id"], "title": p["title"], "body": body}

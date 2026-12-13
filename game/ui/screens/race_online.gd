@@ -12,7 +12,7 @@ const OnlineWatch := preload("res://ui/screens/online/online_watch.gd")
 const R := preload("res://ui/text/txt_race.gd")
 const SEND_TIMEOUT := 8.0
 
-var screen: Node ## race.gd
+var screen: RaceScreen
 var watch: OnlineWatch
 ## A command was sent to the host and its verdict has not arrived yet.
 var awaiting := false
@@ -22,7 +22,7 @@ var _waited := 0.0
 
 
 ## Adds the online helper to [param p_screen] (null when offline).
-static func attach(p_screen: Node) -> Node:
+static func attach(p_screen: RaceScreen) -> Node:
 	if not Session.is_online():
 		return null
 	var node: Node = load("res://ui/screens/race_online.gd").new()
@@ -83,7 +83,7 @@ func waiting_remote() -> Array[int]:
 ## Action panel while nobody on this device can act. True when handled
 ## (sending, or waiting on remote players); false: the offline text applies.
 func show_watching() -> bool:
-	var hud = screen.hud
+	var hud := screen.hud
 	if awaiting:
 		hud.action.show_header("", Txt.Net.SENDING_TITLE, Txt.Net.SENDING_HINT, Look.INFO)
 		return true

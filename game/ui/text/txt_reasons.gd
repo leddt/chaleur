@@ -46,7 +46,7 @@ const _REASONS := {
 	"no_cooldown": "Plus de refroidissement disponible ce tour.",
 	"no_heat_in_hand": "Aucune carte Chaleur dans ta main à refroidir.",
 	"not_heat_card": "Seules les cartes Chaleur se refroidissent.",
-	"no_adrenaline": "L'Adrénaline est réservée à la dernière voiture.",
+	"no_adrenaline": "L'Adrénaline est réservée aux dernières voitures de la manche.",
 	"adrenaline_used": "Tu as déjà utilisé ton Adrénaline.",
 	"mandatory_left": ["Il reste {count} action{count_s} obligatoire{count_s} à régler.", "Il reste des actions obligatoires à régler."],
 	"symbol_used": "Ce symbole a déjà été utilisé.",
@@ -65,7 +65,7 @@ const _REASONS := {
 	"not_discardable": "Les cartes Chaleur et Stress ne se défaussent pas.",
 	"nothing_to_discard": "Aucune carte à défausser.",
 	# --- Skipped steps ----------------------------------------------------------
-	"not_last": "Seule la dernière voiture reçoit l'Adrénaline.",
+	"not_last": "Seules les dernières voitures de la manche reçoivent l'Adrénaline.",
 	"cluttered": "Main encombrée : la voiture ne bouge pas ce tour.",
 	"no_corner": "Aucun virage franchi.",
 	"nothing_to_do": "Rien à faire à cette étape.",

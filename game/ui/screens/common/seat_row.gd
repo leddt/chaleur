@@ -97,7 +97,7 @@ func refresh() -> void:
 	var s: Dictionary = model.seats[index]
 	if name_edit.text != str(s["name"]):
 		name_edit.text = str(s["name"])
-	var color := Look.player_color(int(s["color_index"]))
+	var color := Palette.player_color(int(s["color_index"]))
 	for state: StringName in [&"normal", &"hover", &"pressed", &"focus"]:
 		var sb := StyleBoxFlat.new()
 		sb.bg_color = color.lightened(0.12) if state == &"hover" else color
@@ -111,8 +111,8 @@ func refresh() -> void:
 			sb.expand_margin_top = 3
 			sb.expand_margin_bottom = 3
 		_swatch.add_theme_stylebox_override(state, sb)
-	_swatch.icon = Icons.tex(&"car", 22, Look.text_on(color))
-	_swatch.tooltip_text = Txt.UI.setup_color_tip(Look.player_color_name(int(s["color_index"])))
+	_swatch.icon = Icons.tex(&"car", 22, Palette.text_on(color))
+	_swatch.tooltip_text = Txt.UI.setup_color_tip(Palette.player_color_name(int(s["color_index"])))
 	var bot := str(s["kind"]) == "bot"
 	kind_button.text = Txt.UI.SEAT_BOT if bot else Txt.UI.SEAT_HUMAN
 	kind_button.icon_name = &"bot" if bot else &"human"
@@ -128,7 +128,7 @@ func refresh() -> void:
 func _refresh_tooltips() -> void:
 	var s: Dictionary = model.seats[index]
 	level_option.tooltip_text = Txt.UI.bot_level_hint(int(s["bot_level"]))
-	kind_button.tooltip_text = Txt.UI.SETUP_KIND_TIP
+	kind_button.tooltip_text = Txt.UI.setup_kind_tip(str(s["kind"]) == "bot")
 
 
 func _option(items: Array) -> OptionButton:
@@ -164,6 +164,9 @@ static func column_heads() -> Control:
 		l.custom_minimum_size = Vector2(float(s[1]), 0)
 		if s[2]:
 			l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		if str(s[0]) == Txt.UI.SETUP_HANDICAP:
+			l.tooltip_text = Txt.UI.SETUP_HANDICAP_HINT
+			l.mouse_filter = Control.MOUSE_FILTER_STOP
 		row.add_child(l)
 	var m := MarginContainer.new()
 	m.add_theme_constant_override(&"margin_left", 14)

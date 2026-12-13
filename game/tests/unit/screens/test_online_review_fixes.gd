@@ -81,7 +81,7 @@ func _button(root: Node, text: String) -> Button:
 func test_host_leaving_after_the_race_is_only_a_toast() -> void:
 	var w := _watch(true)
 	w._on_failed("host_left")
-	await wait_frames(2)
+	await wait_physics_frames(2)
 	assert_null(_modal(), "no 'Partie interrompue' over the podium")
 	assert_eq(_routes, [] as Array[StringName], "results stay on screen")
 	var stack := get_tree().root.get_node_or_null(^"KitToastStack")
@@ -95,12 +95,12 @@ func test_lost_client_is_offered_to_rejoin() -> void:
 	Net.last_join = "127.0.0.1:7777"
 	var w := _watch(false)
 	w._on_failed("host_lost")
-	await wait_frames(2)
+	await wait_physics_frames(2)
 	var modal := _modal()
 	assert_not_null(modal)
 	assert_not_null(_button(modal, Txt.Net.REJOIN), "Rejoindre la partie")
 	modal.call(&"_finish", true)
-	await wait_frames(2)
+	await wait_physics_frames(2)
 	assert_eq(_routes, [&"lobby"] as Array[StringName], "back to the online lobby, not the main menu")
 
 
@@ -145,21 +145,21 @@ func test_host_pause_back_to_lobby_asks_first() -> void:
 	var screen: Node = RaceScene.instantiate()
 	_nodes.append(screen)
 	add_child(screen)
-	await wait_frames(3)
+	await wait_physics_frames(3)
 	screen.menus.open_pause()
-	await wait_frames(2)
+	await wait_physics_frames(2)
 	var menu: Node = null
 	for n: Node in get_tree().root.get_children():
 		if n is PauseMenu:
 			menu = n
 	assert_not_null(menu)
 	_button(menu, Txt.Net.PAUSE_LOBBY).pressed.emit()
-	await wait_frames(2)
+	await wait_physics_frames(2)
 	var modal := _modal()
 	assert_not_null(modal, "confirmation first")
 	assert_true(Session.has_match(), "race still running while the host decides")
 	modal.call(&"_finish", false)
-	await wait_frames(2)
+	await wait_physics_frames(2)
 	assert_true(Session.has_match(), "cancelled: the race goes on")
 	assert_true(Net.lobby()["in_race"])
 
@@ -174,7 +174,7 @@ func test_client_told_the_host_stopped_the_race() -> void:
 	var screen: Node = LobbyScene.instantiate()
 	_nodes.append(screen)
 	add_child(screen)
-	await wait_frames(4)
+	await wait_physics_frames(4)
 	assert_eq(screen.state, "room")
 	var stack := get_tree().root.get_node_or_null(^"KitToastStack")
 	assert_not_null(stack)

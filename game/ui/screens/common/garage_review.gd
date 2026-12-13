@@ -67,7 +67,7 @@ func button_of(p: int) -> KitButton:
 
 
 func _panel(p: int, s: SeatInfo, cards: Array, size_id: CardView.Size, local: bool) -> Control:
-	var color := Look.player_color(s.color_index)
+	var color := Palette.player_color(s.color_index)
 	var panel := PanelContainer.new()
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Look.SURFACE

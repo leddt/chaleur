@@ -57,11 +57,11 @@ func show_seat(i: int, seat: Dictionary, me: int, host: bool) -> void:
 	index = i
 	var kind := str(seat.get("kind", ""))
 	var open := bool(seat.get("open", false))
-	var color := Look.player_color(int(seat.get("color_index", 0)))
+	var color := Palette.player_color(int(seat.get("color_index", 0)))
 	_chip.add_theme_stylebox_override(&"panel", _chip_style(color, open))
 	for c in _chip.get_children():
 		c.queue_free()
-	var car := Ui.icon(&"car" if not open else &"network", 24, Look.text_on(color) if not open else Look.TEXT_FAINT)
+	var car := Ui.icon(&"car" if not open else &"network", 24, Palette.text_on(color) if not open else Look.TEXT_FAINT)
 	car.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 	_chip.add_child(car)
 	var who := str(seat.get("name", ""))

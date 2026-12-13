@@ -29,12 +29,6 @@ static func reveal(tree: SceneTree, seconds: float = DEFAULT_SECONDS) -> void:
 	t._veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
-## True while the veil is (partly) visible.
-static func is_covering(tree: SceneTree) -> bool:
-	var t := tree.root.get_node_or_null(NodePath(NODE_NAME)) as SceneTransition
-	return t != null and t._veil.modulate.a > 0.0
-
-
 static func _instance(tree: SceneTree) -> SceneTransition:
 	var t := tree.root.get_node_or_null(NodePath(NODE_NAME)) as SceneTransition
 	if t == null:

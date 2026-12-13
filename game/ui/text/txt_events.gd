@@ -26,6 +26,14 @@ const _HEAT_CAUSES := {
 const _FLIP_CAUSES := {
 	"stress": "Stress", "boost": "Boost", "plus": "Retournement", "fallback": "Carte de remplacement",
 }
+## Third-person skip reasons for the journal (Reasons.text says "tu").
+const _SKIP_JOURNAL := {
+	"no_car_ahead": "aucune voiture juste devant ni à côté",
+	"not_last": "seules les dernières voitures de la manche reçoivent l'Adrénaline",
+	"hand_full": "sa main est déjà complète",
+	"nothing_to_discard": "aucune carte à défausser",
+	"would_cross_finish": "l'aspiration lui ferait franchir l'arrivée",
+}
 const _GEAR_CAUSES := {
 	"spin_out": "après son tête-à-queue",
 	"cluttered": "à cause de sa main encombrée",
@@ -78,12 +86,12 @@ func who(p: Variant) -> String:
 	var i := int(p) if p != null else -1
 	var name := str(_names[i]) if i >= 0 and i < _names.size() else "Un pilote"
 	if i >= 0 and i < _colors.size():
-		return "[color=%s][b]%s[/b][/color]" % [Look.hex(_colors[i]), name]
+		return "[color=%s][b]%s[/b][/color]" % [Palette.hex(_colors[i]), name]
 	return "[b]%s[/b]" % name
 
 
 static func tint(text: String, color: Color) -> String:
-	return "[color=%s]%s[/color]" % [Look.hex(color), text]
+	return "[color=%s]%s[/color]" % [Palette.hex(color), text]
 
 
 static func heat(amount: int) -> String:
@@ -204,7 +212,7 @@ func _ev_step(ev: Dictionary) -> String:
 	match str(ev.get("status", "")):
 		"skipped":
 			var reason := str(ev.get("reason", ""))
-			var why := Reasons.text(reason) if reason != "" else "rien à faire"
+			var why: String = _SKIP_JOURNAL.get(reason, Reasons.text(reason) if reason != "" else "rien à faire")
 			return tint("%s — sautée : %s" % [label, why.trim_suffix(".")], Look.TEXT_FAINT)
 		"done":
 			return tint("%s — terminée." % label, Look.TEXT_MUTED)

@@ -96,7 +96,7 @@ func _animate_path(path: Array[Vector2]) -> void:
 	for p: Vector2 in path:
 		_tween.tween_method(_set_knob, start, p, 0.08 if p != path.back() else 0.14)
 		start = p
-	_sfx(&"gear_shift")
+	KitFx.sfx(self, &"gear_shift")
 
 
 func _set_knob(p: Vector2) -> void:
@@ -166,7 +166,7 @@ func _gui_input(event: InputEvent) -> void:
 func _try_pick(gear: int) -> void:
 	if gear == 0 or not is_allowed(gear):
 		if gear != 0:
-			_sfx(&"ui_error")
+			KitFx.sfx(self, &"ui_error")
 		return
 	select(gear)
 	gear_selected.emit(gear)
@@ -179,21 +179,11 @@ func _make_custom_tooltip(for_text: String) -> Object:
 func _get_tooltip(at_position: Vector2) -> String:
 	var g := _gear_at(at_position)
 	if g == 0:
-		return "Rapport\nClique un rapport ou utilise ↑/↓."
-	var lines: PackedStringArray = ["%s rapport · %d carte%s" % [Txt.gear_name(g).capitalize(), g, "s" if g > 1 else ""]]
-	if cost_of(g) > 0:
-		lines.append("Saut de deux rapports : %d Chaleur." % cost_of(g))
-	lines.append("Refroidissement : %d." % COOLDOWN_BY_GEAR[g - 1])
+		return Txt.Race.GEAR_TIP
+	var reason := ""
 	if not is_allowed(g):
-		var reason := str((_options.get(g, {}) as Dictionary).get("reason", "gear_jump_too_big"))
-		lines.append(Txt.reason(reason))
-	return "\n".join(lines)
-
-
-func _sfx(cue: StringName) -> void:
-	var sfx := get_node_or_null(^"/root/Sfx")
-	if sfx != null and sfx.has_method(&"play"):
-		sfx.call(&"play", cue)
+		reason = Txt.reason(str((_options.get(g, {}) as Dictionary).get("reason", "gear_jump_too_big")))
+	return Txt.Race.gear_tooltip(g, cost_of(g), COOLDOWN_BY_GEAR[g - 1], reason)
 
 
 # --- Drawing -------------------------------------------------------------------

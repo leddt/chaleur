@@ -1,24 +1,8 @@
 extends Node
-## Read side of the Session autoload: signals, state and every query a screen
-## needs. `session.gd` extends it with the lifecycle, commands and bot pump.
+## Read side of the Session autoload: state and every query a screen needs.
+## `session_local.gd` extends it with the signals, lifecycle, commands, bot
+## pump and save; `session.gd` with online matches.
 ## Contract: session/README.md.
-
-## A match was started or resumed (screens may now read seats / snapshots).
-signal match_started
-## Events for this device, already redacted, in engine order. Feed the director.
-signal events_published(events: Array[Dictionary])
-## Public snapshot (no hand) after every accepted command batch. Only built
-## when something is connected.
-signal snapshot_changed(snapshot: Dictionary)
-## RacePhase changed (e.g. "GARAGE_REVIEW" → "PLAN": leave the garage screen).
-signal phase_changed(phase: String)
-## The race is over (`race_finished` seen). [param ranking] = player ids.
-signal match_ended(ranking: Array[int])
-## Asynchronous refusal of a command (online backends only).
-signal command_refused(player: int, result: CmdResult)
-## Online: a seat changed kind (a bot took over a dropped remote seat, or its
-## player came back). Read `seats` again; pump if bots_pending().
-signal seats_changed
 
 const LocalBackend := preload("res://session/local_backend.gd")
 const MatchStats := preload("res://session/match_stats.gd")
@@ -37,11 +21,6 @@ var auto_pump := false
 ## Write `user://saves/current.json` after each command (only for matches with
 ## at least one local human; all-bot demos never touch the save).
 var autosave := true
-## This match wrote (autosave) or loaded (resume) the save: only then may it
-## delete it (race finished, end_match, abandon).
-var _owns_save := false
-## False for throwaway matches (start_local persist=false): never saved.
-var _persist := true
 ## Debug flags from the command line (see README): demo, shots_dir, fast…
 var launch_options: Dictionary = {}
 ## Why the last start_local / resume failed ("" if it did not).
@@ -60,10 +39,6 @@ var _journal: Array[Dictionary] = []
 var _cards: Dictionary = {}
 var _phase := ""
 var _ranking: Array[int] = []
-var _dirty := false
-var _in_run := false
-## > 0 while a local submit / pump runs (events then flush once, at the end).
-var _local_depth := 0
 
 # --- Reading the match -------------------------------------------------------------
 

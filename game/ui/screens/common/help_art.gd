@@ -5,6 +5,11 @@ extends RefCounted
 
 const Ui := preload("res://ui/screens/common/ui_bits.gd")
 const HelpDiagram := preload("res://ui/screens/common/help_diagram.gd")
+## Upgrade symbols in the Garage legend (mandatory ones first).
+const SYMBOLS: Array[String] = [
+	"plus", "heat", "scrap", "adjust_limit", "cooldown", "salvage", "reduce_stress", "refresh", "slipstream",
+	"direct_play", "accelerate",
+]
 
 
 static func build(page_id: String) -> Control:
@@ -41,7 +46,8 @@ static func build(page_id: String) -> Control:
 			col.add_child(_counters())
 			col.add_child(_cards(["heat", "heat", "speed_2"], CardView.Size.M, [], [0, 1]))
 		"garage":
-			col.add_child(_cards(["upg_44_wing", "upg_40_tyres", "upg_08_brakes"], CardView.Size.L))
+			col.add_child(_cards(["upg_44_wing", "upg_40_tyres", "upg_08_brakes"], CardView.Size.M))
+			col.add_child(_symbol_legend())
 		"glossary":
 			col.add_child(_diagram("blocked"))
 	if col.get_child_count() > 0:
@@ -92,7 +98,7 @@ static func _round() -> Control:
 	var resolve := StepTracker.new()
 	resolve.compact = true
 	resolve.set_round(4, 2, 3)
-	resolve.set_actor(Txt.UI.default_name(0), Look.player_color(0))
+	resolve.set_actor(Txt.UI.default_name(0), Palette.player_color(0))
 	var states: Array = []
 	for i in 9:
 		if i < 4:
@@ -146,6 +152,27 @@ static func _rows(items: Array) -> Control:
 		var row := ChecklistRow.make(item[0], str(lines[0]), str(lines[1]), str(lines[2]), false, item[2])
 		col.add_child(row)
 	return col
+
+
+## Icon legend of the upgrade symbols (name; mandatory ones flagged).
+static func _symbol_legend() -> Control:
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override(&"h_separation", 14)
+	grid.add_theme_constant_override(&"v_separation", 4)
+	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	for kind: String in SYMBOLS:
+		var item := Ui.hbox(6)
+		var icon := TextureRect.new()
+		icon.texture = Icons.tex(StringName(kind), 18, Palette.symbol_color(kind))
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+		item.add_child(icon)
+		item.add_child(Ui.label(Txt.UI.howto_symbol_label(Txt.symbol_name(kind), Txt.is_symbol_mandatory(kind)),
+			&"Caption", Look.FS_S))
+		item.tooltip_text = Txt.symbol_description(kind, 1)
+		item.mouse_filter = Control.MOUSE_FILTER_PASS
+		grid.add_child(item)
+	return grid
 
 
 static func _discard() -> Control:

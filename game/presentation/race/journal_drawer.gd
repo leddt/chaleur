@@ -10,7 +10,6 @@ const MAX_LINES := 600
 var _text: RichTextLabel
 var _open := false
 var _lines := 0
-var _round := 0
 
 
 func _init() -> void:
@@ -36,7 +35,7 @@ func _init() -> void:
 	_text.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_text.add_theme_font_size_override(&"normal_font_size", Look.FS_S)
 	_text.add_theme_font_size_override(&"bold_font_size", Look.FS_S)
-	_text.text = "[color=%s]%s[/color]" % [Look.hex(Look.TEXT_FAINT), R.JOURNAL_EMPTY]
+	_text.text = "[color=%s]%s[/color]" % [Palette.hex(Look.TEXT_FAINT), R.JOURNAL_EMPTY]
 	col.add_child(_text)
 	visible = false
 
@@ -67,7 +66,7 @@ func set_open(open: bool) -> void:
 func add_header(text_value: String, color: Color) -> void:
 	if _lines == 0:
 		_text.clear()
-	_text.append_text("\n[font_size=%d][color=%s][b]%s[/b][/color][/font_size]\n" % [Look.FS_M, Look.hex(color), text_value])
+	_text.append_text("\n[font_size=%d][color=%s][b]%s[/b][/color][/font_size]\n" % [Look.FS_M, Palette.hex(color), text_value])
 	_lines += 1
 
 

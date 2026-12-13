@@ -39,7 +39,7 @@ func setup(seat_list: Array[SeatInfo], drafted: Array) -> void:
 
 func _add_row(s: SeatInfo) -> void:
 	var row := PanelContainer.new()
-	row.add_theme_stylebox_override(&"panel", _row_style(Look.player_color(s.color_index), false))
+	row.add_theme_stylebox_override(&"panel", _row_style(Palette.player_color(s.color_index), false))
 	var col := Ui.vbox(4)
 	row.add_child(col)
 	var top := Ui.hbox(8)
@@ -98,7 +98,7 @@ func add_pick(p: int, card: Dictionary, animate: bool = true) -> void:
 ## Highlights the picker's row; [param picked_this_round] get a check.
 func set_turn(picker: int, picked_this_round: Array[int], picking_text: String) -> void:
 	for p in _rows.size():
-		var color := Look.player_color(Session.seat(p).color_index) if Session.seat(p) != null else Look.MUSTARD
+		var color := Palette.player_color(Session.seat(p).color_index) if Session.seat(p) != null else Look.MUSTARD
 		var active := p == picker
 		_rows[p].add_theme_stylebox_override(&"panel", _row_style(color, active))
 		if active:

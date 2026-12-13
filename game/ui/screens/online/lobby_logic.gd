@@ -99,7 +99,7 @@ static func free_color(view: Dictionary) -> int:
 	for s: Dictionary in view.get("seats", []):
 		if not bool(s.get("open", false)):
 			used.append(int(s.get("color_index", 0)))
-	for c in Look.player_color_count():
+	for c in Palette.player_color_count():
 		if not c in used:
 			return c
 	return 0

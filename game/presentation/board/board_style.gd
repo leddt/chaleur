@@ -4,9 +4,10 @@ extends RefCounted
 ## Visual constants of the board renderer (sizes in world units unless noted)
 ## and the fonts it draws with.
 
-## Car body length / width (world units). A space is ~37 long, spots ~25 apart.
+## Car footprint length / width (world units, body + wheels + wings). A space
+## is ~37 long, spots ~25 apart.
 const CAR_LENGTH := 34.0
-const CAR_WIDTH := 15.0
+const CAR_WIDTH := 16.0
 
 ## Semantic popup colours.
 const OK_COLOR := Color("3fb56b")

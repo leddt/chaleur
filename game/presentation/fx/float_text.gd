@@ -25,7 +25,7 @@ static func _spawn(layer: Control, text_value: String, color: Color, at: Vector2
 		left_anchor: bool) -> void:
 	if not layer.is_inside_tree():
 		return
-	var seconds := _motion(layer, 1.1)
+	var seconds := KitFx.motion(layer, 1.1)
 	if seconds <= 0.0:
 		return
 	var label: Label = FloatText.new()
@@ -46,8 +46,3 @@ static func _spawn(layer: Control, text_value: String, color: Color, at: Vector2
 	tw.tween_property(label, ^"position:y", label.position.y - rise, seconds).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tw.tween_property(label, ^"modulate:a", 0.0, seconds * 0.4).set_delay(seconds * 0.6)
 	tw.chain().tween_callback(label.queue_free)
-
-
-static func _motion(node: Node, seconds: float) -> float:
-	var look := node.get_node_or_null(^"/root/Look")
-	return float(look.call(&"motion", seconds)) if look != null else seconds

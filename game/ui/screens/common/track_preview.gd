@@ -53,6 +53,6 @@ func _place() -> void:
 	var rt := model.to_race_track(1)
 	var positions: Dictionary = {}
 	for i in _colors.size():
-		board.add_car(i, Look.player_color(_colors[i]), i + 1)
+		board.add_car(i, Palette.player_color(_colors[i]), i + 1)
 		positions[i] = rt.grid_position(i)
 	board.place_cars(positions)

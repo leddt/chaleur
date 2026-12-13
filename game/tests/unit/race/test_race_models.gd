@@ -17,7 +17,7 @@ func test_step_states() -> void:
 	assert_eq(s.status_of(2), "active", "sub-step done keeps the reveal going")
 	s.apply({"type": "step", "step": "SLIPSTREAM", "status": "skipped", "reason": "no_car_ahead"})
 	assert_eq(s.status_of(5), "skipped")
-	assert_eq(s.states[5]["reason"], "Aucune voiture devant")
+	assert_eq(s.states[5]["reason"], "Personne juste devant")
 	assert_eq(s.apply({"type": "step", "step": "???"}), -1)
 
 

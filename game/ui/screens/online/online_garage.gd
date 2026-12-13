@@ -24,7 +24,7 @@ func _refresh_turn() -> void:
 	var picker := Draft.picker()
 	var s := Session.seat(picker)
 	if s != null and s.is_remote():
-		draft.set_picker(Txt.Net.waiting_remote([s.name]), Look.player_color(s.color_index))
+		draft.set_picker(Txt.Net.waiting_remote([s.name]), Palette.player_color(s.color_index))
 
 
 func _human_picking() -> bool:
@@ -69,8 +69,8 @@ func _go_back() -> void:
 		return
 	if Router.is_busy():
 		return
-	var body := Txt.Net.QUIT_HOST_BODY if Session.is_host() else Txt.Net.QUIT_CLIENT_BODY
-	if await KitModal.confirm(self, Txt.Net.QUIT_TITLE, body, Txt.Net.PAUSE_LEAVE, Txt.UI.CANCEL, true):
+	var message := Txt.Net.QUIT_HOST_BODY if Session.is_host() else Txt.Net.QUIT_CLIENT_BODY
+	if await KitModal.confirm(self, Txt.Net.QUIT_TITLE, message, Txt.Net.PAUSE_LEAVE, Txt.UI.CANCEL, true):
 		_leaving = true
 		Net.leave()
 		Router.go(&"main_menu")

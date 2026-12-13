@@ -37,7 +37,7 @@ static func body_polygon() -> PackedVector2Array:
 
 ## Overall footprint used for shadows / ghosts (body + wheels + wings).
 static func footprint_rect() -> Rect2:
-	return Rect2(-17.0, -8.0, 34.0, 16.0)
+	return Rect2(-BoardStyle.CAR_LENGTH * 0.5, -BoardStyle.CAR_WIDTH * 0.5, BoardStyle.CAR_LENGTH, BoardStyle.CAR_WIDTH)
 
 
 func _draw() -> void:

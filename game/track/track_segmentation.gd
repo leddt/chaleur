@@ -73,14 +73,6 @@ func space_index_at_offset(offset: float) -> int:
 	return n - 1
 
 
-## Centerline points of one space (entry frontier, inner samples, exit frontier).
-func space_centerline_points(space_index: int) -> PackedVector2Array:
-	var out := PackedVector2Array()
-	for s in _space_centerline_samples(space_index):
-		out.append(s.pos)
-	return out
-
-
 ## Spot poses at mid-arc of a space: [inner (loop interior), outer].
 func space_slot_poses(space_index: int, road_half_width: float, spot_inset: float) -> Array[SlotPose]:
 	var n := frontiers.size()

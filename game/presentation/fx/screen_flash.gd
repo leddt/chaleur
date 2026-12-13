@@ -16,12 +16,11 @@ void fragment() {
 static var _material: ShaderMaterial
 
 
-## Flashes [param color] around the screen edges of [param layer].
-static func flash(layer: Control, color: Color, seconds: float = 0.7) -> void:
+## Flashes [param tint] around the screen edges of [param layer].
+static func flash(layer: Control, tint: Color, seconds: float = 0.7) -> void:
 	if not layer.is_inside_tree():
 		return
-	var look := layer.get_node_or_null(^"/root/Look")
-	var t := float(look.call(&"motion", seconds)) if look != null else seconds
+	var t := KitFx.motion(layer, seconds)
 	if t <= 0.0:
 		return
 	var rect: ColorRect = ScreenFlash.new()
@@ -33,7 +32,7 @@ static func flash(layer: Control, color: Color, seconds: float = 0.7) -> void:
 		_material = ShaderMaterial.new()
 		_material.shader = sh
 	rect.material = _material.duplicate()
-	rect.material.set_shader_parameter(&"tint", color)
+	rect.material.set_shader_parameter(&"tint", tint)
 	layer.add_child(rect)
 	var tw := rect.create_tween()
 	tw.tween_method(func(v: float) -> void: rect.material.set_shader_parameter(&"strength", v), 0.0, 1.0, t * 0.2)

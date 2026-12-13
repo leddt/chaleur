@@ -13,7 +13,7 @@ const AGGRESSIVE := BotDriver.AGGRESSIVE
 const _KIND_KEYS: Array[String] = ["human", "bot", "remote"]
 
 var name: String = ""
-## Seat colour (Look.player_color(color_index)).
+## Seat colour (Palette.player_color(color_index)).
 var color_index: int = 0
 var kind: Kind = Kind.HUMAN
 ## BotDriver level, used when kind == BOT.

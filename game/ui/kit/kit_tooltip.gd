@@ -12,7 +12,11 @@ const MAX_WIDTH := 320.0
 
 
 ## Builds the tooltip control for [param text], with an optional leading icon.
+## Null for a blank text: Godot then shows no tooltip at all (it asks for a
+## custom tooltip even when the tooltip text is empty, which drew an empty bubble).
 static func build(text: String, icon_name: StringName = &"") -> Control:
+	if text.strip_edges() == "":
+		return null
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override(&"separation", 2)
 	var lines := text.split("\n", false, 1)

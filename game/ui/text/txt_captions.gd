@@ -7,10 +7,8 @@ const EventsText := preload("res://ui/text/txt_events_garage.gd")
 const Cards := preload("res://ui/text/txt_cards.gd")
 
 const _FLIP := {"stress": "Stress", "boost": "Boost", "plus": "Retournement", "fallback": "Remplacement"}
-const _SYMBOL := {
-	"plus": "Retournement", "scrap": "Mise au rebut", "salvage": "Récupération",
-	"reduce_stress": "Anti-stress", "adjust_limit": "Limite ajustée", "accelerate": "Accélération",
-}
+## Symbols captioned by their name alone (single naming source: Cards.symbol_name).
+const _NAMED_SYMBOLS: Array[String] = ["plus", "scrap", "salvage", "reduce_stress", "adjust_limit", "accelerate"]
 ## Tone of each captioned event: info, success, warning, danger, heat,
 ## cooldown, stress, boost, adrenaline, slipstream (Look colour to use).
 const _TONES := {
@@ -71,7 +69,7 @@ func caption(ev: Dictionary) -> String:
 		"cluttered":
 			return "Main encombrée"
 		"lap":
-			return "Tour %d" % int(ev.get("lap", 1))
+			return "Tour de piste %d" % int(ev.get("lap", 1))
 		"finish_crossed":
 			return "%s franchit l'arrivée !" % name
 		"race_finished":
@@ -122,7 +120,7 @@ func _symbol(ev: Dictionary) -> String:
 			return "Limite %s%d" % ["+" if n >= 0 else "", n]
 		"accelerate":
 			return "Accélération +%d" % int(ev.get("bonus", 0))
-	return _SYMBOL.get(kind, "")
+	return Cards.symbol_name(kind) if kind in _NAMED_SYMBOLS else ""
 
 
 func _name(p: Variant) -> String:

@@ -124,7 +124,7 @@ func card_id() -> String:
 ## Animated turn-over. Pass [param to_face_up] to force the final side.
 func flip(to_face_up: Variant = null) -> void:
 	var target: bool = (not face_up) if to_face_up == null else bool(to_face_up)
-	var half := _motion(0.14)
+	var half := KitFx.motion(self, 0.14)
 	if half <= 0.0:
 		face_up = target
 		return
@@ -138,8 +138,8 @@ func flip(to_face_up: Variant = null) -> void:
 ## Short scale "pop" (e.g. when a value is revealed).
 func pop() -> void:
 	var tw := create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.tween_property(_face, ^"scale", Vector2.ONE * 1.12, _motion(0.1))
-	tw.tween_property(_face, ^"scale", Vector2.ONE, _motion(0.18))
+	tw.tween_property(_face, ^"scale", Vector2.ONE * 1.12, KitFx.motion(self, 0.1))
+	tw.tween_property(_face, ^"scale", Vector2.ONE, KitFx.motion(self, 0.18))
 	await tw.finished
 
 
@@ -218,8 +218,11 @@ func _tooltip() -> String:
 	if card.is_empty():
 		return ""
 	var title := Txt.card_title(str(card.get("title", card.get("def", ""))))
-	var rules := Txt.card_rules(card)
-	return title + ("\n" + rules if rules != "" else "")
+	var lines := PackedStringArray([title])
+	for line in [Txt.card_speed_line(card), Txt.card_rules(card)]:
+		if line != "":
+			lines.append(line)
+	return "\n".join(lines)
 
 
 func _sync_glow() -> void:
@@ -242,8 +245,3 @@ func _sync_glow() -> void:
 func _set_glow_strength(value: float) -> void:
 	_face.glow_strength = value
 	_face.queue_redraw()
-
-
-func _motion(seconds: float) -> float:
-	var look := get_node_or_null(^"/root/Look")
-	return float(look.call(&"motion", seconds)) if look != null else seconds

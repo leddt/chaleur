@@ -63,6 +63,21 @@ static func rows(opts: Dictionary, card_name: Callable, gear: int = 0) -> Array[
 	return out
 
 
+## [param rows] ordered so nothing to do sinks to the bottom of a scrolling
+## panel: mandatory, then available choices, then done, then disabled rows
+## (stable within each group).
+static func by_priority(rows_in: Array[Dictionary]) -> Array[Dictionary]:
+	var rank := {"required": 0, "available": 1, "done": 2, "disabled": 3}
+	var keyed: Array = []
+	for i in rows_in.size():
+		keyed.append([int(rank.get(str(rows_in[i]["state"]), 1)), i])
+	keyed.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0] or (a[0] == b[0] and a[1] < b[1]))
+	var out: Array[Dictionary] = []
+	for k: Array in keyed:
+		out.append(rows_in[int(k[1])])
+	return out
+
+
 ## The single primary button: {text, ok, reason, cmd}.
 static func primary(opts: Dictionary) -> Dictionary:
 	match mode(opts):

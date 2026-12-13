@@ -24,11 +24,15 @@ var _grid: GridContainer
 
 func _init() -> void:
 	var col := Ui.vbox(12)
+	col.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	add_child(col)
 	col.add_child(Ui.section_title(Txt.UI.RESULTS_STATS, &"journal"))
 	_grid = GridContainer.new()
 	_grid.add_theme_constant_override(&"h_separation", 6)
 	_grid.add_theme_constant_override(&"v_separation", 4)
+	# Centred in the panel (wide screens leave room on both sides, not on the right).
+	_grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_grid.size_flags_vertical = Control.SIZE_EXPAND | Control.SIZE_SHRINK_CENTER
 	col.add_child(_grid)
 
 
@@ -41,7 +45,7 @@ func setup(order: Array[int], stats: Array[Dictionary]) -> void:
 	var narrow := order.size() > 4
 	for p in order:
 		var s := Session.seat(p)
-		var chip := Ui.color_chip(s.name if s != null else "?", Look.player_color(s.color_index) if s != null else Look.MUSTARD,
+		var chip := Ui.color_chip(s.name if s != null else "?", Palette.player_color(s.color_index) if s != null else Look.MUSTARD,
 				Look.FS_XS if narrow else Look.FS_S)
 		chip.custom_minimum_size = Vector2(70 if narrow else 92, 0)
 		chip.get_child(0).text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS

@@ -45,6 +45,29 @@ func _ready() -> void:
 	add_child(_stinger_player)
 
 
+## Stops everything and drops the streams (quit, tests): playbacks still in
+## the audio server would otherwise keep the stem copies alive at exit.
+func shutdown() -> void:
+	_mix_generation += 1
+	_stinger_generation += 1
+	if _deck_tween != null:
+		_deck_tween.kill()
+		_deck_tween = null
+	for deck in _decks:
+		deck.release()
+	if _stinger_player != null:
+		_stinger_player.stop()
+		_stinger_player.stream = null
+	_active = -1
+	current_song_id = &""
+	current_context = &""
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_EXIT_TREE or what == NOTIFICATION_WM_CLOSE_REQUEST:
+		shutdown()
+
+
 ## Switches the current song to `context` (one of [constant CONTEXTS]); starts the
 ## default song if nothing plays yet. The fade starts on the next bar line
 ## unless `immediate`.

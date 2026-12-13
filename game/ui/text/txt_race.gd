@@ -1,26 +1,20 @@
-extends "res://ui/text/txt_race_actions.gd"
-## Race-screen text, part 2: top bar, cockpit, banners, captions, hints and
-## tooltips. Part 1 (planning, forecast, action checklist) is
-## txt_race_actions.gd, inherited here. Use as `Txt.Race.PLAN_SUBMIT`.
-## Race-screen authors: append race strings to these two files.
+extends "res://ui/text/txt_race_beats.gd"
+## Race-screen text, part 3: top bar, cockpit, banners, hints and tooltips.
+## Inherited here: part 1 (planning, forecast, action checklist,
+## txt_race_actions.gd) and part 2 (beat captions, txt_race_beats.gd).
+## Use as `Txt.Race.PLAN_SUBMIT`. Race-screen authors: append to these files.
 
 # --- Race screen ---------------------------------------------------------------------
 const SKIP_ANIMATION := "Passer"
-const SPECTATOR := "Vous regardez la course"
 
 # --- Standings / status ---------------------------------------------------------------
 const STANDINGS_TITLE := "Course"
-const STATUS_WAITING := "en attente"
-const STATUS_ACTIVE := "joue"
-const STATUS_FINISHED := "arrivé"
-const STATUS_BOT := "Ordinateur"
 const JOURNAL_TITLE := "Journal de course"
 const JOURNAL_EMPTY := "Rien à signaler pour l'instant."
 const LAST_LAP := "Dernier tour !"
 const ENGINE := "Moteur"
 const DECK := "Pioche"
 const DISCARD_PILE := "Défausse"
-const HAND := "Main"
 const PLAYED_CARDS := "Cartes jouées"
 
 ## Turn banner: title "Tour de Léa" / "Tour d'Inès".
@@ -33,11 +27,6 @@ static func turn_subtitle(index: int, count: int) -> String:
 	if count > 1 and index == count - 1:
 		return "Dernier à jouer sur %d" % count
 	return "%s à jouer sur %d" % ["1er" if index == 0 else "%de" % (index + 1), count]
-
-
-## "Léa réfléchit…" (bot or remote player acting).
-static func thinking(name: String) -> String:
-	return "%s réfléchit…" % name
 
 
 ## Journal turn header: "Manche 3 · Tour de Léa".
@@ -64,6 +53,11 @@ const HINT_TITLE := "Astuce"
 const HINT_OK := "OK"
 const ENGINE_PLUS := "+1 Moteur"
 const REFRESH_CAPTION := "Recyclage : la carte revient sur la pioche"
+
+
+## Caption when Refresh is switched on / off.
+static func refresh_toggled_caption(on: bool) -> String:
+	return "Recyclage activé : la carte reviendra sur la pioche" if on else "Recyclage désactivé"
 const CLUTTERED_TITLE := "Main encombrée !"
 const START_TITLE := "Départ !"
 const START_SUB := "Que le meilleur pilote gagne"
@@ -75,7 +69,8 @@ const PLAN_HINT := "Choisis ton rapport sur le levier, puis les cartes à jouer.
 const PLAN_DONE_HINT := "Tu peux encore changer d'avis tant que tout le monde n'a pas validé."
 const WATCH_HINT := "Regarde son tour : chaque conséquence s'affiche sur la piste."
 const BOTS_THINKING := "Les ordinateurs choisissent leur plan…"
-const YOUR_TURN := "À toi de jouer"
+const REVEAL_PROMPT := "C'est à toi d'agir : affiche ta main (les autres regardent ailleurs)."
+const SHOW_HAND := "Afficher ma main"
 const HAND_HIDDEN := "Main cachée pendant le tour des autres."
 const PLANS_REVEALED := "Plans révélés"
 const PLANS_REVEALED_HINT := "Chacun passe le rapport choisi ; les cartes restent face cachée jusqu'à son tour."
@@ -83,7 +78,7 @@ const SPECTATOR_HAND := "Course entre ordinateurs : tu vois la main du pilote ac
 
 const _SPEED_LABELS := {1.0: "Normale", 1.6: "Rapide", 0.0: "Instantanée"}
 const _HINTS := {
-	"plan": "Le levier à gauche fixe ton rapport : c'est aussi le nombre de cartes à jouer. La prévision en haut à droite montre où tu arriverais et ce que coûteraient les virages.",
+	"plan": "Le levier à gauche fixe ton rapport : c'est aussi le nombre de cartes à jouer. Choisis tes cartes : la prévision apparaît en haut à droite (où tu arriverais, ce que coûteraient les virages).",
 	"plan_cluttered": "Trop de Chaleur en main : joue toutes tes cartes jouables et complète avec de la Chaleur. Ta voiture ne bouge pas ce tour et repasse en 1re.",
 	"react": "Réaction : refroidis, booste ou utilise tes symboles dans l'ordre de ton choix. Les actions grisées expliquent pourquoi elles sont impossibles.",
 	"slipstream": "Aspiration : une voiture est à côté ou juste devant. Survole le bouton pour voir où tu arriverais (fantôme sur la piste).",
@@ -129,90 +124,20 @@ static func hint(key: String) -> String:
 	return _HINTS.get(key, "")
 
 
-## "−2 Chaleur" / "+1 Chaleur".
-static func heat_delta(amount: int) -> String:
-	return "%s%d Chaleur" % ["+" if amount > 0 else "−", absi(amount)]
-
-
-## "2 cartes défaussées".
-static func discarded_caption(count: int) -> String:
-	return "%d carte%s défaussée%s" % [count, "s" if count > 1 else "", "s" if count > 1 else ""]
-
-
-## "Léa ne bouge pas ce tour et repasse en 1re".
-static func cluttered_sub(player_name: String) -> String:
-	return "%s ne bouge pas ce tour et repasse en 1re" % player_name
-
-
-## "Manche 3".
-static func round_title(round_number: int) -> String:
-	return "Manche %d" % round_number
-
-
-## "2 → 4" gear change float.
-static func gear_change(from_gear: int, to_gear: int) -> String:
-	return "R%d → R%d" % [from_gear, to_gear]
-
-
-## "Bloqué ! Léa s'arrête derrière".
-static func blocked_caption(player_name: String) -> String:
-	return "Bloqué ! %s s'arrête derrière : la case visée est pleine" % player_name
-
-
-## "Max mène le dernier tour".
-static func final_lap_sub(player_name: String) -> String:
-	return "%s ouvre le dernier tour" % player_name
-
-
-## "Léa : tour 2 sur 3".
-static func lap_caption(player_name: String, lap: int, laps: int) -> String:
-	return "%s : tour %d sur %d" % [player_name, lap, laps]
-
-
-## Corner popup next to the sign: "Limite 3 · Vitesse 6 → −3 Chaleur".
-static func corner_popup(ev: Dictionary) -> String:
-	var head := "Limite %d · Vitesse %d" % [int(ev.get("limit", 0)), int(ev.get("speed", 0))]
-	if not bool(ev.get("ok", true)):
-		return head + " → Tête-à-queue !"
-	var paid := int(ev.get("heat_paid", 0))
-	return head + (" → −%d Chaleur" % paid if paid > 0 else " ✓")
-
-
-## Spin-out banner subtitle: "Max · virage 2 · +2 Stress · retour en 1re".
-static func spin_sub(player_name: String, corner_number: int, stress: int) -> String:
-	return "%s · virage %d · +%d Stress · moteur vidé · retour en 1re" % [player_name, corner_number, stress]
-
-
-## "Léa passe en 1re".
-static func gear_set_caption(player_name: String, gear: int) -> String:
-	return "%s passe en %s" % [player_name, Txt.gear_name(gear)]
-
-
-## "Léa franchit l'arrivée !".
-static func finish_title(player_name: String) -> String:
-	return "%s à l'arrivée !" % player_name
-
-
-## "Léa termine 1re".
-static func rank_caption(player_name: String, rank: int) -> String:
-	return "%s termine %s" % [player_name, Txt.UI.rank_label(rank)]
-
-
-## "Victoire de Léa".
-static func winner_sub(player_name: String) -> String:
-	return "Victoire %s !" % de(player_name)
-
-
 ## Plan panel title: "Plan de Léa".
 static func plan_title(player_name: String) -> String:
 	return "Plan %s" % de(player_name)
 
 
-## Plan speed: "Vitesse 7" / "Vitesse 6 à 12 · 2 Stress ?".
-static func plan_speed(low: int, high: int, unknown: int) -> String:
-	if unknown <= 0:
-		return speed_range(low, high)
-	return "%s · %d %s" % [speed_range(low, high), unknown, PLAN_STRESS_UNKNOWN]
+## Plan speed: "Vitesse 7" / "Vitesse 6 à 12 · 2 Stress ?" /
+## "Vitesse 8 à 11 · +1 carte surprise" ([param plus]: "+" symbols).
+static func plan_speed(low: int, high: int, stress: int, plus: int = 0) -> String:
+	var text := speed_range(low, high)
+	if stress > 0:
+		text += " · %d %s" % [stress, PLAN_STRESS_UNKNOWN]
+	if plus > 0:
+		text += " · +%d %s" % [plus, "carte surprise" if plus == 1 else "cartes surprises"]
+	return text
 
 
 ## "En attente de Max et Zoé".
@@ -251,6 +176,41 @@ static func current_speed(speed: int) -> String:
 ## "Tu avancerais jusqu'à la case 34" (ghost hint).
 static func ghost_hint(spaces: int) -> String:
 	return "+%d case%s : voir le fantôme sur la piste" % [spaces, "s" if spaces > 1 else ""]
+
+
+const GEAR_TIP := "Rapport\nClique un rapport ou utilise ↑/↓."
+
+
+## Gear shifter tooltip of gear [param g] (cost: double-shift Heat; reason:
+## why it is not allowed, "" if it is).
+static func gear_tooltip(g: int, cost: int, cooldown: int, reason: String) -> String:
+	var lines: PackedStringArray = ["%s rapport · %d carte%s" % [Txt.gear_name(g).capitalize(), g, "s" if g > 1 else ""]]
+	if cost > 0:
+		lines.append("Saut de deux rapports : %d Chaleur." % cost)
+	lines.append("Refroidissement : %d." % cooldown)
+	if reason != "":
+		lines.append(reason)
+	return "\n".join(lines)
+
+
+## Standings badge tooltip: "Léa\nRapport 3 · 5 Chaleur au moteur · Tour de piste 1 sur 2".
+static func badge_tooltip(player_name: String, gear: int, engine_heat: int, lap: int, laps: int) -> String:
+	return "%s\nRapport %d · %d Chaleur au moteur · Tour de piste %d sur %d" % [player_name, gear, engine_heat, lap, laps]
+
+
+## Quick-start intro title: "Tes améliorations, Léa".
+static func upgrades_title(player_name: String) -> String:
+	return "Tes améliorations, %s" % player_name
+
+
+## One dealt upgrade in the quick-start intro: "Régime moteur — <rules>".
+static func upgrade_line(title: String, rules: String) -> String:
+	return "%s — %s" % [title.to_upper(), rules.replace("\n", " ")]
+
+
+## Hot-seat prompt title: "À toi, Zoé !".
+static func your_turn(player_name: String) -> String:
+	return "À toi, %s !" % player_name
 
 
 ## Hot-seat hand cover: "Main d'Inès — afficher".

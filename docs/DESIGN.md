@@ -9,7 +9,7 @@ Ground-up rewrite of `/home/david/code/heat` (v1). Same board-game rules (Heat: 
 - Static typing everywhere (`var x: int`, typed arrays, return types). No untyped `Dictionary` soup across module boundaries except the documented wire formats (commands/events/snapshots), which are dictionaries **by design** (serializable, network-safe) and whose keys are documented here.
 - Code, identifiers, comments: English. **All player-facing text: French (Québec-friendly, but standard French terms).** No English or internal ids ever reach the screen. Player-facing strings live in `ui/text/` (see §6) — never hard-code French in core.
 - Layering (arrows = "may depend on"): `presentation, ui → session → core, track`; `net → session, core`; `audio` standalone (listens to events). **`core/` depends on nothing but itself** (no Node, no scene tree, no disk I/O, no `track/`). `track/` geometry depends on nothing in core except producing a `RaceTrack` (core type).
-- Files ≤ ~400 lines; split by responsibility. No god objects.
+- Files ≤ 250 lines (wave 5); split by responsibility (e.g. a base script + `extends "res://…"`). No god objects. Exceptions are listed in §13.
 - `project.godot` autoloads are fixed (Settings, Look, Sfx, Music, Session, Router, Net, Noray, PacketHandshake). Don't add autoloads without updating this doc.
 - Don't modify `/home/david/code/heat` (read-only reference). Port code from it when the audits say "reuse"/"port".
 
@@ -60,6 +60,7 @@ The rules are those of the PDFs as specified in `docs/audit/rules-core.md` and `
 10. Optional handicap per player (−1/−2 Heat at setup) is a setup option.
 11. Garage: implement D1–D9 fixes from `rules-garage.md`. Accelerate (user-confirmed reading): only **"+" symbols** count — the "+" printed on upgrades, Stress cards and Boost (each reveals an extra card). Using an Accelerate icon is optional, done in React at the moment the player chooses (`use_symbol`), adds +1 Speed for every "+" used **so far** this turn and moves the car immediately; later "+" do not add to it. Each icon is used once. **Every non-mandatory symbol is a player decision, never automatic** (Cooldown, Salvage, Reduce Stress, Refresh — off until chosen —, Direct Play, Accelerate, each Slipstream boost symbol); mandatory: "+", Heat, Scrap, Adjust Speed Limit.
 12. Heat costs on upgrades are settled before the move (v1 behaviour, D10), multi-value speeds chosen before the move (D11).
+    Scrap is resolved automatically at reveal, after the "+" flips and before the move and React (D7). Accepted simplification: the advanced rules let the player order React symbols freely.
 13. Solo race (1 car) is allowed (gets adrenaline). Max 6 cars.
 
 ## 3. Core rules engine (`game/core/`)
@@ -105,9 +106,9 @@ During `RESOLVE`, `active_player` and `step` ∈ `REVEAL, ADRENALINE, REACT, SLI
 | `adrenaline` | – | REACT |
 | `use_symbol` | `card:String`, `symbol:int`, `args:Dictionary` | REACT (garage symbols: salvage picks, reduce stress card, refresh toggle…) |
 | `direct_play` | `card:String`, `speed:int` | REACT |
-| `set_accelerate` | `card:String`, `symbol:int`, `on:bool` | REACT |
+| ~~`set_accelerate`~~ | removed in wave 1 (Accelerate is `use_symbol`, §10) | – |
 | `end_react` | – | REACT (refused with reason if mandatory items unresolved) |
-| `slipstream` | `use:bool`, `boost?:bool` | SLIPSTREAM |
+| `slipstream` | `use:bool`, `boost?:int` (one of `boost_choices`; missing/false = plain +2, true = largest boost) | SLIPSTREAM |
 | `discard` | `cards:Array[String]` (may be empty) | DISCARD |
 
 ### 3.4 `options(player)` — UI never re-implements rules
@@ -209,7 +210,7 @@ Port v1 transport (ENet listen-server, noray NAT punch/relay with the same share
 
 
 ## 10. Wave-1 amendments (authoritative over earlier sections)
-- Engine events beyond §3.6: `draft_discard`, `garage_ready`, `direct_play`, `refresh`, `refresh_toggled`, `accelerate_set`; Heat costs use `cost_paid`. Extra fields: `cards` on cooldown/spin_out, `distance` on slipstream, `cause` on discard. The exhaustive list is game/core/README.md.
+- Engine events beyond §3.6: `draft_discard`, `garage_ready`, `direct_play`, `refresh`, `refresh_toggled`; Heat costs use `cost_paid`. Extra fields: `cards` on cooldown/spin_out, `distance` on slipstream, `cause` on discard. The exhaustive list is game/core/README.md.
 - Viewer snapshots carry no `config.seed`; `snapshot(viewer).me.discard` is the viewer's own discard pile.
 - Slipstream boost is OPTIONAL, per symbol (advanced rules: "may be increased by #"; a player may have 2+ boost cards in play). UI offers « Aspiration +2 », one button per `options.actions.slipstream.boost_choices` value (« Aspiration +3 (bonus +1) »…), and « Non merci »; command `{use, boost:int}`; ghost preview `preview_move(p, 0, true, boost)`. Supersedes §2's "slipstream boost auto".
 - Settings volumes: master, music, sfx, ui, ambience; `Settings.scaled_duration()` / `is_instant()`; `Look.motion()` for UI tweens.
@@ -237,3 +238,19 @@ Port v1 transport (ENet listen-server, noray NAT punch/relay with the same share
 - Online screen variants are registered routes (`online_garage`, `online_results`) via `OnlineRoutes`; `Router.register_route` is public API for that.
 - Online matches are never saved. The client input is locked between a submit (`reason "sent"`) and the host's answer.
 - Screenshot driver: `res://ui/screens/online/online_shots.tscn` (in-process puppets).
+
+## 13. Wave-5 amendments (polish)
+
+- Theme helpers: `Look` (autoload) holds the constants; its script is also the static class `Palette` (`Palette.player_color(i)`, `Palette.hex(c)`, `Palette.symbol_color(kind)`…). Call statics as `Palette.x(...)`, never on the autoload instance. `CarColors.color(i)` delegates to it.
+- Hall of Fame cars fade off the board when their rank is announced (`BoardView.set_car_visible`) and stay hidden on resume; they occupy no spot (§2.5).
+- Board camera: `BoardView.frame_span(p, to_progress)` frames a car and the road ahead. The plan opens on the car and its likely reach (top 4 Speeds of the hand), the corner beat frames the car and the corner it crossed, and the board's free area excludes the forecast box. `board_view.gd` (camera, input) extends `board_stage.gd` (layers, cars, animations); overlays in `board_overlays.gd`.
+- Hot-seat: a bot turn covers the hand (non-clickable « Main cachée pendant le tour des autres. », dimmed shifter/counters); a human turn needing a cover shows « À toi, Léa ! » with an « Afficher ma main » primary button. Keyboard: Space toggles the focused hand card (Enter no longer does), Tab walks shifter → hand → primary.
+- Plan forecast: stress and « + » surprise cards are counted separately (`Txt.Race.plan_speed(low, high, stress, plus)`).
+- Action panel: rows ordered by priority (required, available, done, unavailable); « Autres actions plus bas ↓ » when rows are below the fold; mandatory tag on its own line.
+- Journal / narration: third person for other drivers; redundant lines (« + » symbols, slipstream move, corner Heat) are folded into the action they belong to; a resumed race restores the tracker, strip and narration of the current turn.
+- Quick-start Garage: each local human sees « Tes améliorations » (title + rules of the dealt upgrades) at their first plan. The Garage help page shows an icon legend of the symbols (mandatory ones flagged).
+- Sounds: every flip / symbol / Refresh toggle / payment has its own cue; podium cue on ranks; `KitButton.press_cue` (`ui_back` for back / cancel). `Music.shutdown()` / `Sfx.shutdown()` release streams on exit.
+- Session layering: `session_view.gd` = state + queries; `session_local.gd` = match signals, lifecycle, save flags; `session.gd` = online + `seats_changed`. Backends emit through `MatchBackend._publish` / `_refuse`.
+- Settings: F11 or Alt+Entrée toggles fullscreen. Setup: the seed is behind « Options avancées ».
+- Text: `Txt.UI` = `txt_ui.gd` (screens) extending `txt_ui_common.gd` (generic); `Txt.Race` = `txt_race.gd` → `txt_race_beats.gd` (beat captions) → `txt_race_actions.gd`.
+- Files still over 250 lines (accepted, split when next touched): txt_events 372, card_face 356, theme_controls 313, net_link 296, hand_view 291, session_local 287, race.gd 288, track_segmenter 280, lobby_room 270, net_host 267, gear_shifter 265, board_stage 263, setup 261, lobby 260, track_model 260, txt_race_actions 251.

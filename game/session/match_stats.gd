@@ -17,8 +17,8 @@ const _HEAT_BY_CAUSE := {
 var _players: Array[Dictionary] = []
 
 
-func _init(player_count: int = 0) -> void:
-	for i in player_count:
+func _init(count: int = 0) -> void:
+	for i in count:
 		_players.append(_blank())
 
 

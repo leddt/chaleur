@@ -35,6 +35,12 @@ func _build() -> void:
 
 
 ## Index of a page id (-1 if unknown).
+## Keyboard: "Suivant" has the focus when the screen opens.
+func _entered() -> void:
+	if _next != null and not _next.disabled:
+		KitFx.focus_later(_next)
+
+
 func page_index(id: String) -> int:
 	for i in pages.size():
 		if pages[i]["id"] == id:
@@ -154,5 +160,5 @@ func _page_panel() -> Control:
 func _glossary_text() -> String:
 	var lines: PackedStringArray = []
 	for e: Dictionary in Txt.glossary():
-		lines.append("[b][color=%s]%s[/color][/b] — %s" % [Look.hex(Look.MUSTARD), e["term"], e["definition"]])
+		lines.append("[b][color=%s]%s[/color][/b] — %s" % [Palette.hex(Look.MUSTARD), e["term"], e["definition"]])
 	return "\n".join(lines)

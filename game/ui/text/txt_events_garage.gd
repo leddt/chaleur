@@ -82,7 +82,7 @@ func _ev_cost_fallback(ev: Dictionary) -> String:
 
 func _ev_symbol_used(ev: Dictionary) -> String:
 	var kind := str(ev.get("kind", ""))
-	var name := tint(Cards.symbol_name(kind), Look.symbol_color(kind))
+	var name := tint(Cards.symbol_name(kind), Palette.symbol_color(kind))
 	var head := "%s utilise %s" % [who(ev.get("p")), name]
 	var card := card_of(ev.get("card"))
 	if not card.is_empty():

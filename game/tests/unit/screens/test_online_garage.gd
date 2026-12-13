@@ -60,14 +60,14 @@ func test_client_drafts_with_a_remote_picker() -> void:
 	assert_eq(Routes.entry_route(), Routes.GARAGE, "online draft uses the online garage")
 	_screen = GarageScene.instantiate()
 	add_child(_screen)
-	await wait_frames(3)
+	await wait_physics_frames(3)
 	if _screen.intro != null:
 		_screen.intro.close()
 	var seen := {}
 	var start := Time.get_ticks_msec()
 	while Session.phase() in [RacePhase.DRAFT, RacePhase.GARAGE_REVIEW] and Time.get_ticks_msec() - start < 40000:
 		_host.autoplay = seen.has("banner") or _host.session.phase() != RacePhase.DRAFT
-		await wait_frames(2)
+		await wait_physics_frames(2)
 		var me: int = Session.local_humans()[0]
 		var picker := GarageState.picker()
 		if Session.phase() == RacePhase.DRAFT and picker >= 0 and Session.seat(picker).is_remote():
@@ -97,7 +97,7 @@ func test_online_results_without_a_finished_match_leaves() -> void:
 	var scene: PackedScene = load("res://ui/screens/online/online_results.tscn")
 	_screen = scene.instantiate()
 	add_child(_screen)
-	await wait_frames(3)
+	await wait_physics_frames(3)
 	assert_true(_screen.get(&"_invalid"), "no mock race behind an online results screen")
 	assert_false(Session.has_match())
 	await wait_until(func() -> bool: return Router.current_route == &"main_menu", 3.0)

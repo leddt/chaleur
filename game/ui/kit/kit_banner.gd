@@ -4,7 +4,7 @@ extends Control
 ## slides in with a colour bar and kerb accent, holds, slides out.
 ##
 ## [codeblock]
-## await KitBanner.play(self, "Tour de Léa", "1er à jouer", Look.player_color(0))
+## await KitBanner.play(self, "Tour de Léa", "1er à jouer", Palette.player_color(0))
 ## KitBanner.play(self, "Tête-à-queue !", "Virage 2", Look.DANGER, 1.4)  # fire & forget
 ## [/codeblock]
 ## Hold time is scaled by the animation-speed setting.

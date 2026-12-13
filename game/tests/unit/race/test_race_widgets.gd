@@ -17,7 +17,7 @@ func _card(id: String, def: String, speed: int) -> Dictionary:
 func test_speed_formula_follows_the_card_order() -> void:
 	var strip := PlayedStrip.new()
 	add_child_autofree(strip)
-	strip.begin(0, "Léa", Look.player_color(0))
+	strip.begin(0, "Léa", Palette.player_color(0))
 	strip.add_cards([_card("s1", "stress", -1), _card("z", "starter_speed_0", 0), _card("s2", "stress", -1),
 		_card("v3", "speed_3", 3)], true)
 	strip.mark_resolved("s1", 3, false, "f1")
@@ -53,8 +53,8 @@ func test_boost_note_names_the_worst_corner() -> void:
 func test_owner_tag_stays_inside_the_cockpit() -> void:
 	var hud := RaceHud.new()
 	add_child_autofree(hud)
-	hud.cockpit.set_hand_owner("Main de Max", Look.player_color(1))
-	await wait_frames(2)
+	hud.cockpit.set_hand_owner("Main de Max", Palette.player_color(1))
+	await wait_physics_frames(2)
 	var cockpit_top := hud.cockpit.get_global_rect().position.y
 	var tag: Control = hud.cockpit.hand_area.get_child(hud.cockpit.hand_area.get_child_count() - 1)
 	assert_true(tag.visible)
@@ -69,7 +69,7 @@ func test_tall_action_panel_moves_the_board_area() -> void:
 	hud.action.show_header("Étape 5", "Réaction", "Texte")
 	for i in 12:
 		hud.action.add_line("Ligne %d" % i)
-	await wait_frames(3)
+	await wait_physics_frames(3)
 	var panel := hud.action.get_rect()
 	assert_lte(panel.size.y, 720.0 - 52.0, "the body scrolls instead of covering everything")
 	hud.update_insets()

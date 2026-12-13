@@ -68,7 +68,7 @@ func _new_race() -> void:
 	_board.clear_cars()
 	_board.set_track(_session.track_model())
 	for i in CAR_COUNT:
-		_board.add_car(i, Look.player_color(i), i + 1)
+		_board.add_car(i, Palette.player_color(i), i + 1)
 	var snap := _session.public_snapshot()
 	var positions: Dictionary = {}
 	for pl: Dictionary in snap.get("players", []):

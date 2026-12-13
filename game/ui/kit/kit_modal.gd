@@ -18,8 +18,8 @@ var _done: bool = false
 
 ## Shows a confirm dialog on [param host]'s viewport and returns the answer.
 ## [param danger] styles the confirm button as destructive.
-static func confirm(host: Node, title: String, body: String, ok_text: String = "Confirmer",
-		cancel_text: String = "Annuler", danger: bool = false) -> bool:
+static func confirm(host: Node, title: String, body: String, ok_text: String = Txt.UI.CONFIRM,
+		cancel_text: String = Txt.UI.CANCEL, danger: bool = false) -> bool:
 	var modal := KitModal.new()
 	modal._build(title, body, ok_text, cancel_text, danger)
 	host.get_tree().root.add_child(modal)
@@ -27,11 +27,27 @@ static func confirm(host: Node, title: String, body: String, ok_text: String = "
 
 
 ## Shows an information dialog with a single button; resolves when dismissed.
-static func inform(host: Node, title: String, body: String, ok_text: String = "Compris") -> void:
+static func inform(host: Node, title: String, body: String, ok_text: String = Txt.UI.GOT_IT) -> void:
 	var modal := KitModal.new()
 	modal._build(title, body, ok_text, "", false)
 	host.get_tree().root.add_child(modal)
 	await modal.decided
+
+
+## Closes the dialog at once, as if cancelled (its owner screen is leaving).
+func close() -> void:
+	if not _done:
+		_done = true
+		decided.emit(false)
+	queue_free()
+
+
+## Information dialog inside [param parent] (freed with it); does not wait.
+static func inform_in(parent: Node, title: String, body: String, ok_text: String = Txt.UI.GOT_IT) -> KitModal:
+	var modal := KitModal.new()
+	modal._build(title, body, ok_text, "", false)
+	parent.add_child(modal)
+	return modal
 
 
 func _build(title: String, body: String, ok_text: String, cancel_text: String, danger: bool) -> void:
@@ -70,6 +86,7 @@ func _build(title: String, body: String, ok_text: String, cancel_text: String, d
 	col.add_child(buttons)
 	if cancel_text != "":
 		var cancel := KitButton.make(cancel_text, KitButton.Variant.GHOST, &"", "Échap")
+		cancel.press_cue = &"ui_back"
 		cancel.pressed.connect(_finish.bind(false))
 		buttons.add_child(cancel)
 	var ok_variant := KitButton.Variant.DANGER if danger else KitButton.Variant.PRIMARY
@@ -91,6 +108,7 @@ func _ready() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"ui_cancel"):
+		KitFx.sfx(self, &"ui_back")
 		_finish(false)
 		get_viewport().set_input_as_handled()
 

@@ -57,7 +57,7 @@ static func race_page() -> Control:
 	root.add_theme_constant_override(&"separation", 10)
 	var tracker := StepTracker.new()
 	tracker.set_round(4, 2, 3)
-	tracker.set_actor("Léa", Look.player_color(0))
+	tracker.set_actor("Léa", Palette.player_color(0))
 	tracker.set_steps([
 		{"status": "done"}, {"status": "done"}, {"status": "done"},
 		{"status": "skipped", "reason": Txt.reason(&"not_last")},
@@ -142,7 +142,7 @@ static func overlay_page() -> Control:
 	root.add_child(plan)
 	var compact := StepTracker.new()
 	compact.set_round(5, 2, 3)
-	compact.set_actor("Max", Look.player_color(1))
+	compact.set_actor("Max", Palette.player_color(1))
 	compact.set_steps([{"status": "done"}, {"status": "done"}, {"status": "done"}, {"status": "skipped"},
 		{"status": "done"}, {"status": "active"}])
 	compact.compact = true
@@ -151,7 +151,7 @@ static func overlay_page() -> Control:
 	var center := CenterContainer.new()
 	center.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	root.add_child(center)
-	var banner := KitBanner.preview("Tour de Léa", "1er à jouer · Manche 4", Look.player_color(0))
+	var banner := KitBanner.preview("Tour de Léa", "1er à jouer · Manche 4", Palette.player_color(0))
 	banner.custom_minimum_size = Vector2(1200, 110)
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override(&"separation", 24)
@@ -175,7 +175,7 @@ static func _standings() -> Control:
 	]
 	for r: Array in rows:
 		var b := PlayerBadge.new()
-		b.set_player(r[0], Look.player_color(r[1]), r[2])
+		b.set_player(r[0], Palette.player_color(r[1]), r[2])
 		b.set_stats(r[3], r[4], r[5], 3)
 		b.set_status(r[6])
 		b.set_kind(r[7])
@@ -190,6 +190,7 @@ static func _checklist() -> Control:
 	col.add_theme_constant_override(&"separation", 6)
 	panel.add_child(col)
 	col.add_child(_eyebrow("RÉACTION · LÉA · VITESSE 7"))
+	ChecklistRow.mandatory_text = Txt.Race.MANDATORY.to_upper()
 	col.add_child(ChecklistRow.make(&"heat", "Payer 1 Chaleur (Aileron)", Txt.symbol_description("heat", 1), "Payer", true, Look.HEAT))
 	col.add_child(ChecklistRow.make(&"cooldown", "Refroidir (2 restants)", "Remets une carte Chaleur de ta main au moteur.", "Refroidir", false, Look.COOLDOWN))
 	var boost := ChecklistRow.make(&"boost", "Boost", "Paie 1 Chaleur : +1 carte Vitesse.", "Booster", false, Look.BOOST)

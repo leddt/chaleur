@@ -1,6 +1,9 @@
+class_name Palette
 extends Node
 ## Visual identity of Chaleur: palette, player colours, typography, motion
 ## timings, and the global [Theme] (built in code, applied to the root window).
+## Autoload `Look` (instance: theme, motion()); static helpers are called on
+## the class, `Palette.player_color(i)`, so they never go through the instance.
 ##
 ## Every colour shown on screen should come from here. Semantic colours
 ## (Chaleur, Refroidissement, Stress…) never double as player colours.
@@ -23,7 +26,6 @@ const SCRIM := Color(0.03, 0.035, 0.045, 0.72)
 # --- Printed cardboard (cards, light surfaces) ---------------------------------
 const CARDBOARD := Color("e4dcc8")
 const CARDBOARD_DARK := Color("c9bfa8")
-const CARDBOARD_EDGE := Color("a89d84")
 
 # --- Text ----------------------------------------------------------------------
 const TEXT := Color("f1ebdd")
@@ -154,16 +156,8 @@ static func hex(color: Color) -> String:
 
 
 ## Scales a gameplay animation duration by the player's animation-speed
-## setting ([code]Settings.anim_speed[/code]: 1.0, 1.6…, 0 or "instant" = no animation).
+## setting (delegates to [code]Settings.scaled_duration[/code]; 0 = instant).
 ## Pure UI micro-interactions (hover) should not use this.
 func motion(base_seconds: float) -> float:
 	var settings := get_node_or_null(^"/root/Settings")
-	if settings == null:
-		return base_seconds
-	var speed: Variant = settings.get(&"anim_speed")
-	if speed is float or speed is int:
-		var s := float(speed)
-		return 0.0 if s <= 0.0 else base_seconds / s
-	if speed is String or speed is StringName:
-		return 0.0 if String(speed) == "instant" else base_seconds
-	return base_seconds
+	return float(settings.call(&"scaled_duration", base_seconds)) if settings != null else base_seconds

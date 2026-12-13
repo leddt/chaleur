@@ -1,6 +1,7 @@
 # Board renderer (`presentation/board/`)
 
-`BoardView` (a `Control`) draws a `TrackModel` and animates the cars. It renders into
+`BoardView` (a `Control`, `board_view.gd`: camera and mouse input, on top of `board_stage.gd`:
+layers, cars, animations, ghosts, popups; overlays in `board_overlays.gd`) draws a `TrackModel` and animates the cars. It renders into
 its own `SubViewport` (world coordinates = track units; the camera is the viewport's
 canvas transform), so particles and marks stay in world space while the camera moves.
 
@@ -10,7 +11,7 @@ board.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 add_child(board)
 board.set_insets(230, 52, 0, 200)          # screen px hidden by the HUD (left, top, right, bottom)
 board.set_track(TrackLibrary.load("limoilou"))
-board.add_car(p, CarColors.color(color_index), seat_number)
+board.add_car(p, Palette.player_color(color_index), seat_number)
 board.place_cars(positions)                # {p: {"progress", "spot"}} or [{"p", "progress", "spot"}]
 board.time_scale = 1.0                     # Settings.anim_speed: 1.0, 1/1.6, 0 = instant
 ```
@@ -27,7 +28,9 @@ board.time_scale = 1.0                     # Settings.anim_speed: 1.0, 1/1.6, 0 
 | `await focus_car(p)` / `follow_car(p)` | Camera follows the car (closer zoom). `follow_car` does not wait. |
 | `await fit_all()` | Whole track in the free area. |
 | `recenter()` | Back to automatic camera after manual pan/zoom. |
-| `show_ghost(p, progress, spot)` / `hide_ghost(p := -1)` | Translucent preview car (slipstream target, plan preview). |
+| `show_ghost(p, progress, spot)` / `hide_ghost(p := -1)` | Translucent, lightened preview car (slipstream target, plan preview). |
+| `frame_span(p, to_progress)` | Camera frames the car and the track up to `to_progress` (plan reach, corner just crossed). Does not wait. |
+| `await set_car_visible(p, shown, animate := false)` / `is_car_visible(p)` | Shows / hides (fades) a car: Hall of Fame cars leave the board. |
 | `highlight_car(p)` / `clear_highlight()` | Pulsing ring in the player's colour (one car at a time). |
 
 To act during an animation (e.g. caption mid-move), start the coroutine without `await`
@@ -47,13 +50,13 @@ canopies and bobbing crowds as MultiMesh) → skid marks → ghosts → cars →
 drifting cloud shadows → corner signs (speed limit + corner number chip, kept readable at
 any zoom and pushed clear of the road) → popups.
 
-Cars (`car_sprite.gd`) are procedural 1960s open-wheelers, 34 × 16 world units (a space is
-~37 long): body tinted with the player colour, untinted tyres/cockpit/helmet, upright
+Cars (`car_sprite.gd`) are procedural 1960s open-wheelers, `BoardStyle.CAR_LENGTH` × `CAR_WIDTH`
+= 34 × 16 world units (a space is ~37 long): body tinted with the player colour, untinted tyres/cockpit/helmet, upright
 number plate, soft shadow. At 1280×720 a car is 37–46 px long at fit zoom on a full-screen
 board; with the race HUD insets (230/52/200) fit zoom gives 23–29 px and the follow camera
 51–63 px (Limoilou–Orsainville).
 
-Player colours: `car_colors.gd` (`CarColors.color(i)`), provisional until `Look.player_color(i)`.
+Player colours: `Palette.player_color(i)` (the Look autoload's class); `CarColors.color(i)` delegates to it.
 
 Demo / screenshots: `tools/godot.sh res://presentation/board/board_demo.tscn -- --shots=/abs/dir`
 (writes 1280×720 PNGs and quits; without `--shots` it loops). Shots: `docs/shots/board/`.

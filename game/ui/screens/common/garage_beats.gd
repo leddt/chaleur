@@ -3,11 +3,12 @@ extends RefCounted
 ## a pick flies from the market to the driver's row, leftovers slide away,
 ## a new round is announced and dealt, ready drivers are checked.
 
+const DraftView := preload("res://ui/screens/common/garage_draft_view.gd")
 const FLIGHT := 0.6
 
 
-static func play(screen: Node, ev: Dictionary) -> void:
-	var draft = screen.get(&"draft")
+static func play(screen: GarageScreen, ev: Dictionary) -> void:
+	var draft := screen.draft
 	match str(ev.get("type", "")):
 		"draft_pick":
 			await _pick(screen, draft, ev)
@@ -20,17 +21,17 @@ static func play(screen: Node, ev: Dictionary) -> void:
 			await _wait(screen, 0.5)
 		"garage_ready":
 			sfx(screen, &"plan_locked")
-			var review = screen.get(&"review")
+			var review := screen.review
 			if review.visible:
 				var g: Variant = Session.public_snapshot().get("garage")
 				review.refresh((g as Dictionary).get("ready", []) if g is Dictionary else [])
 
 
-static func _pick(screen: Node, draft: Node, ev: Dictionary) -> void:
+static func _pick(screen: GarageScreen, draft: DraftView, ev: Dictionary) -> void:
 	var p := int(ev["p"])
 	var card: Dictionary = ev.get("card", {})
 	var s := Session.seat(p)
-	var color := Look.player_color(s.color_index) if s != null else Look.MUSTARD
+	var color := Palette.player_color(s.color_index) if s != null else Look.MUSTARD
 	var from: Rect2 = draft.market.take(str(card.get("id", "")), s.name if s != null else "", color)
 	var to: Rect2 = draft.roster.next_slot_rect(p)
 	sfx(screen, &"card_play")
@@ -53,7 +54,7 @@ static func _pick(screen: Node, draft: Node, ev: Dictionary) -> void:
 		draft.roster.set_turn(next, picked, Txt.UI.GARAGE_PICKING)
 
 
-static func _round(screen: Node, draft: Node, ev: Dictionary) -> void:
+static func _round(screen: GarageScreen, draft: DraftView, ev: Dictionary) -> void:
 	var r := int(ev.get("round", 1))
 	draft.market.set_cards([])
 	sfx(screen, &"card_shuffle")
@@ -62,7 +63,7 @@ static func _round(screen: Node, draft: Node, ev: Dictionary) -> void:
 	draft.order.set_state(r, 3, ev.get("order", []), [] as Array[int], int(ev.get("picker", -1)))
 	draft.roster.set_turn(int(ev.get("picker", -1)), [] as Array[int], Txt.UI.GARAGE_PICKING)
 	await _wait(screen, 0.5)
-	await screen.call(&"demo_shot", "round_%d" % r)
+	await screen.demo_shot("round_%d" % r)
 
 
 static func _fly(screen: Node, card: Dictionary, from: Rect2, to: Rect2) -> void:

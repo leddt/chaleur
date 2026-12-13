@@ -91,7 +91,7 @@ func _identity() -> Control:
 	row.add_child(name_edit)
 	var swatches := Ui.hbox(6)
 	swatches.tooltip_text = Txt.Net.COLOR_TIP
-	for c in Look.player_color_count():
+	for c in Palette.player_color_count():
 		var b := Button.new()
 		b.custom_minimum_size = Vector2(34, 34)
 		b.focus_mode = Control.FOCUS_ALL
@@ -104,10 +104,10 @@ func _identity() -> Control:
 
 
 func _pick_color(c: int) -> void:
-	color_index = clampi(c, 0, Look.player_color_count() - 1)
+	color_index = clampi(c, 0, Palette.player_color_count() - 1)
 	for i in _swatches.size():
 		var sb := StyleBoxFlat.new()
-		sb.bg_color = Look.player_color(i)
+		sb.bg_color = Palette.player_color(i)
 		sb.set_corner_radius_all(17)
 		sb.set_border_width_all(3 if i == color_index else 0)
 		sb.border_color = Look.TEXT

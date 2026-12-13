@@ -29,6 +29,8 @@ static func compute(plan_opts: Dictionary, hand: Array, selected: Array, gear: i
 		"low": int(speed["low"]),
 		"high": int(speed["high"]),
 		"unknown": int(speed["unknown"]),
+		"stress": int(speed["stress"]),
+		"plus": int(speed["plus"]),
 	}
 
 
@@ -40,18 +42,20 @@ static func gear_option(plan_opts: Dictionary, gear: int) -> Dictionary:
 	return {}
 
 
-## {low, high, unknown}: Speed bounds of the selected cards.
+## {low, high, unknown, stress, plus}: Speed bounds of the selected cards;
+## unknown = stress (Stress cards) + plus ("+" symbols), each a surprise card.
 static func speed_of(hand: Array, selected: Array) -> Dictionary:
 	var low := 0
 	var high := 0
-	var unknown := 0
+	var stress := 0
+	var plus := 0
 	for c: Variant in hand:
 		if not (c is Dictionary) or not (str(c.get("id", "")) in selected):
 			continue
 		var card: Dictionary = c
 		var kind := str(card.get("kind", ""))
 		if kind == "stress":
-			unknown += 1
+			stress += 1
 			continue
 		if kind == "heat":
 			continue
@@ -63,8 +67,28 @@ static func speed_of(hand: Array, selected: Array) -> Dictionary:
 			high += int(speeds.max())
 		for s: Variant in card.get("symbols", []):
 			if s is Dictionary and str(s.get("kind", "")) == "plus":
-				unknown += int(s.get("amount", 1))
-	return {"low": low + unknown * UNKNOWN_MIN, "high": high + unknown * UNKNOWN_MAX, "unknown": unknown}
+				plus += int(s.get("amount", 1))
+	var unknown := stress + plus
+	return {"low": low + unknown * UNKNOWN_MIN, "high": high + unknown * UNKNOWN_MAX, "unknown": unknown,
+		"stress": stress, "plus": plus}
+
+
+## Spaces the plan camera should show ahead of the car: the four best
+## Speeds of [param hand] (a Stress or a "+" may give up to 4), at least 8.
+static func likely_reach(hand: Array) -> int:
+	var best: Array[int] = []
+	for c: Variant in hand:
+		if c is Dictionary:
+			var card: Dictionary = c
+			var speeds: Array = card.get("speeds", [])
+			var top := int(speeds.max()) if not speeds.is_empty() else maxi(0, int(card.get("speed", 0)))
+			best.append(UNKNOWN_MAX if str(card.get("kind", "")) == "stress" else top)
+	best.sort()
+	best.reverse()
+	var total := 0
+	for v in best.slice(0, 4):
+		total += v
+	return maxi(8, total)
 
 
 ## Corner forecast rows from a `preview_move` result:

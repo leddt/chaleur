@@ -34,7 +34,7 @@ func _init() -> void:
 	sb.shadow_size = 8
 	add_theme_stylebox_override(&"panel", sb)
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override(&"separation", 8)
+	row.add_theme_constant_override(&"separation", 4)
 	add_child(row)
 	menu_button = _icon_button(row, &"menu", R.TIP_MENU)
 	menu_button.pressed.connect(func() -> void: menu_pressed.emit())
@@ -62,9 +62,11 @@ func _init() -> void:
 	_sync_speed()
 
 
-## Shows the skip button while the director plays beats.
+## Shows the skip button while the director plays beats; the speed button
+## shrinks to its icon meanwhile so the bar fits 1280 px.
 func set_busy(busy: bool) -> void:
 	skip_button.visible = busy
+	_sync_speed()
 
 
 func _icon_button(parent: Control, icon_id: StringName, tip: String) -> KitButton:
@@ -92,9 +94,11 @@ func _cycle_speed() -> void:
 func _sync_speed() -> void:
 	var settings := get_node_or_null(^"/root/Settings") if is_inside_tree() else null
 	var now := float(settings.get(&"anim_speed")) if settings != null else 1.0
-	speed_button.text = R.speed_label(now)
+	var compact := skip_button != null and skip_button.visible
+	speed_button.text = "" if compact else R.speed_label(now)
+	speed_button.custom_minimum_size.x = 0.0 if compact else 112.0
 	speed_button.icon_name = &"play" if is_equal_approx(now, 1.0) else &"fast_forward"
-	speed_button.tooltip_text = R.TIP_SPEED
+	speed_button.tooltip_text = "%s\n%s" % [R.TIP_SPEED, R.speed_label(now)] if compact else R.TIP_SPEED
 
 
 func _ready() -> void:

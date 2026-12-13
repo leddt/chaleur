@@ -81,7 +81,7 @@ func test_every_event_type_has_a_sentence() -> void:
 	var samples := _sample_events()
 	for type: String in Txt.event_types():
 		assert_true(samples.has(type), "no sample for %s" % type)
-		var text := Txt.event(samples.get(type, {"type": type}), NAMES, [Look.player_color(0), Look.player_color(1)])
+		var text := Txt.event(samples.get(type, {"type": type}), NAMES, [Palette.player_color(0), Palette.player_color(1)])
 		_assert_french(text, type)
 		assert_eq(Txt.strip_bbcode(text).find(type), -1, "%s: type leaks" % type)
 
@@ -141,7 +141,7 @@ func test_formatting_helpers() -> void:
 	assert_eq(Txt.ordinal(1), "1er")
 	assert_eq(Txt.ordinal(3), "3e")
 	assert_eq(Txt.gear_name(1), "1re")
-	assert_eq(Txt.round_label(4, 2, 3), "Manche 4 · Tour 2/3")
+	assert_eq(Txt.round_label(4, 2, 3), "Manche 4 · Tour de piste 2/3")
 	assert_eq(Txt.strip_bbcode("[color=#ffffff][b]Léa[/b][/color] avance"), "Léa avance")
 
 

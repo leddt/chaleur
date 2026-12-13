@@ -114,7 +114,7 @@ func test_slipstream_taken_when_free() -> void:
 		F.plan_stay(e, [1])
 		F.plan_cards(e, 0, ["speed_1"])
 		F.advance_to(e, 0, RaceStep.SLIPSTREAM)
-		assert_eq(BotDriver.decide(e, 0, level), {"type": "slipstream", "use": true}, "level %d" % level)
+		assert_eq(BotDriver.decide(e, 0, level), {"type": "slipstream", "use": true, "boost": 0}, "level %d" % level)
 
 
 func test_slipstream_refused_when_it_spins() -> void:

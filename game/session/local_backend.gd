@@ -31,7 +31,7 @@ func submit(player: int, cmd: Dictionary) -> CmdResult:
 		return r
 	var events := redact_for_device(r.events)
 	var out := CmdResult.success(events)
-	events_published.emit(events)
+	_publish(events)
 	return out
 
 

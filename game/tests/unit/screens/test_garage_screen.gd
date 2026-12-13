@@ -40,7 +40,7 @@ func test_market_take_and_keyboard_selection() -> void:
 	assert_eq(m.selected_id, "g_c00")
 	m.move_selection(-1)
 	assert_eq(m.selected_id, "g_c04", "wraps around")
-	var rect := m.take("g_c04", "Léa", Look.player_color(0))
+	var rect := m.take("g_c04", "Léa", Palette.player_color(0))
 	assert_gt(rect.size.x, 0.0)
 	assert_eq(m.selected_id, "", "taken card is deselected")
 	assert_eq(m.free_ids().size(), 4)

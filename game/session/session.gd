@@ -1,9 +1,13 @@
 extends "res://session/session_local.gd"
 ## The current match (autoload `Session`, DESIGN §5.1). Screens talk only to
 ## this node; the engine runs behind a MatchBackend. Local lifecycle, commands,
-## bot pump and save: session_local.gd. Queries and signals: session_view.gd.
+## bot pump, save and match signals: session_local.gd. Queries: session_view.gd.
 ## This file: online matches (built by the Net autoload, never saved).
 ## Contract and pacing rules: session/README.md.
+
+## Online: a seat changed kind (a bot took over a dropped remote seat, or its
+## player came back). Read `seats` again; pump if bots_pending().
+signal seats_changed
 
 const RemoteHostBackend := preload("res://session/remote_host_backend.gd")
 const ClientBackend := preload("res://session/client_backend.gd")

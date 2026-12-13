@@ -13,8 +13,6 @@ const PLAN_WAITING := "En attente des autres pilotes…"
 const PLAN_CLUTTERED := "Main encombrée : joue toutes tes cartes jouables et complète avec de la Chaleur. Ta voiture ne bougera pas."
 const PLAN_STRESS_UNKNOWN := "Stress ?"
 const PLAN_NO_CORNER := "Aucun virage d'ici là"
-const PLANNED := "a planifié ✓"
-const PLANNING := "planifie…"
 
 # --- Resolution ---------------------------------------------------------------------
 const REACT_TITLE := "Réaction"
@@ -24,7 +22,7 @@ const ACTION_COOLDOWN := "Refroidir"
 const ACTION_BOOST := "Boost"
 const BOOST_DETAIL := "Retourne des cartes jusqu'à une Vitesse · −1 Chaleur"
 const ACTION_ADRENALINE := "Adrénaline"
-const ADRENALINE_DETAIL := "+1 case (dernière voiture)"
+const ADRENALINE_DETAIL := "+1 case (en queue de peloton) ; ton +1 refroidissement est déjà compté."
 const ACTION_END_REACT := "Terminer la réaction"
 const ACTION_SLIPSTREAM_NO := "Non merci"
 const SLIPSTREAM_TITLE := "Aspiration"
@@ -34,16 +32,10 @@ const DISCARD_HINT := "Choisis les cartes dont tu ne veux plus (jamais Chaleur n
 const ACTION_KEEP_HAND := "Garder ma main"
 const COSTS_TITLE := "Coûts à régler"
 const COSTS_HINT := "Tes améliorations coûtent de la Chaleur : paie-la (tu peux refroidir avant)."
-const ACTION_PAY_COST := "Payer"
 const CHOICE_TITLE := "Choisis une valeur"
 const CHOICE_HINT := "Cette carte a plusieurs valeurs : choisis la Vitesse qu'elle donne."
 const ACTION_DIRECT_PLAY := "Jouer directement"
 const ACTION_ACCELERATE := "Accélération"
-const ACTION_REFRESH := "Recyclage"
-const ACTION_SALVAGE := "Récupérer"
-const ACTION_REDUCE_STRESS := "Défausser du Stress"
-const ACTION_ON := "Activée"
-const ACTION_OFF := "Désactivée"
 
 # --- Action checklist ------------------------------------------------------------------
 const BTN_COOLDOWN := "Refroidir"
@@ -73,7 +65,8 @@ const FORECAST_NOW_TITLE := "Si tu termines maintenant"
 const FORECAST_SLIP_TITLE := "Avec l'aspiration"
 const FORECAST_FINISH := "Tu franchirais l'arrivée !"
 const FORECAST_STRESS_NOTE := "Chaque Stress vaut une carte Vitesse surprise (1 à 4)."
-const FORECAST_BOOST_NOTE := "Boost : +1 à +4 Vitesse, compte aussi dans les virages."
+const MORE_ACTIONS := "Autres actions plus bas ↓"
+const FORECAST_PLUS_NOTE := "Chaque « + » retourne une carte Vitesse surprise de ta pioche (1 à 4)."
 
 
 ## « d'Inès », « d'Hugo », « de Max »: French elision of « de » before a name.
@@ -84,17 +77,17 @@ static func de(name: String) -> String:
 ## Short "skipped" reasons for the step tracker tooltips and captions.
 const _SKIP := {
 	"cluttered": "Main encombrée",
-	"not_last": "Pas la dernière voiture",
+	"not_last": "Pas en queue de peloton",
 	"nothing_to_do": "Rien à faire",
 	"finished": "Arrivée franchie",
-	"no_car_ahead": "Aucune voiture devant",
+	"no_car_ahead": "Personne juste devant",
 	"would_cross_finish": "L'aspiration franchirait l'arrivée",
 	"no_corner": "Aucun virage franchi",
 	"nothing_to_discard": "Rien à défausser",
 }
 
 
-## Short reason of a skipped step ("Aucune voiture devant"); "Sautée" if unknown.
+## Short reason of a skipped step ("Personne juste devant"); "Sautée" if unknown.
 static func skip_reason(reason: String) -> String:
 	return _SKIP.get(reason, "Sautée")
 
@@ -161,8 +154,8 @@ static func cooldown_row_detail(left: int, max_count: int) -> String:
 ## Cooldown never available in this gear: "Pas de refroidissement en 3e
 ## vitesse…" ("vitesse": never read as a race position next to "3e" ranks).
 static func cooldown_none(gear_name: String) -> String:
-	return "Pas de refroidissement %s (seulement en 1re et en 2e vitesse)." % (
-			"en %s vitesse" % gear_name if gear_name != "" else "à ce rapport")
+	return "Pas de refroidissement %s (seulement en 1re et en 2e)." % (
+			"en %s" % gear_name if gear_name != "" else "à ce rapport")
 
 
 ## "Prendre l'aspiration (+2)".

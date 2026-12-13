@@ -138,7 +138,7 @@ static func color_chip(text: String, color: Color, font_size: int = Look.FS_S) -
 	sb.content_margin_top = 2
 	sb.content_margin_bottom = 2
 	p.add_theme_stylebox_override(&"panel", sb)
-	var l := label(text, &"", font_size, Look.text_on(color))
+	var l := label(text, &"", font_size, Palette.text_on(color))
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	p.add_child(l)
 	return p

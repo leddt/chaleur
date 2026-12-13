@@ -1,21 +1,20 @@
-extends Node
+extends "res://ui/screens/race_cockpit_flow.gd"
 ## Race screen flow (DESIGN §5.2 + session/README.md pacing contract): after
 ## the director drains, apply the snapshot, then pump bots (short readable
 ## delay), ask the waiting local human (plan / handoff / checklist), or end
-## the race. Owns who the cockpit shows and the hot-seat hand cover.
+## the race. Who the cockpit shows and the hot-seat hand cover: the base,
+## race_cockpit_flow.gd.
 
 signal input_opened(kind: String, player: int)
 
 const HandoffScreen := preload("res://presentation/race/handoff_screen.gd")
 const MusicMood := preload("res://presentation/race/music_mood.gd")
-const R := preload("res://ui/text/txt_race.gd")
+const UpgradesIntro := preload("res://presentation/race/upgrades_intro.gd")
 const BOT_DELAY := 0.35
 const END_DELAY := 1.0
 const PUMP_RETRIES := 4
 
-var screen: Node ## race.gd
 var held := false
-var cockpit_owner := -1
 var planner := -1 ## human whose plan is open (after the handoff)
 var planned_cards: Dictionary = {} ## p -> Array[String] submitted this round
 var _prefer := -1
@@ -23,10 +22,7 @@ var _handoff: Control
 var _ending := false
 var _music: StringName = &""
 var _pump_failures := 0
-
-
-func humans() -> Array[int]:
-	return Session.local_humans()
+var _intro := UpgradesIntro.new()
 
 
 ## Called when the director has played everything.
@@ -61,6 +57,10 @@ func advance() -> void:
 		_ask_resolve(waiting[0])
 
 
+func _exit_tree() -> void:
+	_intro.close()
+
+
 ## Hand visible = the cockpit owner's cards are on screen (not covered).
 func hand_visible() -> bool:
 	return cockpit_owner >= 0 and not screen.hud.cockpit.is_covered()
@@ -76,7 +76,7 @@ func on_turn_began(p: int) -> void:
 	elif p in hs:
 		_set_owner(p, p != cockpit_owner or screen.hud.cockpit.is_covered())
 	else:
-		_set_owner(cockpit_owner if cockpit_owner >= 0 else hs[0], true)
+		_hide_hand()
 
 
 func on_round_began() -> void:
@@ -99,6 +99,8 @@ func _ask_plan(waiting: Array[int]) -> void:
 	planner = next
 	_set_owner(next, false)
 	screen.plan.open(next, screen.name_of(next), screen.color_of(next))
+	if not screen.demo.enabled:
+		_intro.maybe_show(screen, next, screen.name_of(next))
 	screen.hud.hints.offer("plan")
 	input_opened.emit("plan", next)
 
@@ -110,6 +112,7 @@ func _ask_resolve(p: int) -> void:
 		return  # same decision still open: keep the selection
 	if hs.size() >= 2 and (cockpit_owner != p or screen.hud.cockpit.is_covered()):
 		_set_owner(p, true)
+		_show_reveal_prompt(p)
 		input_opened.emit("cover", p)
 		return
 	_set_owner(p, false)
@@ -117,15 +120,18 @@ func _ask_resolve(p: int) -> void:
 	if mode == "":
 		_show_watching()
 		return
+	_focus_primary()
 	input_opened.emit(mode, p)
 
 
+## Hot-seat: [param p] must act but their hand is covered. Say so in the
+## action panel, with a primary button (Entrée) that shows the hand.
 ## Called by the plan controller once a human's plan is in.
 func on_planned(p: int, cards: Array[String]) -> void:
 	planned_cards[p] = cards
 	if humans().size() >= 2:
 		planner = -1
-		screen.hud.cockpit.set_cover(R.HAND_HIDDEN)
+		screen.hud.cockpit.set_cover(R.HAND_HIDDEN, false)
 
 
 func on_withdrawn(p: int) -> void:
@@ -145,7 +151,7 @@ func accept_handoff() -> void:
 
 func _show_handoff(p: int) -> void:
 	_close_handoff()
-	screen.hud.cockpit.set_cover(R.HAND_HIDDEN)
+	screen.hud.cockpit.set_cover(R.HAND_HIDDEN, false)
 	var editable: Array = []
 	for q: int in planned_cards.keys():
 		if q != p and bool(Session.options(q).get("actions", {}).get("unplan", {}).get("ok", false)):
@@ -174,33 +180,6 @@ func _close_handoff() -> void:
 	if _handoff != null:
 		_handoff.queue_free()
 		_handoff = null
-
-
-func _set_owner(p: int, covered: bool) -> void:
-	var cockpit = screen.hud.cockpit
-	var changed := p != cockpit_owner
-	cockpit_owner = p
-	if p < 0:
-		cockpit.set_hand_owner("", Look.MUSTARD)
-		return
-	cockpit.set_hand_owner(R.hand_owner(screen.name_of(p)), screen.color_of(p))
-	cockpit.set_cover(R.hand_cover(screen.name_of(p)) if covered else "")
-	if changed:
-		_sync_cockpit(p)
-	if changed or not covered:
-		screen.refresh_hand()
-
-
-## Counters and gear of the new cockpit owner (never another player's).
-func _sync_cockpit(p: int) -> void:
-	var st: Dictionary = screen.beats.vm.player(p)
-	if st.is_empty():
-		return
-	var cockpit = screen.hud.cockpit
-	cockpit.set_counters(int(st["engine"]), int(st["deck"]), int(st["discard"]), false)
-	if not screen.plan.is_open():
-		cockpit.shifter.set_current(int(st["gear"]))
-		cockpit.clear_shift_costs()
 
 
 ## A local human is asked something: a sticky skip ends here.
@@ -243,8 +222,3 @@ func _update_music() -> void:
 
 
 ## The hot-seat cover was tapped: show the hand and the actions.
-func reveal_hand() -> void:
-	if cockpit_owner < 0:
-		return
-	_set_owner(cockpit_owner, false)
-	advance()

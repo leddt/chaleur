@@ -5,15 +5,17 @@ extends PanelContainer
 ## grows upward when its content needs more room (the body scrolls past
 ## MAX_BODY px); the HUD then moves the board's free area out of its way.
 
+const R := preload("res://ui/text/txt_race.gd")
 const WIDTH := 372.0
 const MIN_HEIGHT := 184.0
-const MAX_BODY := 300.0
+const MAX_BODY := 340.0
 
 var _eyebrow: Label
 var _title: Label
 var _text: Label
 var _body: VBoxContainer
 var _scroll: ScrollContainer
+var _more: Label ## "more below" cue when the body scrolls
 var _footer: HBoxContainer
 var _primary: KitButton
 var _secondary: KitButton
@@ -58,6 +60,14 @@ func _init() -> void:
 	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_scroll.add_child(_body)
 	_body.minimum_size_changed.connect(_fit_scroll)
+	_more = Label.new()
+	_more.text = R.MORE_ACTIONS
+	_more.theme_type_variation = &"Caption"
+	_more.add_theme_color_override(&"font_color", Look.MUSTARD)
+	_more.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_more.visible = false
+	col.add_child(_more)
+	_scroll.get_v_scroll_bar().value_changed.connect(func(_v: float) -> void: _update_more())
 	_footer = HBoxContainer.new()
 	_footer.alignment = BoxContainer.ALIGNMENT_END
 	_footer.add_theme_constant_override(&"separation", 8)
@@ -66,9 +76,11 @@ func _init() -> void:
 	_secondary.pressed.connect(func() -> void:
 		if _secondary_cb.is_valid():
 			_secondary_cb.call())
+	_secondary.visible = false
 	_footer.add_child(_secondary)
 	_primary = KitButton.make("", KitButton.Variant.PRIMARY, &"", "Entrée")
 	_primary.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_primary.visible = false  # never a label-less bar before the first header
 	_primary.pressed.connect(func() -> void:
 		if _primary_cb.is_valid():
 			_primary_cb.call())
@@ -86,11 +98,6 @@ func show_header(eyebrow: String, title: String, text_value: String, accent: Col
 	clear_body()
 	set_primary("", Callable())
 	set_secondary("", Callable())
-
-
-func set_text(text_value: String) -> void:
-	_text.text = text_value
-	_text.visible = text_value != ""
 
 
 func clear_body() -> void:
@@ -125,6 +132,14 @@ func add_line(text_value: String, color: Color = Look.TEXT, font_size: int = Loo
 
 func _fit_scroll() -> void:
 	_scroll.custom_minimum_size.y = minf(_body.get_combined_minimum_size().y, MAX_BODY)
+	_update_more.call_deferred()
+
+
+## Shows the "more below" cue while rows are hidden under the fold.
+func _update_more() -> void:
+	var bar := _scroll.get_v_scroll_bar()
+	var hidden := _body.get_combined_minimum_size().y - (bar.value + _scroll.custom_minimum_size.y)
+	_more.visible = hidden > 8.0
 
 
 ## Primary button ("" hides). [param reason] non-empty disables it with that explanation.
@@ -151,6 +166,3 @@ func body_count() -> int:
 func primary_button() -> KitButton:
 	return _primary
 
-
-func secondary_button() -> KitButton:
-	return _secondary

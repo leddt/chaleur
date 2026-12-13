@@ -43,9 +43,10 @@ static func step_title(step: Variant) -> String:
 	return Steps.long_name(step)
 
 
-## One-sentence description of the step.
-static func step_description(step: Variant) -> String:
-	return Steps.description(step)
+## One-sentence description of the step ([param own] false: third person,
+## for a step another seat is playing).
+static func step_description(step: Variant, own: bool = true) -> String:
+	return Steps.description(step, own)
 
 
 ## 1-based rule number of a step (0 if unknown).
@@ -53,9 +54,15 @@ static func step_number(step: Variant) -> int:
 	return Steps.number(step)
 
 
-## Short reason for a skipped step in the tracker ("Aucune voiture devant").
-static func step_skip_reason(_step: Variant, reason: String) -> String:
-	return Race.skip_reason(reason)
+## Tracker tooltip of a skipped step: "Aspiration — sautée" + reason line.
+static func step_skipped_tooltip(step: Variant, reason_text: String) -> String:
+	var why := reason_text if reason_text != "" else reason("nothing_to_do")
+	return "%s — sautée\n%s" % [step_title(step), why]
+
+
+## Short reason for a skipped step in the tracker ("Personne juste devant").
+static func step_skip_reason(_step: Variant, reason_key: String) -> String:
+	return Race.skip_reason(reason_key)
 
 
 # --- Reasons -------------------------------------------------------------------
@@ -135,6 +142,22 @@ static func symbol_name(kind: String) -> String:
 	return Cards.symbol_name(kind)
 
 
+## Tooltip line of a card with one fixed Speed: "Avance de 3 cases." ("" otherwise).
+static func card_speed_line(face: Dictionary) -> String:
+	var speeds: Array = face.get("speeds", [])
+	if speeds.size() != 1 or str(face.get("kind", "")) in ["heat", "stress"]:
+		return ""
+	var n := int(speeds[0])
+	if n <= 0:
+		return ""
+	return "Avance de %d case%s." % [n, "s" if n > 1 else ""]
+
+
+## True for the symbols the player cannot decline ("+", Heat, Scrap, Adjust Speed Limit).
+static func is_symbol_mandatory(kind: String) -> bool:
+	return Cards.is_mandatory(kind)
+
+
 ## French description of a symbol with its amount.
 static func symbol_description(kind: String, amount: int = 1) -> String:
 	return Cards.symbol_description(kind, amount)
@@ -174,9 +197,9 @@ static func gear_name(gear: int) -> String:
 	return Events.gear_name(gear)
 
 
-## "Manche 4 · Tour 2/3".
+## "Manche 4 · Tour de piste 2/3" ("Tour" alone means a player's turn).
 static func round_label(round_number: int, lap: int, laps: int) -> String:
-	return "Manche %d · Tour %d/%d" % [round_number, clampi(lap, 1, maxi(laps, 1)), laps]
+	return "Manche %d · Tour de piste %d/%d" % [round_number, clampi(lap, 1, maxi(laps, 1)), laps]
 
 
 ## Removes BBCode tags from [param text].

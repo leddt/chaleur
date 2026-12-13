@@ -108,6 +108,7 @@ func apply(ev: Dictionary) -> void:
 				if not q.is_empty():
 					q["rank"] = int(r.get("rank", 0))
 					q["finished"] = true
+					q["on_board"] = false
 		"race_finished":
 			phase = RacePhase.FINISHED
 			active = -1

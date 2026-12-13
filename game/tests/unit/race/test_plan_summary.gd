@@ -117,4 +117,4 @@ func test_french_elision_before_vowels() -> void:
 
 
 func test_skipped_step_caption() -> void:
-	assert_eq(Txt.Race.skipped_caption("Aspiration", "no_car_ahead"), "Étape Aspiration sautée · aucune voiture devant")
+	assert_eq(Txt.Race.skipped_caption("Aspiration", "no_car_ahead"), "Étape Aspiration sautée · personne juste devant")

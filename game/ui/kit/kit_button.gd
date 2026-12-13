@@ -8,7 +8,8 @@ extends Button
 ## b.hotkey = "Entrée"                     # keycap hint + keyboard shortcut
 ## b.set_disabled_reason("Choisis 3 cartes")  # disables + tooltip; "" re-enables
 ## [/codeblock]
-## Plays [code]Sfx.play(&"ui_hover")[/code] / [code]Sfx.play(&"ui_click")[/code] when available.
+## Plays [code]Sfx.play(&"ui_hover")[/code] / [code]Sfx.play(&"ui_click")[/code] when available
+## (through KitFx; it does not use Sfx.bind_button, which is for plain Buttons).
 
 enum Variant { PRIMARY, SECONDARY, GHOST, DANGER }
 
@@ -36,6 +37,9 @@ const _KEY_NAMES := {
 		icon_name = value
 		_refresh_icon()
 
+## Cue played on press (&"ui_back" for back / cancel buttons).
+@export var press_cue: StringName = &"ui_click"
+
 ## Key label shown as a keycap (e.g. "Entrée", "Espace", "B"). Also bound as shortcut.
 @export var hotkey: String = "":
 	set(value):
@@ -45,6 +49,7 @@ const _KEY_NAMES := {
 const _STATES: Array[StringName] = [&"normal", &"hover", &"pressed", &"hover_pressed", &"disabled"]
 
 var _reason: String = ""
+var _tip: String = "" ## tooltip while enabled (restored when re-enabled)
 var _keycap: PanelContainer
 var _tween: Tween
 
@@ -78,11 +83,16 @@ func _ready() -> void:
 
 
 ## Disables the button with a French explanation shown as tooltip
-## (and in [method disabled_reason]). An empty reason enables it again.
+## (and in [method disabled_reason]). An empty reason enables it again and
+## restores the tooltip it had while enabled.
 func set_disabled_reason(reason: String) -> void:
+	if _reason == "":
+		_tip = tooltip_text
 	_reason = reason
 	disabled = reason != ""
-	tooltip_text = reason
+	tooltip_text = reason if disabled else _tip
+	# Tab skips disabled buttons (the reason still shows on hover).
+	focus_mode = Control.FOCUS_NONE if disabled else Control.FOCUS_ALL
 	mouse_default_cursor_shape = Control.CURSOR_FORBIDDEN if disabled else Control.CURSOR_POINTING_HAND
 	if _keycap != null:
 		_keycap.modulate.a = 0.45 if disabled else 1.0
@@ -161,7 +171,7 @@ func _on_hover(inside: bool) -> void:
 	if disabled or Engine.is_editor_hint():
 		return
 	if inside:
-		_sfx(&"ui_hover")
+		KitFx.sfx(self, &"ui_hover")
 	_animate_scale(Vector2.ONE * (1.03 if inside else 1.0), Look.T_FAST)
 
 
@@ -175,7 +185,7 @@ func _on_up() -> void:
 
 
 func _on_pressed() -> void:
-	_sfx(&"ui_click")
+	KitFx.sfx(self, press_cue)
 
 
 func _animate_scale(target: Vector2, seconds: float) -> void:
@@ -185,9 +195,3 @@ func _animate_scale(target: Vector2, seconds: float) -> void:
 		return
 	_tween = create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_tween.tween_property(self, ^"scale", target, seconds)
-
-
-func _sfx(cue: StringName) -> void:
-	var sfx := get_node_or_null(^"/root/Sfx")
-	if sfx != null and sfx.has_method(&"play"):
-		sfx.call(&"play", cue)

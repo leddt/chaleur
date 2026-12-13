@@ -50,7 +50,7 @@ func setup(player_name: String, color: Color, recap: String, editable: Array) ->
 	sb.content_margin_bottom = 8
 	chip.add_theme_stylebox_override(&"panel", sb)
 	var car := TextureRect.new()
-	car.texture = Icons.tex(&"car", 36, Look.text_on(color))
+	car.texture = Icons.tex(&"car", 36, Palette.text_on(color))
 	chip.add_child(car)
 	head.add_child(chip)
 	var title := Label.new()

@@ -130,14 +130,14 @@ func receive(msg: Dictionary) -> bool:
 			_apply_sync(msg["sync"])
 			var events: Array[Dictionary] = []
 			events.assign(msg["events"])
-			events_published.emit(events)
+			_publish(events)
 		MatchWire.SYNC, MatchWire.START:
 			if int(msg["viewer"]) != viewer:
 				return false
 			_apply_sync(msg["sync"])
 			state_synced.emit()
 		MatchWire.REFUSED:
-			command_refused.emit(int(msg["p"]), CmdResult.fail(StringName(str(msg["reason"])), msg["args"]))
+			_refuse(int(msg["p"]), CmdResult.fail(StringName(str(msg["reason"])), msg["args"]))
 		MatchWire.SEATS:
 			var seats: Array[Dictionary] = []
 			seats.assign(msg["seats"])

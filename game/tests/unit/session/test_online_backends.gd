@@ -76,7 +76,7 @@ func test_client_submit_round_trip_and_refusal() -> void:
 	_start()
 	host.run_bots()
 	var refused: Array = []
-	client.command_refused.connect(func(p: int, r: CmdResult) -> void: refused.append([p, r.reason]))
+	client.command_refused.connect(func(p: int, res: CmdResult) -> void: refused.append([p, res.reason]))
 	var events: Array = []
 	client.events_published.connect(func(e: Array[Dictionary]) -> void: events.append_array(e))
 	var r: CmdResult = client.submit(1, {"type": "plan", "gear": 9, "cards": []})

@@ -9,7 +9,7 @@ const R := preload("res://ui/text/txt_race.gd")
 const SHOT_SIZE := Vector2i(1280, 720)
 const ACT_DELAY := 0.55
 
-var screen: Node ## race.gd
+var screen: RaceScreen
 var enabled := false
 var shots_dir := ""
 var pace := 1.0
@@ -138,7 +138,7 @@ func _make_humans(n: int) -> void:
 		cfg.garage["quick_start"] = true
 	var track := Session.track_id
 	Session.autosave = false
-	if not Session.start_local(cfg, track, seats):
+	if not Session.start_local(cfg, track, seats, false):
 		push_error("Race demo: cannot restart with humans (%s)" % Session.last_error)
 		scripted.clear()
 

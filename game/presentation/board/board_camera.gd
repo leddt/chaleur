@@ -44,6 +44,14 @@ func clamp_zoom(z: float) -> float:
 	return clampf(z, fit_zoom * MIN_ZOOM_FACTOR, MAX_ZOOM)
 
 
+## Zoom showing [param world_rect] in the free area, between the fit zoom
+## and the follow zoom.
+func zoom_for(world_rect: Rect2) -> float:
+	var area := view_rect().grow(-FIT_MARGIN)
+	var size := world_rect.size.max(Vector2.ONE)
+	return clampf(minf(area.size.x / size.x, area.size.y / size.y), fit_zoom, follow_zoom())
+
+
 func follow_zoom() -> float:
 	return clamp_zoom(fit_zoom * FOLLOW_ZOOM_FACTOR)
 

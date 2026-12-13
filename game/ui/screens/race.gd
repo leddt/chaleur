@@ -1,3 +1,4 @@
+class_name RaceScreen
 extends Control
 ## Race screen (DESIGN §5.2–5.4): HUD + board + director, fed by Session
 ## events. Flow (pump / ask humans): race_flow.gd. Demo and screenshots:
@@ -93,8 +94,11 @@ func sync_from_snapshot() -> void:
 	var pos := {}
 	for i in beats.vm.count():
 		var st := beats.vm.player(i)
-		if bool(snap["players"][i].get("on_board", true)):
+		var on_board := bool(snap["players"][i].get("on_board", true))
+		if on_board:
 			pos[i] = {"progress": st["progress"], "spot": st["spot"]}
+		# Hall of Fame cars leave the board (DESIGN §2.5), except on the final podium.
+		hud.board.set_car_visible(i, on_board or Session.is_finished())
 	hud.board.place_cars(pos)
 	refresh_standings()
 	var q := flow.cockpit_owner
@@ -152,7 +156,7 @@ func show_watching() -> void:
 		return
 	var step := beats.steps.active_key()
 	hud.action.show_header(R.step_eyebrow(step) if step != "" else "", R.watch_title(name_of(a)),
-		Txt.step_description(step) if step != "" else R.WATCH_HINT, color_of(a))
+		Txt.step_description(step, false) if step != "" else R.WATCH_HINT, color_of(a))
 	if not Session.local_humans().is_empty():
 		hud.hints.offer("watch")
 
@@ -164,6 +168,8 @@ func race_over() -> void:
 		return
 	if await demo.finish():
 		return
+	while Router.is_busy() and is_inside_tree():  # instant demo: race over before the fade-in ends
+		await get_tree().process_frame
 	if Session.is_online():
 		Router.go(OnlineRoutes.entry_route())
 	elif Router.can_go(&"results"):
@@ -177,7 +183,7 @@ func race_over() -> void:
 func _build() -> void:
 	for s: SeatInfo in Session.seats:
 		_names.append(s.name)
-		_colors.append(Look.player_color(s.color_index))
+		_colors.append(Palette.player_color(s.color_index))
 	hud = RaceHud.new()
 	add_child(hud)
 	narrator = Narrator.new(self)
@@ -212,7 +218,7 @@ func _build() -> void:
 		flow.cockpit_owner = humans[0]
 		hud.cockpit.set_hand_owner(R.hand_owner(name_of(humans[0])), color_of(humans[0]))
 	elif humans.size() >= 2:
-		hud.cockpit.set_cover(R.HAND_HIDDEN)
+		hud.cockpit.set_cover(R.HAND_HIDDEN, false)
 	hud.board.fit_all()
 	var music := get_node_or_null(^"/root/Music")
 	if music != null:

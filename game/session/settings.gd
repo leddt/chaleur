@@ -155,6 +155,16 @@ func scaled_duration(seconds: float) -> float:
 	return 0.0 if is_instant() else seconds / _anim_speed
 
 
+## F11 / Alt+Entrée toggle fullscreen on every screen.
+func _unhandled_key_input(event: InputEvent) -> void:
+	var key := event as InputEventKey
+	if key == null or not key.pressed or key.echo:
+		return
+	if key.keycode == KEY_F11 or (key.alt_pressed and key.keycode in [KEY_ENTER, KEY_KP_ENTER]):
+		fullscreen = not fullscreen
+		get_viewport().set_input_as_handled()
+
+
 func _commit(key: StringName) -> void:
 	changed.emit(key)
 	if not _save_queued:

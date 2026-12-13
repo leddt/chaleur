@@ -75,7 +75,7 @@ func refresh_bar() -> void:
 	var seats := {}
 	for seat in Net.dropped_seats():
 		if not _modals.has(seat) and Session.seat(seat) != null:
-			seats[seat] = [_name(seat), Look.player_color(Session.seat(seat).color_index)]
+			seats[seat] = [_name(seat), Palette.player_color(Session.seat(seat).color_index)]
 	if bar == null and not seats.is_empty():
 		bar = DropBar.new()
 		bar.hand_over.connect(hand_over)
@@ -117,7 +117,7 @@ func _on_dropped(seat: int, player_name: String, timeout_s: float) -> void:
 	KitToast.show_on(_host(), Txt.Net.DROP_TOAST.format({"name": player_name}), &"warning", 4.0)
 	_close_modal(seat)
 	var s := Session.seat(seat)
-	var color := Look.player_color(s.color_index) if s != null else Look.MUSTARD
+	var color := Palette.player_color(s.color_index) if s != null else Look.MUSTARD
 	var modal: Control = DropModal.open(_host(), seat, player_name, color, timeout_s)
 	_modals[seat] = modal
 	modal.connect(&"decided", func(give: bool) -> void:

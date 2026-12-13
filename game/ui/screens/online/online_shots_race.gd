@@ -6,7 +6,7 @@ extends RefCounted
 ## player with "Confier à un ordinateur", takeover), a client's Garage
 ## draft waiting on a remote picker, and the client told the host stopped.
 
-const GarageState := preload("res://ui/screens/common/garage_state.gd")
+const DraftState := preload("res://ui/screens/common/garage_state.gd")
 
 var d: Node ## online_shots.gd
 var _decide := true
@@ -132,7 +132,7 @@ func _garage() -> void:
 func _garage_step(g: Node) -> bool:
 	if g == null or g.get(&"draft") == null or Session.phase() != RacePhase.DRAFT:
 		return false
-	var picker := GarageState.picker()
+	var picker := DraftState.picker()
 	var s := Session.seat(picker)
 	if s == null:
 		return false

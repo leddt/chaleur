@@ -121,15 +121,15 @@ func toggle(id: String) -> void:
 		return
 	if id in _selected:
 		_selected.erase(id)
-		_sfx(&"card_deselect")
+		KitFx.sfx(self, &"card_deselect")
 	else:
 		if max_selection == 1:
 			_selected.clear()
 		elif max_selection > 0 and _selected.size() >= max_selection:
-			_sfx(&"ui_error")
+			KitFx.sfx(self, &"ui_error")
 			return
 		_selected.append(id)
-		_sfx(&"card_select")
+		KitFx.sfx(self, &"card_select")
 	_refresh_states()
 	selection_changed.emit(selected_ids())
 
@@ -145,7 +145,7 @@ func reflow(animate: bool = true) -> void:
 	for i in _views.size():
 		var v := _views[i]
 		var slot: Transform2D = slots[i]
-		v.z_index = i
+		move_child(v, i) # child order, not z_index: the action panel stays above the hand
 		if _reflow_tween != null:
 			_reflow_tween.tween_property(v, ^"position", slot.origin, Look.T_MED)
 			_reflow_tween.tween_property(v, ^"rotation", slot.get_rotation(), Look.T_MED)
@@ -167,13 +167,13 @@ func fly_in(card: Dictionary, from_global: Vector2, flip_on_arrival: bool = fals
 	if _reflow_tween != null:
 		_reflow_tween.kill()
 	var tw := create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	var seconds := _motion(0.38)
+	var seconds := KitFx.motion(self, 0.38)
 	for i in _views.size():
 		var slot: Transform2D = slots[i]
 		tw.tween_property(_views[i], ^"position", slot.origin, seconds)
 		tw.tween_property(_views[i], ^"rotation", slot.get_rotation(), seconds)
 	tw.tween_property(v, ^"scale", Vector2.ONE, seconds)
-	_sfx(&"card_draw")
+	KitFx.sfx(self, &"card_draw")
 	await tw.finished
 	if flip_on_arrival:
 		await v.flip(true)
@@ -191,13 +191,13 @@ func fly_out(id: String, to_global: Vector2) -> void:
 	v.z_index = 100
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	reflow()
-	var seconds := _motion(0.34)
+	var seconds := KitFx.motion(self, 0.34)
 	var tw := create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	tw.tween_property(v, ^"global_position", to_global - v.size * 0.3, seconds)
 	tw.tween_property(v, ^"scale", Vector2.ONE * 0.6, seconds)
 	tw.tween_property(v, ^"rotation", 0.0, seconds)
 	tw.tween_property(v, ^"modulate:a", 0.0, seconds).set_delay(seconds * 0.6)
-	_sfx(&"card_play")
+	KitFx.sfx(self, &"card_play")
 	await tw.finished
 	v.queue_free()
 	selection_changed.emit(selected_ids())
@@ -212,7 +212,7 @@ func _gui_input(event: InputEvent) -> void:
 			_set_cursor(maxi(0, _cursor - 1) if _cursor >= 0 else 0)
 		KEY_RIGHT:
 			_set_cursor(mini(_views.size() - 1, _cursor + 1))
-		KEY_SPACE, KEY_ENTER, KEY_KP_ENTER:
+		KEY_SPACE: # Enter is left to the primary button (« Valider »).
 			if _cursor >= 0:
 				toggle(_views[_cursor].card_id())
 		_:
@@ -289,14 +289,3 @@ func _slots(n: int) -> Array[Transform2D]:
 			drop = t * t * max_drop * minf(n, 7.0) / 7.0
 		out.append(Transform2D(angle, Vector2(left + step * i, base_y + drop)))
 	return out
-
-
-func _motion(seconds: float) -> float:
-	var look := get_node_or_null(^"/root/Look")
-	return float(look.call(&"motion", seconds)) if look != null else seconds
-
-
-func _sfx(cue: StringName) -> void:
-	var sfx := get_node_or_null(^"/root/Sfx")
-	if sfx != null and sfx.has_method(&"play"):
-		sfx.call(&"play", cue)

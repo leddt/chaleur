@@ -96,9 +96,14 @@ func set_hand_owner(text_value: String, color: Color) -> void:
 
 
 ## Covers the hand with "Main de Léa — afficher" ("" removes the cover).
-func set_cover(text_value: String) -> void:
+## A cover that is not [param clickable] ("Main cachée…") shows nobody's hand.
+func set_cover(text_value: String, clickable: bool = true, color: Color = Look.TEXT) -> void:
 	_cover.visible = text_value != ""
+	_cover.add_theme_color_override(&"font_color", color if clickable else Look.TEXT_MUTED)
 	_cover.text = text_value
+	_cover.disabled = not clickable
+	_cover.icon = Icons.tex(&"eye", 28, Look.TEXT) if clickable else null
+	_cover.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if clickable else Control.CURSOR_ARROW
 	hand.visible = text_value == ""
 	_owner_tag.visible = text_value == "" and _owner_label.text != ""
 
@@ -110,6 +115,12 @@ func clear_shift_costs() -> void:
 	for g in range(1, 5):
 		neutral.append({"gear": g, "ok": true, "cost": 0})
 	shifter.set_options(neutral)
+
+
+## Dims the shifter and counters (they belong to a human who is not playing now).
+func set_dimmed(on: bool) -> void:
+	for c: Control in [shifter, engine_badge.get_parent() as Control]:
+		c.modulate.a = 0.4 if on else 1.0
 
 
 func is_covered() -> bool:
@@ -139,10 +150,6 @@ func deck_center() -> Vector2:
 
 func discard_center() -> Vector2:
 	return discard_badge.get_global_rect().get_center()
-
-
-func hand_center() -> Vector2:
-	return hand_area.get_global_rect().get_center()
 
 
 ## Replaces the hand cards.

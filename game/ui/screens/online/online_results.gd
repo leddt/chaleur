@@ -84,8 +84,8 @@ func new_race() -> void:
 func _go_back() -> void:
 	if Router.is_busy():
 		return
-	var body := Txt.Net.LEAVE_HOST_BODY if Net.is_host() else ""
-	if not await KitModal.confirm(self, Txt.Net.QUIT_TITLE, body, Txt.Net.PAUSE_LEAVE, Txt.UI.CANCEL, true):
+	var message := Txt.Net.LEAVE_HOST_BODY if Net.is_host() else ""
+	if not await KitModal.confirm(self, Txt.Net.QUIT_TITLE, message, Txt.Net.PAUSE_LEAVE, Txt.UI.CANCEL, true):
 		return
 	Net.leave()
 	Router.go(&"main_menu")

@@ -54,7 +54,8 @@ func _start_demo(opts: Dictionary) -> bool:
 	var seed_value: int = opts["seed"] if int(opts["seed"]) >= 0 else randi() % 100000
 	var config := RaceConfig.make([], int(opts["laps"]), seed_value)
 	config.garage = LaunchArgs.garage_options(str(opts["garage"]))
-	if not Session.start_local(config, track_id, seats):
+	# Demos never touch the player's saved race (persist = false).
+	if not Session.start_local(config, track_id, seats, false):
 		push_error("Boot: demo race refused (%s)" % Session.last_error)
 		return false
 	print("Boot: demo race seed=%d track=%s bots=%d garage=%s" % [seed_value, track_id, seats.size(), opts["garage"]])

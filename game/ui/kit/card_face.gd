@@ -3,6 +3,7 @@ extends Control
 ## Owned and positioned by [CardView]; all geometry scales with the card height.
 
 const BASE_HEIGHT := 148.0
+const MIN_SQUEEZE := 0.72 ## Narrowest horizontal squeeze of a long title.
 const _KIND_STYLE := {
 	"speed": {"face": Look.CARDBOARD, "band": Look.INK, "band_text": Look.CARDBOARD, "ink": Look.TEXT_ON_LIGHT},
 	"starter": {"face": Look.CARDBOARD, "band": Look.MUSTARD, "band_text": Look.TEXT_ON_LIGHT, "ink": Look.TEXT_ON_LIGHT},
@@ -120,8 +121,13 @@ func _draw_band(inner: Rect2, band_h: float, s: float, style: Dictionary) -> voi
 			speed_tag, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, style["band_text"])
 	var max_w := inner.size.x - pad * 2.0 - tag_w
 	fs = _fit(font, label, max_w, fs, maxi(9, int(round(10.0 * s))))
-	draw_string(font, Vector2(inner.position.x + pad, inner.position.y + band_h * 0.5 + fs * 0.36),
-		label, HORIZONTAL_ALIGNMENT_LEFT, max_w, fs, style["band_text"], TextServer.JUSTIFICATION_NONE)
+	# Long titles ("4 ROUES MOTRICES") are squeezed horizontally rather than cut.
+	var squeeze := clampf(max_w / maxf(font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x, 1.0), MIN_SQUEEZE, 1.0)
+	var at := Vector2(inner.position.x + pad, inner.position.y + band_h * 0.5 + fs * 0.36)
+	draw_set_transform(at, 0.0, Vector2(squeeze, 1.0))
+	draw_string(font, Vector2.ZERO, label, HORIZONTAL_ALIGNMENT_LEFT, max_w / squeeze, fs, style["band_text"],
+		TextServer.JUSTIFICATION_NONE)
+	draw_set_transform(Vector2.ZERO)
 
 
 func _corner_value() -> String:
@@ -244,7 +250,7 @@ func _chip_width(sym: Dictionary, chip_h: float, s: float) -> float:
 func _draw_chip(r: Rect2, sym: Dictionary, s: float) -> void:
 	var kind := str(sym.get("kind", ""))
 	var mandatory := kind in ["plus", "heat", "scrap", "adjust_limit"]
-	var accent := Look.symbol_color(kind)
+	var accent := Palette.symbol_color(kind)
 	var chip := StyleBoxFlat.new()
 	chip.set_corner_radius_all(int(round(5.0 * s)))
 	chip.anti_aliasing = true

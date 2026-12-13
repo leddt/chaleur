@@ -40,7 +40,7 @@ func test_pause_resume_keeps_the_plan_being_built() -> void:
 			_plan_opened = true)
 	var start := Time.get_ticks_msec()
 	while not _plan_opened and Time.get_ticks_msec() - start < 20000:
-		await wait_frames(3)
+		await wait_process_frames(3)
 	assert_true(_plan_opened, "plan panel opened for Léa")
 	var cmd: Dictionary = Session._backend.bot_command(0, SeatInfo.BALANCED)
 	_screen.plan.set_gear(int(cmd["gear"]))
@@ -49,6 +49,6 @@ func test_pause_resume_keeps_the_plan_being_built() -> void:
 	assert_eq(before.size(), int(cmd["gear"]) if not bool(_screen.plan.summary()["cluttered"]) else before.size())
 	# What race_menus.open_pause does when "Reprendre" is chosen:
 	_screen.flow.advance()
-	await wait_frames(2)
+	await wait_process_frames(2)
 	assert_eq(_screen.plan.gear, int(cmd["gear"]), "gear kept after pause")
 	assert_eq(_screen.hud.cockpit.hand.selected_ids(), before, "selected cards kept after pause")

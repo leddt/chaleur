@@ -20,7 +20,7 @@ xvfb-run -a tools/godot.sh --rendering-driver opengl3 res://ui/kit/kit_demo.tscn
 | Type | `FONT_DISPLAY` (Archivo Black), `FONT_BODY` (Barlow Condensed Medium), `FONT_BODY_REGULAR`; sizes `FS_XS` 14 · `FS_S` 16 · `FS_M` 18 · `FS_L` 22 · `FS_XL` 28 · `FS_XXL` 40 · `FS_HUGE` 64 |
 | Shape / motion | `RADIUS_S/M/L`; `T_FAST/MED/SLOW`; `Look.motion(seconds)` scales gameplay animations by `Settings.anim_speed` (0 / "instant" = no animation) |
 | Theme | `Look.theme`, applied to the root window and merged into the default theme (so CanvasLayer HUDs get it too) |
-| BBCode | `Look.hex(color)` |
+| BBCode | `Palette.hex(color)` |
 
 ### Theme type variations (`theme_type_variation`)
 
@@ -54,7 +54,7 @@ Use white icons on buttons (`KitButton.icon_name`) so the theme tints them per s
 | `SceneTransition` | For the Router: `await SceneTransition.cover(get_tree())` → change scene → `await SceneTransition.reveal(get_tree())`. |
 | `StepTracker` | Top-bar 9-step tracker. `set_round(round, lap, laps)`, `set_actor(name, color)`, `set_steps([{status, reason}]×9)` with status `pending/active/done/skipped`, `set_step(step_key_or_number, status, reason)`, `set_plan_mode()` (1–2 active), `compact`, `step_status(i)`. Skipped steps are struck through with the reason as tooltip; the active one pulses in the actor's colour. |
 | `CardView` | `CardView.make(card_wire_dict, CardView.Size.S/M/L, face_up)`. Sizes 76×108 / 104×148 / 150×214. Properties `selected`, `highlighted`, `disabled`, `dim`, `glow` (Color, pulsing), `resolved_speed` (Stress badge), `chosen_speed` (multi-speed), `hover_lift`, `face_up`; `await flip()`, `await pop()`; signals `clicked`, `hovered`. Tooltip = French title + rules (from `Txt`). L cards print short rules. |
-| `HandView` | `set_cards(dicts)`, `layout` FAN/ROW, `card_size`, `max_selection` (0 off, -1 unlimited), `selected_ids()`, `set_selected(ids)`, `toggle(id)`, `set_disabled_ids(ids, reason)`, `set_highlighted_ids(ids)`, `view_of(id)`, `reflow()`, `await fly_in(card, from_global, flip)`, `await fly_out(id, to_global)`. Keys: ←/→, Espace/Entrée, 1–9. Signals `selection_changed(ids)`, `card_clicked(id)`. |
+| `HandView` | `set_cards(dicts)`, `layout` FAN/ROW, `card_size`, `max_selection` (0 off, -1 unlimited), `selected_ids()`, `set_selected(ids)`, `toggle(id)`, `set_disabled_ids(ids, reason)`, `set_highlighted_ids(ids)`, `view_of(id)`, `reflow()`, `await fly_in(card, from_global, flip)`, `await fly_out(id, to_global)`. Keys: ←/→, Espace, 1–9 (Entrée is never consumed: it reaches the primary button). Signals `selection_changed(ids)`, `card_clicked(id)`. |
 | `GearShifter` | H-pattern gate. `set_current(gear)`, `set_options(options.plan.gears)` (`[{gear, ok, cost, reason}]`), `select(gear, animate)`, `is_allowed(g)`, `cost_of(g)`, `interactive`; signal `gear_selected(gear)`; ↑/↓ or 1–4 when focused. Shows ±2 Heat cost pills and cooldown marks (3/1/0/0). |
 | `CounterBadge` | `CounterBadge.make(icon, caption, color)`, `set_value(n, animate)` (bump + flash). |
 | `PlayerBadge` | Standings row: `set_player(name, color, race_position)`, `set_stats(gear, engine_heat, lap, laps)`, `set_status(&"waiting"/&"planned"/&"active"/&"finished")`, `set_kind(&"human"/&"bot"/&"network")`, `active`. |

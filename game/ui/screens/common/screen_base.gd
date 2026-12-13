@@ -108,6 +108,7 @@ func _make_header() -> Control:
 	bar.add_child(row)
 	back_button = KitButton.make(Txt.UI.BACK, KitButton.Variant.GHOST, &"arrow_left", "Échap")
 	back_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	back_button.press_cue = &"ui_back"
 	back_button.pressed.connect(_go_back)
 	row.add_child(back_button)
 	var titles := VBoxContainer.new()

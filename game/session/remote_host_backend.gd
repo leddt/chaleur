@@ -82,7 +82,7 @@ func submit(player: int, cmd: Dictionary) -> CmdResult:
 				"sync": MatchWire.sync_part(engine, seat, false)}
 		outgoing.emit(int(_seat_peers[seat]), batch)
 	var events := redact_for_device(r.events)
-	events_published.emit(events)
+	_publish(events)
 	return CmdResult.success(events)
 
 

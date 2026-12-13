@@ -69,8 +69,8 @@ static func _typography() -> Control:
 	col.add_child(swatches)
 	for c: Color in [Look.HEAT, Look.COOLDOWN, Look.STRESS, Look.WARNING, Look.SUCCESS, Look.DANGER]:
 		swatches.add_child(_swatch(c))
-	for i in Look.player_color_count():
-		swatches.add_child(_swatch(Look.player_color(i)))
+	for i in Palette.player_color_count():
+		swatches.add_child(_swatch(Palette.player_color(i)))
 	var kerb := KitKerb.new()
 	kerb.custom_minimum_size = Vector2(0, 10)
 	col.add_child(kerb)

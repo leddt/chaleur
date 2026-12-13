@@ -3,7 +3,8 @@ extends Node
 ## [SfxCatalog]; files in `res://assets/sfx/<cue>.wav` (see tools/sfx/README.md).
 ##
 ## Sounds are fired by the presentation (director beats, UI kit), never by
-## parsing logs. No global button hooking: UI kit buttons call [method bind_button].
+## parsing logs. No global button hooking: KitButton plays its own cues
+## (ui/kit/kit_fx.gd); plain Buttons can opt in with [method bind_button].
 
 ## Size of the shared voice pool (one-shots).
 const VOICES := 16
@@ -95,6 +96,29 @@ func stop(cue_id: StringName, fade: float = 0.0) -> void:
 		voice.tween = create_tween()
 		voice.tween.tween_property(voice.player, "volume_db", SILENCE_DB, fade)
 		voice.tween.tween_callback(voice.player.stop)
+
+
+## Stops every voice and the ambience and drops their streams (quit, tests).
+func shutdown() -> void:
+	for voice in _voices:
+		if voice.tween != null:
+			voice.tween.kill()
+			voice.tween = null
+		voice.player.stop()
+		voice.player.stream = null
+		voice.cue = &""
+	if _ambience_tween != null:
+		_ambience_tween.kill()
+		_ambience_tween = null
+	if _ambience != null:
+		_ambience.stop()
+		_ambience.stream = null
+	_streams.clear()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_EXIT_TREE or what == NOTIFICATION_WM_CLOSE_REQUEST:
+		shutdown()
 
 
 ## Starts (or keeps) the looping crowd bed on the Ambience bus.

@@ -105,6 +105,9 @@ func reveal_all(step_seconds: float) -> void:
 
 ## Adds a card flipped onto the strip (boost / "+" result), popping in.
 func add_flipped(card: Dictionary, animate: bool) -> CardView:
+	var known: CardView = _views.get(str(card.get("id", "")))
+	if known != null:
+		return known
 	var v := _add(card, true)
 	v.glow = Color(Look.BOOST, 0.0)
 	if animate and is_inside_tree():
@@ -186,6 +189,10 @@ func card_center(card_id: String = "") -> Vector2:
 	if v != null:
 		return v.get_global_rect().get_center()
 	return _cards.get_global_rect().get_center() if visible else get_global_rect().get_center()
+
+
+func has_card(card_id: String) -> bool:
+	return _views.has(card_id)
 
 
 func card_ids() -> Array[String]:

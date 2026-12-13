@@ -5,12 +5,8 @@ extends Node
 const HelpModal := preload("res://presentation/race/help_modal.gd")
 const PauseMenu := preload("res://presentation/race/pause_menu.gd")
 
-var screen: Node
+var screen: RaceScreen
 var _modal_open := false
-
-
-func is_modal_open() -> bool:
-	return _modal_open
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -71,8 +67,8 @@ func open_pause() -> void:
 				if await Router.go(&"settings", {"from": &"race"}):
 					return
 		&"quit":
-			if await KitModal.confirm(screen, Txt.UI.QUIT_RACE_TITLE, Txt.UI.QUIT_RACE_BODY if can_save else "",
-					Txt.UI.PAUSE_QUIT, Txt.UI.CANCEL):
+			# A saved local race needs no second question (the pause menu says it is saved).
+			if can_save or await KitModal.confirm(screen, Txt.UI.QUIT_RACE_TITLE, "", Txt.UI.PAUSE_QUIT, Txt.UI.CANCEL):
 				if await _leave(Session.end_match):
 					return
 		&"abandon":

@@ -83,7 +83,7 @@ func test_22_slipstream_boost_auto() -> void:
 	assert_eq(e.options(0)["actions"]["slipstream"]["distance"], 4, "no React activation needed")
 	e.submit(0, {"type": "end_react"})
 	assert_eq(e.state.step, RaceStep.SLIPSTREAM)
-	var r := e.submit(0, {"type": "slipstream", "use": true})
+	var r := e.submit(0, {"type": "slipstream", "use": true, "boost": 2})
 	assert_eq(e.state.player(0).progress, 6)
 	assert_eq(G.used(r.events, SymbolKind.SLIPSTREAM).size(), 1)
 	var no := G.turn(["upg_15_rpm"], [], 6, 0, [], 3)

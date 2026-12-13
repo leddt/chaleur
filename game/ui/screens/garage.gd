@@ -1,3 +1,4 @@
+class_name GarageScreen
 extends "res://ui/screens/common/screen_base.gd"
 ## Garage module (DRAFT, GARAGE_REVIEW): plays draft events in order, pumps
 ## computer picks with a readable delay, lets local humans pick (picks are
@@ -117,7 +118,7 @@ func _refresh_turn() -> void:
 	var s := Session.seat(picker)
 	var text := "" if s == null else (Txt.UI.garage_your_pick(s.name) if picker in Session.local_humans() else Txt.UI.garage_bot_picking(s.name))
 	draft.roster.set_turn(picker, Draft.picked_this_round(), Txt.UI.GARAGE_PICKING)
-	draft.set_picker(text, Look.player_color(s.color_index) if s != null else Look.MUSTARD)
+	draft.set_picker(text, Palette.player_color(s.color_index) if s != null else Look.MUSTARD)
 	draft.market.selectable = _human_picking()
 	_refresh_detail()
 
@@ -214,7 +215,7 @@ func _announce_human() -> void:
 	if Session.local_humans().size() >= 2:
 		GarageBeats.sfx(self, &"handoff")
 		await KitBanner.play(self, Txt.UI.garage_your_pick(Session.seat(p).name), Txt.UI.GARAGE_HOTSEAT_HINT,
-				Look.player_color(Session.seat(p).color_index), 0.9)
+				Palette.player_color(Session.seat(p).color_index), 0.9)
 
 
 func _show_review(animate: bool) -> void:

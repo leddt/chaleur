@@ -95,12 +95,17 @@ func _init() -> void:
 	add_child(overlay)
 	board.view_changed.connect(func(user: bool) -> void: recenter_button.visible = user)
 	action.resized.connect(update_insets)
+	forecast.visibility_changed.connect(update_insets)
+	forecast.resized.connect(update_insets)
+	strip.visibility_changed.connect(update_insets)
+	strip.resized.connect(update_insets)
 	resized.connect(update_insets)
 	recenter_button.pressed.connect(board.recenter)
 
 
 ## Board free area: the HUD frame, plus the action panel when it rises above
-## the cockpit (as a bottom or a right inset, whichever leaves more board).
+## the cockpit (as a bottom or a right inset, whichever leaves more board),
+## and the forecast box and the "Cartes jouées" strip while they show.
 func update_insets() -> void:
 	var cockpit_top := size.y - Cockpit.HEIGHT
 	var panel := action.get_rect()
@@ -112,6 +117,13 @@ func update_insets() -> void:
 			insets.w = size.y - panel.position.y
 		else:
 			insets.z = size.x - panel.position.x
+	# The forecast box never hides the corners it talks about: the camera
+	# frames the board left of it.
+	if forecast.visible and size.x > 0.0:
+		insets.z = maxf(insets.z, size.x - forecast.get_rect().position.x + MARGIN)
+	# Nor does the "Cartes jouées" strip hide the car or the corner it crosses.
+	if strip.visible and size.y > 0.0:
+		insets.w = maxf(insets.w, size.y - strip.get_rect().position.y + MARGIN)
 	if insets != _insets:
 		_insets = insets
 		board.set_insets(insets.x, insets.y, insets.z, insets.w)

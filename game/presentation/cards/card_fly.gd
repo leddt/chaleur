@@ -17,10 +17,10 @@ const STAGGER := 0.09
 ## opts: seconds, size (CardView.Size), face_up, flip (turn over mid-flight),
 ## fade (fade out on arrival), scale_to, arc (px of upward arc), delay.
 static func fly(layer: Control, card: Dictionary, from: Vector2, to: Vector2, opts: Dictionary = {}) -> void:
-	var seconds := _motion(layer, float(opts.get("seconds", BASE_SECONDS)))
+	var seconds := KitFx.motion(layer, float(opts.get("seconds", BASE_SECONDS)))
 	if seconds <= 0.0 or not layer.is_inside_tree():
 		return
-	var delay := _motion(layer, float(opts.get("delay", 0.0)))
+	var delay := KitFx.motion(layer, float(opts.get("delay", 0.0)))
 	var size_id: CardView.Size = opts.get("size", CardView.Size.S)
 	var view := CardView.make(card, size_id, bool(opts.get("face_up", true)))
 	view.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -68,16 +68,6 @@ static func fly_many(layer: Control, cards: Array, from: Vector2, to: Vector2, o
 			await fly(layer, cards[i], from, to, o)
 
 
-## A plain face-down card dict (unknown card, e.g. another player's draw).
-static func back_card() -> Dictionary:
-	return {"id": "", "def": "", "kind": "speed", "speed": -1, "speeds": [], "symbols": [], "title": ""}
-
-
 ## A Heat card dict (for Heat moving between engine and discard).
 static func heat_card() -> Dictionary:
 	return {"id": "", "def": "heat", "kind": "heat", "speed": -1, "speeds": [], "symbols": [], "title": "heat"}
-
-
-static func _motion(node: Node, seconds: float) -> float:
-	var look := node.get_node_or_null(^"/root/Look") if node.is_inside_tree() else null
-	return float(look.call(&"motion", seconds)) if look != null else seconds

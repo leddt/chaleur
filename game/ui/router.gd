@@ -75,10 +75,6 @@ func register_route(route: StringName, path: String) -> void:
 	_extra_routes[route] = path
 
 
-func clear_history() -> void:
-	_history.clear()
-
-
 func _change(route: StringName, route_params: Dictionary, remember: bool) -> bool:
 	var path := scene_path(route)
 	if path == "" or not ResourceLoader.exists(path):

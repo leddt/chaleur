@@ -21,7 +21,7 @@ func after_each() -> void:
 
 
 ## Bot + [param remotes] remote seats, everyone joined (and ready).
-func _lobby(remotes: int, ready: bool = true) -> void:
+func _lobby(remotes: int, all_ready: bool = true) -> void:
 	var seats: Array[SeatInfo] = [SeatInfo.bot("Max", 0)]
 	for i in remotes:
 		seats.append(SeatInfo.make("", 0, SeatInfo.Kind.REMOTE))
@@ -30,9 +30,9 @@ func _lobby(remotes: int, ready: bool = true) -> void:
 	for i in remotes:
 		var c: NetLoop.NetClient = loop.add_client(self, "Joueur %d" % i, i + 1)
 		assert_true(loop.pump_until(func() -> bool: return c.seat >= 0))
-		if ready:
+		if all_ready:
 			c.set_ready(true)
-	if ready:
+	if all_ready:
 		assert_true(loop.pump_until(func() -> bool: return loop.host.lobby.can_start() == ""))
 
 

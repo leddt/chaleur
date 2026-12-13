@@ -2,3 +2,4 @@
 game/.godot/
 *.tmp
 __pycache__/
+/.godot-ci/

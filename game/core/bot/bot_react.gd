@@ -80,9 +80,7 @@ static func slipstream(view: BotView) -> Dictionary:
 		var score: float = BotEval.score(view, move, heat)
 		if score > best_score:
 			best_score = score
-			best = {"type": "slipstream", "use": true}
-			if choices.size() > 1:
-				best["boost"] = boost
+			best = {"type": "slipstream", "use": true, "boost": boost}
 	return best
 
 

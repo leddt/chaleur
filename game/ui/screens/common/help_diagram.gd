@@ -41,7 +41,7 @@ func _ready() -> void:
 
 func _car(color_index: int, space: int, lane: float, alpha: float) -> void:
 	var sprite := CarSprite.new()
-	sprite.body_color = Look.player_color(color_index)
+	sprite.body_color = Palette.player_color(color_index)
 	sprite.modulate.a = alpha
 	sprite.set_meta(&"slot", Vector2(space, lane))
 	add_child(sprite)
@@ -138,7 +138,7 @@ func _arrow(a: Vector2, b: Vector2, color: Color, text: String) -> void:
 		var box := Rect2(mid.x - ts.x * 0.5 - 8.0, y + 6.0, ts.x + 16.0, 26.0)
 		draw_style_box(_pill(color), box)
 		draw_string(font, Vector2(box.position.x + 8.0, box.position.y + 20.0), text,
-				HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Look.text_on(color))
+				HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Palette.text_on(color))
 
 
 func _cross(c: Vector2) -> void:

@@ -18,6 +18,7 @@ var _opts: Dictionary = {}
 var _hand: Array = []
 var _lines: Array[Label] = []
 var _open := false
+var _reach := 0.0 ## Progress the plan camera frames at least (car + likely reach).
 
 
 func _init(p_hud: RaceHud) -> void:
@@ -62,8 +63,24 @@ func open(p: int, player_name: String, color: Color) -> void:
 	_lines.append(hud.action.add_line("", Look.TEXT, Look.FS_M, &"boost"))
 	_lines.append(hud.action.add_line("", Look.WARNING, Look.FS_S, &"info"))
 	_apply_gear(gear)
-	hud.board.fit_all()
+	var from := int(Session.public_snapshot()["players"][p].get("progress", 0))
+	_reach = from + PlanSummary.likely_reach(_hand)
+	hud.board.frame_span(p, _reach)
 	hud.board.highlight_car(p)
+	_wire_focus()
+
+
+## Keyboard: the shifter has the focus first; Tab goes shifter → hand → Valider.
+func _wire_focus() -> void:
+	var shifter: Control = hud.cockpit.shifter
+	var hand: Control = hud.cockpit.hand
+	var primary: Control = hud.action.primary_button()
+	shifter.focus_next = shifter.get_path_to(hand)
+	hand.focus_previous = hand.get_path_to(shifter)
+	hand.focus_next = hand.get_path_to(primary)
+	primary.focus_previous = primary.get_path_to(hand)
+	primary.focus_next = primary.get_path_to(shifter)
+	KitFx.focus_later(shifter)
 
 
 ## Hides the plan widgets (ghost, forecast, interactive shifter).
@@ -146,7 +163,7 @@ func _refresh() -> void:
 	_lines[0].text = R.gear_summary(gear, int(s["required"]))
 	_lines[1].text = R.shift_cost(int(s["cost"]))
 	_lines[1].get_parent().visible = int(s["cost"]) > 0
-	_lines[2].text = R.plan_speed(int(s["low"]), int(s["high"]), int(s["unknown"]))
+	_lines[2].text = R.plan_speed(int(s["low"]), int(s["high"]), int(s["stress"]), int(s["plus"]))
 	var note := R.PLAN_CLUTTERED if bool(s["cluttered"]) else R.cards_left(int(s["left"]))
 	_lines[3].text = note
 	_lines[3].add_theme_color_override(&"font_color", Look.WARNING if bool(s["cluttered"]) or int(s["left"]) > 0 else Look.SUCCESS)
@@ -166,12 +183,17 @@ func _preview(s: Dictionary) -> void:
 	var high := low if int(s["high"]) <= int(s["low"]) else Session.preview_move(player, int(s["high"]))
 	var to: Dictionary = low.get("to", {})
 	hud.board.show_ghost(player, float(to.get("progress", 0)), float(to.get("spot", 0)))
+	var far: Dictionary = high.get("to", to)
+	hud.board.frame_span(player, maxf(_reach, float(far.get("progress", 0))))
 	var rows := PlanSummary.corner_range_rows(low, high)
-	hud.forecast.show_forecast(rows, R.plan_speed(int(s["low"]), int(s["high"]), int(s["unknown"])),
-		int(s["unknown"]) > 0, bool(low.get("finish", false)))
+	var notes: Array[String] = []
+	if int(s["plus"]) > 0:
+		notes.append(R.FORECAST_PLUS_NOTE)
+	hud.forecast.show_forecast(rows, R.plan_speed(int(s["low"]), int(s["high"]), int(s["stress"]), int(s["plus"])),
+		int(s["stress"]) > 0, bool(low.get("finish", false)), "", notes)
 
 
-func _show_locked(player_name: String, color: Color, cards: Array) -> void:
+func _show_locked(_player_name: String, color: Color, cards: Array) -> void:
 	hud.cockpit.shifter.interactive = false
 	hud.cockpit.hand.set_disabled_ids([])
 	hud.cockpit.hand.max_selection = 0

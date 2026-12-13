@@ -1,7 +1,8 @@
 class_name ChecklistRow
 extends PanelContainer
 ## One line of the React checklist (DESIGN §5.2): icon, label, detail/reason,
-## "Obligatoire" tag, state, and an action button.
+## "Obligatoire" tag ([member mandatory_text], from ui/text), state, and an
+## action button.
 ##
 ## States: &"available" (action enabled), &"required" (mandatory, still to do),
 ## &"done" (resolved, green check), &"disabled" (greyed, detail = reason).
@@ -13,6 +14,9 @@ extends PanelContainer
 ## [/codeblock]
 
 signal action_pressed
+
+## Text of the mandatory tag (set by the caller from ui/text before make()).
+static var mandatory_text := ""
 
 var state: StringName = &"available"
 var mandatory: bool = false
@@ -50,14 +54,16 @@ func _init() -> void:
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col.add_theme_constant_override(&"separation", 0)
 	row.add_child(col)
-	var head := HBoxContainer.new()
-	head.add_theme_constant_override(&"separation", 6)
-	col.add_child(head)
+	# The label wraps and the tag sits on its own line: a long label
+	# ("Payer 1 Chaleur (Régime moteur 1)") never widens the action panel.
 	_label = Label.new()
 	_label.add_theme_font_size_override(&"font_size", Look.FS_M)
-	head.add_child(_label)
+	_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.add_child(_label)
 	_tag = _make_tag()
-	head.add_child(_tag)
+	_tag.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	col.add_child(_tag)
 	_detail = Label.new()
 	_detail.theme_type_variation = &"Caption"
 	_detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -137,7 +143,7 @@ func _make_tag() -> PanelContainer:
 	tag.add_theme_stylebox_override(&"panel", sb)
 	tag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var text := Label.new()
-	text.text = "OBLIGATOIRE"
+	text.text = mandatory_text
 	text.add_theme_font_size_override(&"font_size", Look.FS_XS)
 	text.add_theme_color_override(&"font_color", Look.DANGER.lightened(0.25))
 	tag.add_child(text)

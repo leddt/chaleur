@@ -23,6 +23,7 @@ var fx_layer: Node2D
 var time_scale: float = 1.0
 ## Called as space_entered.call(player, progress) when a moving car reaches a space.
 var space_entered: Callable
+var _running: Array[Tween] = []
 
 
 func _init(p_host: Node) -> void:
@@ -112,13 +113,16 @@ func spin_out(token: CarToken, back_progress: float, back_spot: float) -> void:
 				skids.add_point(strokes[k], token.local_to_world(REAR_WHEELS[k])))
 	place(token, back_progress, back_spot)
 	smoke.emitting = false
-	host.get_tree().create_timer(smoke.lifetime + 0.1).timeout.connect(smoke.queue_free)
+	if host.is_inside_tree():
+		host.get_tree().create_timer(smoke.lifetime + 0.1).timeout.connect(smoke.queue_free)
+	else:
+		smoke.queue_free()
 
 
 ## Confetti burst over the car.
 func celebrate(token: CarToken) -> void:
 	Fx.confetti(fx_layer, token.position)
-	if time_scale > 0.0:
+	if time_scale > 0.0 and host.is_inside_tree():
 		await host.get_tree().create_timer(1.0 * time_scale).timeout
 
 
@@ -135,7 +139,28 @@ static func _spot_for(i: int, count: int, spots: Array[int], current: float) -> 
 	return current
 
 
+## Fades [param token] to [param alpha].
+func fade(token: CarToken, alpha: float, seconds: float) -> void:
+	var from := token.modulate.a
+	await _run(seconds, func(t: float) -> void: token.modulate.a = lerpf(from, alpha, t))
+
+
+## Ends every running animation at once (the board leaves the tree): the
+## awaiting coroutines finish instead of staying suspended forever (a killed
+## tween never emits `finished`, which would keep the track model alive).
+func finish_all() -> void:
+	for tw in _running.duplicate():
+		if tw.is_valid() and tw.is_running():
+			tw.custom_step(1.0e6)
+	_running.clear()
+
+
 func _run(duration: float, step: Callable) -> void:
+	if not host.is_inside_tree():
+		step.call(1.0)
+		return
 	var tw := host.create_tween()
 	tw.tween_method(step, 0.0, 1.0, duration)
+	_running.append(tw)
 	await tw.finished
+	_running.erase(tw)

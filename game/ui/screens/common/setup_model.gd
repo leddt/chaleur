@@ -30,7 +30,7 @@ func load_seats(last: Array) -> void:
 			continue
 		var e := d as Dictionary
 		var color := int(e.get("color_index", seats.size()))
-		if color < 0 or color >= Look.player_color_count() or _color_used(color):
+		if color < 0 or color >= Palette.player_color_count() or _color_used(color):
 			color = free_color()
 		seats.append(_seat(str(e.get("name", "")).strip_edges(), color,
 				"bot" if str(e.get("kind", "human")) == "bot" else "human", int(e.get("bot_level", SeatInfo.BALANCED))))
@@ -73,7 +73,7 @@ func set_seat(i: int, key: String, value: Variant) -> void:
 
 ## Next colour not used by another seat (wraps around).
 func cycle_color(i: int) -> int:
-	var n := Look.player_color_count()
+	var n := Palette.player_color_count()
 	var c := int(seats[i]["color_index"])
 	for step in range(1, n + 1):
 		var cand := (c + step) % n
@@ -84,7 +84,7 @@ func cycle_color(i: int) -> int:
 
 
 func free_color() -> int:
-	for c in Look.player_color_count():
+	for c in Palette.player_color_count():
 		if not _color_used(c):
 			return c
 	return 0

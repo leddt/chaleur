@@ -5,16 +5,16 @@ const Data := preload("res://ui/kit/demo/kit_demo_data.gd")
 
 
 func test_look_palette_and_player_colours() -> void:
-	assert_eq(Look.player_color_count(), 6)
+	assert_eq(Palette.player_color_count(), 6)
 	var semantic := [Look.HEAT, Look.COOLDOWN, Look.STRESS, Look.WARNING, Look.DANGER, Look.SUCCESS]
-	for i in Look.player_color_count():
-		var c := Look.player_color(i)
+	for i in Palette.player_color_count():
+		var c := Palette.player_color(i)
 		for s: Color in semantic:
 			var distance := Vector3(c.r - s.r, c.g - s.g, c.b - s.b).length()
 			assert_gt(distance, 0.15, "seat %d too close to a semantic colour" % i)
-		for j in range(i + 1, Look.player_color_count()):
-			assert_ne(c, Look.player_color(j))
-	assert_eq(Look.player_color(6), Look.player_color(0), "wraps")
+		for j in range(i + 1, Palette.player_color_count()):
+			assert_ne(c, Palette.player_color(j))
+	assert_eq(Palette.player_color(6), Palette.player_color(0), "wraps")
 	assert_true(Look.FS_XS >= 14, "minimum font size")
 	assert_not_null(Look.theme)
 	assert_true(Look.theme.has_stylebox(&"normal", &"PrimaryButton"))

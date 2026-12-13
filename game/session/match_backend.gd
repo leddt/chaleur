@@ -28,6 +28,16 @@ signal events_published(events: Array[Dictionary])
 signal command_refused(player: int, result: CmdResult)
 
 
+## Emits [signal events_published] (subclasses call this, never emit directly).
+func _publish(events: Array[Dictionary]) -> void:
+	events_published.emit(events)
+
+
+## Emits [signal command_refused] (asynchronous backends).
+func _refuse(player: int, result: CmdResult) -> void:
+	command_refused.emit(player, result)
+
+
 ## Players whose private information this device may see.
 func device_viewers() -> Array[int]:
 	return []

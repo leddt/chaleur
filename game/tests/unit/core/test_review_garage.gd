@@ -46,12 +46,25 @@ func test_slipstream_boost_can_be_declined() -> void:
 	assert_eq(int(F.of_type(r.events, "slipstream")[0]["distance"]), 2)
 
 
-func test_slipstream_boost_taken_by_default() -> void:
+## The boost is never automatic: a slipstream command without `boost` moves
+## the plain 2 spaces and leaves every Slipstream symbol unused.
+func test_slipstream_boost_not_taken_by_default() -> void:
 	var t := G.turn(["upg_15_rpm"], [], 6, 8, [], 11)
 	var e: RaceEngine = t["e"]
 	e.submit(0, {"type": "end_react"})
-	assert_true(e.submit(0, {"type": "slipstream", "use": true, "boost": true}).ok)
-	assert_eq(e.state.player(0).progress, 14, "boost taken: 2 + 2 spaces")
+	var r := e.submit(0, {"type": "slipstream", "use": true})
+	assert_true(r.ok)
+	assert_eq(e.state.player(0).progress, 12, "no boost asked: plain 2 spaces")
+	assert_eq(G.used(r.events, SymbolKind.SLIPSTREAM), [], "no Slipstream symbol used")
+
+
+func test_slipstream_boost_taken_when_asked() -> void:
+	for boost: Variant in [2, true]:
+		var t := G.turn(["upg_15_rpm"], [], 6, 8, [], 11)
+		var e: RaceEngine = t["e"]
+		e.submit(0, {"type": "end_react"})
+		assert_true(e.submit(0, {"type": "slipstream", "use": true, "boost": boost}).ok)
+		assert_eq(e.state.player(0).progress, 14, "boost %s: 2 + 2 spaces" % str(boost))
 
 
 ## Two Slipstream boost cards in play: each symbol is optional on its own, so

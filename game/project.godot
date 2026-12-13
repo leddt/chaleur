@@ -5,6 +5,7 @@ config_version=5
 
 config/name="Chaleur"
 config/description="Course automobile de cartes — adaptation numérique de Heat: Pedal to the Metal"
+config/version="2.0.0"
 run/main_scene="res://ui/screens/boot.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://icon.svg"

@@ -14,7 +14,7 @@ presentation (director beats, UI kit), never by parsing logs. Buses (`bus_layout
 | `Sfx.engine_rev(speed: int) -> bool` | `car_move` pitched/louder with speed (0..16+). |
 | `Sfx.stop(&"cue", fade := 0.0)` | Stops (or fades) every voice of a cue, e.g. `podium` when leaving results. |
 | `Sfx.start_ambience(fade := 2.0)` / `stop_ambience(fade := 2.0)` / `is_ambience_playing()` | Looping `crowd_loop` on `Ambience`. |
-| `Sfx.bind_button(button, press_cue := &"ui_click", hover := true)` | For the UI kit: click on press, `ui_hover` on mouse-over of enabled buttons. Idempotent. |
+| `Sfx.bind_button(button, press_cue := &"ui_click", hover := true)` | For plain `Button`s: click on press, `ui_hover` on mouse-over of enabled buttons. Idempotent. `KitButton` plays the same cues itself (via `KitFx.sfx`). |
 
 Cues (binding names, defaults in `sfx_catalog.gd`: bus, volume, pitch variation, min interval,
 max voices): `ui_click ui_hover ui_confirm ui_back ui_error card_select card_deselect card_play

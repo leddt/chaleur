@@ -123,15 +123,28 @@ func _footer() -> Control:
 	var bar := Ui.panel(&"Raised", 12)
 	var row := Ui.hbox(12)
 	bar.add_child(row)
-	row.add_child(Ui.label(Txt.UI.SETUP_SEED_SHORT, &"", Look.FS_M))
+	# The seed is an expert option: folded behind « Options avancées ».
+	var seed_label := Ui.label(Txt.UI.SETUP_SEED_SHORT, &"", Look.FS_M)
 	seed_edit = LineEdit.new()
 	seed_edit.placeholder_text = Txt.UI.SETUP_SEED_RANDOM
 	seed_edit.custom_minimum_size = Vector2(130, 0)
 	seed_edit.tooltip_text = Txt.UI.SETUP_SEED_HINT
+	seed_edit.text = model.seed_text
 	seed_edit.text_changed.connect(func(t: String) -> void:
 		model.seed_text = t
 		_refresh())
+	var advanced := KitButton.make(Txt.UI.SETUP_ADVANCED, KitButton.Variant.GHOST, &"settings")
+	advanced.tooltip_text = Txt.UI.SETUP_SEED_HINT
+	advanced.toggle_mode = true
+	advanced.toggled.connect(func(on: bool) -> void:
+		seed_label.visible = on
+		seed_edit.visible = on)
+	row.add_child(advanced)
+	row.add_child(seed_label)
 	row.add_child(seed_edit)
+	advanced.button_pressed = model.seed_text.strip_edges() != ""
+	seed_label.visible = advanced.button_pressed
+	seed_edit.visible = advanced.button_pressed
 	_status_icon = Ui.icon(&"info", 22, Look.TEXT_MUTED)
 	row.add_child(_status_icon)
 	_status = Ui.label("", &"", Look.FS_M)

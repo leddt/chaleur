@@ -147,7 +147,7 @@ func test_host_can_hand_a_waited_seat_to_a_computer_later() -> void:
 		return not found.is_empty(), 5.0)
 	assert_false(found.is_empty(), "drop modal")
 	found[0].wait_button.pressed.emit()  # "Attendre"
-	await wait_frames(3)
+	await wait_physics_frames(3)
 	assert_eq(Net.dropped_seats(), [1] as Array[int], "still waited for")
 	var action = screen.hud.action
 	await wait_until(func() -> bool: return action.primary_button().visible \
@@ -155,7 +155,7 @@ func test_host_can_hand_a_waited_seat_to_a_computer_later() -> void:
 	assert_eq(action.primary_button().text, Txt.Net.DROP_HAND_OVER, "takeover offered after Attendre")
 	assert_eq((action.get(&"_title") as Label).text, Txt.Net.offline_title(["Max"]))
 	action.primary_button().pressed.emit()
-	await wait_frames(2)
+	await wait_physics_frames(2)
 	assert_true(Session.seat(1).is_bot(), "a computer drives Max's car")
 	assert_eq(Net.dropped_seats(), [] as Array[int])
 	Net.drop_timeout = 30.0

@@ -79,9 +79,11 @@ static func _sum(syms: Array[Dictionary], mask: int) -> int:
 	return total
 
 
-## Requested boost of a command: true/absent = largest, false = none, int = exact.
+## Requested boost of a command: absent/false = none (plain 2 spaces), int =
+## exact extra spaces, true = explicitly every symbol (largest boost). Each
+## boost symbol is optional, so nothing is boosted unless asked for.
 static func requested_boost(state: RaceState, cmd: Dictionary) -> int:
-	var b: Variant = cmd.get("boost", true)
+	var b: Variant = cmd.get("boost", false)
 	if b is bool:
 		return max_boost(state) if b else 0
 	return int(b)
@@ -120,15 +122,15 @@ static func enter(_state: RaceState) -> bool:
 
 
 ## `{"type": "slipstream", "use": bool, "boost"?: bool | int}` — `boost`:
-## true/absent = largest available boost, false = plain 2, int = one of
-## boost_choices (exact extra spaces).
+## absent/false = plain 2, int = one of boost_choices (exact extra spaces),
+## true = largest available boost.
 static func validate(state: RaceState, p: int, cmd: Dictionary) -> CmdResult:
 	var r := TurnGate.check(state, p, RaceStep.SLIPSTREAM)
 	if not r.ok:
 		return r
 	if not cmd.get("use") is bool:
 		return CmdResult.fail(&"bad_args")
-	var b: Variant = cmd.get("boost", true)
+	var b: Variant = cmd.get("boost", false)
 	if not (b is bool or b is int or (b is float and float(b) == floorf(float(b)))):
 		return CmdResult.fail(&"bad_args")
 	if not b is bool and bool(cmd["use"]):

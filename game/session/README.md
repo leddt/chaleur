@@ -8,8 +8,8 @@ for local and online play (DESIGN §5.1). Layering:
 | File | Role |
 |---|---|
 | `session.gd` | the autoload: online matches (extends `session_local.gd`) |
-| `session_local.gd` | lifecycle, commands, bot pump, save (extends `session_view.gd`) |
-| `session_view.gd` | signals, state, every read query |
+| `session_local.gd` | match signals, lifecycle, commands, bot pump, save flags (extends `session_view.gd`) |
+| `session_view.gd` | state, every read query |
 | `match_setup.gd` | seat/config validation for `start_local` |
 | `seat_info.gd` ★`SeatInfo` | a seat: `name`, `color_index`, `kind` (`HUMAN`/`BOT`/`REMOTE`), `bot_level` |
 | `match_backend.gd` ★`MatchBackend` | interface of "where the engine runs" |

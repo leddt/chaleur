@@ -7,15 +7,17 @@ extends PanelContainer
 ## [codeblock]
 ## tracker.set_round(4, 2, 3)
 ## tracker.set_plan_mode()                       # steps 1–2 active
-## tracker.set_actor("Léa", Look.player_color(0))
+## tracker.set_actor("Léa", Palette.player_color(0))
 ## tracker.set_steps([{"status": "done"}, {"status": "done"}, {"status": "active"},
-##     {"status": "skipped", "reason": "Seule la dernière voiture…"}, ...])
+##     {"status": "skipped", "reason": "Pas en queue de peloton"}, ...])
 ## tracker.set_step("SLIPSTREAM", "skipped", Txt.reason("no_car_ahead"))
 ## [/codeblock]
 ## The active step pulses; skipped steps are struck through with their reason
 ## as tooltip; done steps get a check. [member compact] shows only the active name.
 
 const StepPill := preload("res://ui/kit/step_pill.gd")
+## Compact bar: longer acting-player names end with "…" (race top bar fits 1280 px).
+const COMPACT_NAME_CHARS := 7
 
 ## Show only numbers for non-active steps (narrow layouts).
 @export var compact: bool = false:
@@ -79,7 +81,10 @@ func set_round(round_number: int, lap: int, laps: int) -> void:
 ## Shows the acting player (empty name hides it). The colour also tints the active step.
 func set_actor(actor_name: String, color: Color = Look.MUSTARD) -> void:
 	_actor_box.visible = actor_name != ""
-	_actor_name.text = actor_name
+	var short := compact and actor_name.length() > COMPACT_NAME_CHARS + 1
+	_actor_name.text = actor_name.left(COMPACT_NAME_CHARS) + "…" if short else actor_name
+	_actor_name.tooltip_text = actor_name if short else ""
+	_actor_name.mouse_filter = Control.MOUSE_FILTER_PASS if short else Control.MOUSE_FILTER_IGNORE
 	_actor_dot.color = color
 	_accent = color
 	for pill: StepPill in _pills:
@@ -123,7 +128,7 @@ func _apply(i: int, status: String, reason: String) -> void:
 	var key := Txt.STEPS[i]
 	var head := Txt.step_title(key)
 	if status == "skipped":
-		pill.tooltip_text = "%s — sautée\n%s" % [head, reason if reason != "" else Txt.reason("nothing_to_do")]
+		pill.tooltip_text = Txt.step_skipped_tooltip(key, reason)
 	else:
 		pill.tooltip_text = "%s\n%s" % [head, Txt.step_description(key)]
 

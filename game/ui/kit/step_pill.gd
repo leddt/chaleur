@@ -46,7 +46,7 @@ func _draw() -> void:
 		"active":
 			draw_circle(c, r + 3.0 + 3.0 * pulse, Color(accent, 0.22 * (1.0 - pulse) + 0.08))
 			draw_circle(c, r, accent)
-			_draw_number(c, Look.text_on(accent))
+			_draw_number(c, Palette.text_on(accent))
 		"done":
 			draw_circle(c, r, Look.SURFACE_TOP)
 			var px := 14

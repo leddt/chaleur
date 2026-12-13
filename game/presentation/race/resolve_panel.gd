@@ -18,10 +18,12 @@ var current_mode := ""
 var _opts: Dictionary = {}
 var _discardable: Array = []
 var _gear := 0
+var _ghost_hint: Label
 
 
 func _init(p_hud: RaceHud) -> void:
 	hud = p_hud
+	ChecklistRow.mandatory_text = R.MANDATORY.to_upper()
 	hud.cockpit.hand.selection_changed.connect(func(_ids: Array[String]) -> void:
 		if current_mode == "discard":
 			_sync_discard())
@@ -80,7 +82,7 @@ func _open_checklist(step: String, color: Color) -> void:
 	hud.action.show_header(R.step_eyebrow(step), str(t[0]), str(t[1]), color)
 	_speed_line()
 	var card_name := func(id: String) -> String: return Txt.card_label(Session.card_face(id))
-	for row: Dictionary in ChecklistModel.rows(_opts, card_name, _gear):
+	for row: Dictionary in ChecklistModel.by_priority(ChecklistModel.rows(_opts, card_name, _gear)):
 		hud.action.add_body(_make_row(row, color))
 	ResolveForecast.show(hud, player, _opts, current_mode)
 	var prim := ChecklistModel.primary(_opts)
@@ -159,7 +161,7 @@ func _open_slipstream(color: Color) -> void:
 			button.pressed.connect(func() -> void: perform(cmd))
 			hud.action.add_body(button)
 		_hover_slip(button, int(ch["boost"]), int(ch["distance"]))
-	hud.action.add_line(R.ghost_hint(int(choices[0]["distance"]) if not choices.is_empty() else 2), Look.SLIPSTREAM, Look.FS_S, &"eye")
+	_ghost_hint = hud.action.add_line(R.ghost_hint(int(choices[0]["distance"]) if not choices.is_empty() else 2), Look.SLIPSTREAM, Look.FS_S, &"eye")
 	hud.action.set_secondary(R.ACTION_SLIPSTREAM_NO, func() -> void: perform({"type": "slipstream", "use": false}), &"cross")
 	if not choices.is_empty():
 		_show_slip(int(choices[0]["boost"]), int(choices[0]["distance"]))
@@ -172,6 +174,8 @@ func _hover_slip(button: Control, boost: int, distance: int) -> void:
 
 
 func _show_slip(boost: int, distance: int) -> void:
+	if is_instance_valid(_ghost_hint):
+		_ghost_hint.text = R.ghost_hint(distance)
 	_ghost(ResolveForecast.slipstream(hud, player, boost, distance))
 
 

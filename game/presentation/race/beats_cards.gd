@@ -3,6 +3,14 @@ extends "res://presentation/race/beats_base.gd"
 ## draws, Garage symbols. Every consequence is shown where it happens: in
 ## the "Cartes jouées" strip, the cockpit counters and the hand.
 
+## Sound of a card flipped from the deck, by cause (others: card_flip).
+const _FLIP_CUES := {"stress": &"stress", "boost": &"boost", "plus": &"card_flip"}
+## Sound of a Garage symbol used, by kind (others: card_play).
+const _SYMBOL_CUES := {
+	"salvage": &"card_shuffle", "reduce_stress": &"card_discard", "scrap": &"card_discard",
+	"accelerate": &"boost", "adjust_limit": &"card_play", "slipstream": &"slipstream", "cooldown": &"cooldown",
+}
+
 
 func beat_cards_revealed(ev: Dictionary) -> void:
 	var p := int(ev.get("p", -1))
@@ -21,7 +29,7 @@ func beat_flip(ev: Dictionary) -> void:
 	var cause := str(ev.get("cause", ""))
 	var result: Variant = ev.get("result")
 	var discarded: Array = ev.get("discarded", [])
-	sfx(&"stress" if cause == "stress" else &"boost")
+	sfx(_FLIP_CUES.get(cause, &"card_flip"))
 	caption(ev)
 	if hand_shown(p) and not discarded.is_empty() and not instant():
 		await CardFly.fly_many(hud.fx_layer, discarded, hud.cockpit.deck_center(), hud.cockpit.discard_center(),
@@ -44,6 +52,7 @@ func beat_speed_total(ev: Dictionary) -> void:
 
 func beat_speed_chosen(ev: Dictionary) -> void:
 	hud.strip.mark_chosen(str(ev.get("card", "")), int(ev.get("speed", 0)))
+	sfx(&"card_select")
 	caption(ev)
 	await wait(0.35)
 
@@ -77,6 +86,7 @@ func beat_cooldown(ev: Dictionary) -> void:
 
 
 func beat_cost_paid(ev: Dictionary) -> void:
+	sfx(&"heat_pay")
 	caption(ev)
 	await wait(0.3)
 
@@ -144,13 +154,16 @@ func beat_cluttered(ev: Dictionary) -> void:
 func beat_symbol_used(ev: Dictionary) -> void:
 	var p := int(ev.get("p", -1))
 	var kind := str(ev.get("kind", ""))
+	# A "+" already showed its card (and caption) in the `flip` beat before it.
+	if kind == "plus":
+		for c: Variant in ev.get("results", []):
+			if c is Dictionary and not hud.strip.has_card(str((c as Dictionary).get("id", ""))):
+				hud.strip.add_flipped(c, not instant())
+		sync_counters()
+		return
 	caption(ev)
+	sfx(_SYMBOL_CUES.get(kind, &"card_play"))
 	match kind:
-		"plus":
-			for c: Variant in ev.get("results", []):
-				if c is Dictionary:
-					hud.strip.add_flipped(c, not instant())
-			sfx(&"card_flip")
 		"scrap":
 			if is_cockpit(p) and not instant():
 				await CardFly.fly_many(hud.fx_layer, ev.get("cards", []), hud.cockpit.deck_center(),
@@ -168,9 +181,13 @@ func beat_symbol_used(ev: Dictionary) -> void:
 
 
 func beat_refresh(ev: Dictionary) -> void:
+	sfx(&"card_play")
 	caption(ev, R.REFRESH_CAPTION)
 	await wait(0.2)
 
 
-func beat_refresh_toggled(_ev: Dictionary) -> void:
-	pass
+## Refresh switched on / off: a click and a short caption (the row changes too).
+func beat_refresh_toggled(ev: Dictionary) -> void:
+	sfx(&"card_select" if bool(ev.get("on", true)) else &"card_deselect")
+	caption(ev, R.refresh_toggled_caption(bool(ev.get("on", true))))
+	await wait(0.15)

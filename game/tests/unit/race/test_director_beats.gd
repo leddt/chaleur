@@ -43,7 +43,7 @@ func before_each() -> void:
 	add_child_autofree(hud)
 	hud.board.set_track(TrackLibrary.load("limoilou"))
 	for i in 3:
-		hud.board.add_car(i, Look.player_color(i), i + 1)
+		hud.board.add_car(i, Palette.player_color(i), i + 1)
 	hud.board.place_cars({0: {"progress": 5, "spot": 0}, 1: {"progress": 4, "spot": 1}, 2: {"progress": 2, "spot": 0}})
 	director = Director.new()
 	director.pace = 0.0
@@ -51,7 +51,7 @@ func before_each() -> void:
 	ctx = Ctx.new()
 	beats = RaceBeats.new()
 	var names: Array[String] = ["Léa", "Max", "Zoé"]
-	var colors: Array[Color] = [Look.player_color(0), Look.player_color(1), Look.player_color(2)]
+	var colors: Array[Color] = [Palette.player_color(0), Palette.player_color(1), Palette.player_color(2)]
 	beats.setup(hud, director, ctx, names, colors)
 	director.beats = beats
 	hud.standings.setup(names, colors, [&"human", &"bot", &"bot"])
@@ -160,7 +160,7 @@ func test_animated_beats_and_skip() -> void:
 	director.pace = 6.0
 	var events: Array = [_sample("cards_revealed"), _sample("flip"), _sample("move"), _sample("heat_paid"), _sample("corner")]
 	director.enqueue(events)
-	await wait_frames(3)
+	await wait_physics_frames(3)
 	assert_true(director.is_busy())
 	director.skip()
 	assert_true(director.instant(), "skipping makes the rest instant")
@@ -185,7 +185,7 @@ func test_skip_while_idle_is_sticky() -> void:
 func test_hold_pauses_between_beats() -> void:
 	director.held = true
 	director.enqueue([_sample("speed_total")])
-	await wait_frames(4)
+	await wait_physics_frames(4)
 	assert_true(director.is_busy(), "held: nothing played")
 	director.held = false
 	await wait_for_signal(director.drained, 3.0)

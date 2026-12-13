@@ -70,14 +70,6 @@ static func is_seen(key: String) -> bool:
 	return _seen.has(key)
 
 
-## Forgets every seen hint (tests / settings).
-static func reset_seen() -> void:
-	_seen.clear()
-	_loaded = true
-	var cfg := ConfigFile.new()
-	cfg.save(PATH)
-
-
 static func _mark_seen(key: String) -> void:
 	_load()
 	_seen[key] = true

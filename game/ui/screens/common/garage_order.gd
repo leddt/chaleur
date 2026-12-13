@@ -42,7 +42,7 @@ func set_state(round_number: int, rounds: int, order: Array, picked: Array[int],
 
 func _chip(p: int, current: bool, done: bool) -> Control:
 	var s := Session.seat(p)
-	var color := Look.player_color(s.color_index) if s != null else Look.MUSTARD
+	var color := Palette.player_color(s.color_index) if s != null else Look.MUSTARD
 	var chip := PanelContainer.new()
 	var sb := StyleBoxFlat.new()
 	sb.set_corner_radius_all(Look.RADIUS_S)
@@ -59,6 +59,6 @@ func _chip(p: int, current: bool, done: bool) -> Control:
 	if done:
 		row.add_child(Ui.icon(&"check", 14, Look.SUCCESS))
 	var driver := s.name if s != null else "?"
-	var l := Ui.label(driver, &"", Look.FS_S, Look.text_on(color) if current else (Look.TEXT_MUTED if done else Look.TEXT))
+	var l := Ui.label(driver, &"", Look.FS_S, Palette.text_on(color) if current else (Look.TEXT_MUTED if done else Look.TEXT))
 	row.add_child(l)
 	return chip

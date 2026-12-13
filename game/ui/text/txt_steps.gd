@@ -36,12 +36,23 @@ const _DESCRIPTIONS := {
 	"SHIFT": "Monte ou descends d'un rapport gratuitement, ou de deux en payant 1 Chaleur.",
 	"PLAY": "Pose face cachée autant de cartes que ton rapport.",
 	"REVEAL": "Les cartes sont révélées : le Stress se résout, puis la voiture avance de sa Vitesse.",
-	"ADRENALINE": "La dernière voiture gagne +1 case et +1 refroidissement à utiliser en Réaction.",
+	"ADRENALINE": "La dernière voiture (les deux dernières si la course a commencé avec 5 voitures ou plus) gagne +1 case et +1 refroidissement à utiliser en Réaction.",
 	"REACT": "Refroidis, boost, Adrénaline et symboles d'améliorations, dans l'ordre de ton choix.",
 	"SLIPSTREAM": "Juste derrière ou à côté d'une voiture ? Tu peux avancer de 2 cases de plus.",
 	"CORNER": "Chaque virage franchi trop vite coûte de la Chaleur ; sans assez de Chaleur, c'est le tête-à-queue.",
 	"DISCARD": "Défausse les cartes de ta main dont tu ne veux plus (jamais Chaleur ni Stress).",
 	"REPLENISH": "Tes cartes jouées vont à la défausse et tu complètes ta main à 7 cartes.",
+}
+
+## Third-person variants, while another seat (bot, remote) plays.
+const _OTHER_DESCRIPTIONS := {
+	"SHIFT": "Chaque pilote monte ou descend d'un rapport gratuitement, ou de deux en payant 1 Chaleur.",
+	"PLAY": "Chaque pilote pose face cachée autant de cartes que son rapport.",
+	"ADRENALINE": "La dernière voiture (les deux dernières si la course a commencé avec 5 voitures ou plus) gagne +1 case et +1 refroidissement.",
+	"REACT": "Le pilote refroidit, booste ou utilise ses symboles, dans l'ordre de son choix.",
+	"SLIPSTREAM": "Juste derrière ou à côté d'une voiture, le pilote peut avancer de 2 cases de plus.",
+	"DISCARD": "Le pilote défausse les cartes de sa main dont il ne veut plus (jamais Chaleur ni Stress).",
+	"REPLENISH": "Ses cartes jouées vont à la défausse et le pilote complète sa main à 7 cartes.",
 }
 
 const _ALIASES := {
@@ -79,6 +90,10 @@ static func long_name(step: Variant) -> String:
 	return _LONG_NAMES.get(key(step), "Étape")
 
 
-## One-sentence French description.
-static func description(step: Variant) -> String:
-	return _DESCRIPTIONS.get(key(step), "Étape du tour.")
+## One-sentence French description, addressed to the player ("tu"), or in
+## the third person when [param own] is false (another seat is playing).
+static func description(step: Variant, own: bool = true) -> String:
+	var k := key(step)
+	if not own and _OTHER_DESCRIPTIONS.has(k):
+		return _OTHER_DESCRIPTIONS[k]
+	return _DESCRIPTIONS.get(k, "Étape du tour.")

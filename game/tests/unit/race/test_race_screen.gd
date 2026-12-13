@@ -36,9 +36,9 @@ func _open() -> Node:
 func _wait_over(seconds: float) -> void:
 	var t := 0.0
 	while not _over and t < seconds:
-		await wait_frames(10)
+		await wait_physics_frames(10)
 		t += 10.0 / 60.0
-	await wait_frames(2)
+	await wait_physics_frames(2)
 
 
 func test_all_bot_race_runs_to_the_end() -> void:
@@ -69,13 +69,13 @@ func test_hot_seat_race_through_the_ui() -> void:
 func _wait_seconds_until_over(limit: float) -> void:
 	var start := Time.get_ticks_msec()
 	while not _over and Time.get_ticks_msec() - start < limit * 1000.0:
-		await wait_frames(5)
+		await wait_physics_frames(5)
 
 
 ## Plays the scripted humans through the screen API (what a click would do).
 func _on_input(kind: String, p: int) -> void:
 	_inputs[kind] = int(_inputs.get(kind, 0)) + 1
-	await wait_frames(1)
+	await wait_physics_frames(1)
 	if not is_instance_valid(_screen):
 		return
 	match kind:

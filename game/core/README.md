@@ -121,7 +121,7 @@ Spot 0 is on the Race Line. Positions are `{"progress": int, "spot": int}`.
 | `boost` | – | REACT, once |
 | `adrenaline` | – | REACT, once, Adrenaline holders only (+1 space, +1 Speed) |
 | `end_react` | – | REACT |
-| `slipstream` | `use:bool`, `boost?:bool|int` (true/absent = largest boost, false = plain 2, int = one of `boost_choices`) | SLIPSTREAM |
+| `slipstream` | `use:bool`, `boost?:bool|int` (absent/false/0 = plain 2, int = one of `boost_choices`, true = largest boost; never boosted unless asked) | SLIPSTREAM |
 | `discard` | `cards:[ids]` (may be empty) | DISCARD |
 | `draft_pick` | `card:String` (market card id) | DRAFT, your pick |
 | `garage_ready` | – | GARAGE_REVIEW, once |
@@ -414,12 +414,15 @@ Step 3, REVEAL stages: reveal cards → Stress flips → **"+" flips** (one flip
   until a Speed card (cause `fallback`) replaces it. A payable cost is forced:
   the race waits for `pay_cost` (cooldown allowed first). A card's own symbols
   (e.g. its Cooldown) become available only once its cost is paid.
-- **Scrap (D7)** after the "+" flips. **ASL** only once Heat is settled.
+- **Scrap (D7)** after the "+" flips, automatically at reveal (before the move
+  and before React). Accepted simplification: the advanced rules let the player
+  order React symbols freely, so a Boost could in theory precede a Scrap; the
+  engine always scraps first. **ASL** only once Heat is settled.
 - **Cooldown symbols** raise the turn's cooldown quota (gear + Adrenaline +
   symbols, one `cooldown` per Heat card). A symbol counts as used when a
   cooldown is attributed to it (the first unused Cooldown symbol takes each
   cooldown).
-- **Slipstream boost (D12, optional per symbol)**: the rules say the 2 Spaces "may be increased by #"; each Slipstream symbol in play is optional on its own. `options.actions.slipstream.boost_choices` lists the reachable extra totals (subset sums staying before the finish line); the command `{"type":"slipstream","use":true,"boost":N}` uses exactly the symbols summing to N (fewest symbols), the others stay unused. `boost:false` = plain 2, `true`/absent = largest.
+- **Slipstream boost (D12, optional per symbol)**: the rules say the 2 Spaces "may be increased by #"; each Slipstream symbol in play is optional on its own. `options.actions.slipstream.boost_choices` lists the reachable extra totals (subset sums staying before the finish line); the command `{"type":"slipstream","use":true,"boost":N}` uses exactly the symbols summing to N (fewest symbols), the others stay unused. Absent `boost` or `boost:false` = plain 2 (no symbol used); `boost:true` = largest. Bots always send the int they chose.
 - **Refresh**: optional and off by default (never automatic): `use_symbol {"on": true}` to choose it, `{"on": false}` to change one's mind; used at
   `end_react`; the card goes on top of the draw deck in step 9 (and is usually
   drawn right back).

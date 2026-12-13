@@ -124,7 +124,7 @@ func _wait_over(limit: float, watch: Callable = Callable()) -> void:
 	while not _over and Time.get_ticks_msec() - start < limit * 1000.0:
 		if watch.is_valid():
 			watch.call()
-		await wait_frames(3)
+		await wait_physics_frames(3)
 
 
 func _note_waiting() -> void:
@@ -159,7 +159,7 @@ func test_client_refusal_unlocks_with_the_reason() -> void:
 	screen.online.awaiting = true
 	Session.command_refused.emit(1, CmdResult.fail(&"already_planned"))
 	assert_false(screen.input_locked())
-	await wait_frames(2)
+	await wait_physics_frames(2)
 	assert_not_null(_find_label(get_tree().root.get_node(^"KitToastStack"), Txt.reason(&"already_planned")),
 			"toast with the French reason")
 
@@ -189,7 +189,7 @@ func test_host_sees_a_drop_and_hands_the_car_to_a_computer() -> void:
 			modal = n
 	assert_not_null(modal, "drop modal on the host")
 	modal.bot_button.pressed.emit()
-	await wait_frames(2)
+	await wait_physics_frames(2)
 	assert_true(Session.seat(1).is_bot(), "a computer drives Max's car")
 	assert_false(screen.online.watch.is_dropped(1))
 	await _wait_over(120.0)
@@ -203,7 +203,7 @@ func test_client_losing_the_host_goes_back_to_the_menu() -> void:
 	var screen := _open()
 	var routes: Array[StringName] = []
 	screen.online.watch.navigate = func(r: StringName) -> void: routes.append(r)
-	await wait_frames(10)
+	await wait_physics_frames(10)
 	host.leave()
 	var found: Array[KitModal] = []
 	await wait_until(func() -> bool:
@@ -216,7 +216,7 @@ func test_client_losing_the_host_goes_back_to_the_menu() -> void:
 	assert_not_null(_find_label(modal, Txt.Net.error("host_left")), "the host said goodbye")
 	assert_true(screen.director.held, "race held behind the modal")
 	modal.call(&"_finish", true)
-	await wait_frames(2)
+	await wait_physics_frames(2)
 	assert_eq(routes, [&"lobby"] as Array[StringName])
 
 

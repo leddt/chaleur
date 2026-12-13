@@ -72,7 +72,7 @@ static func symbol_description(kind: String, amount: int = 1) -> String:
 				return "Retourne des cartes de ta pioche jusqu'à tomber sur une carte Vitesse et ajoute sa valeur."
 			return "Fais-le %d fois : retourne des cartes jusqu'à une carte Vitesse et ajoute sa valeur." % n
 		"heat":
-			return "Obligatoire : paie %d Chaleur de ton moteur." % n
+			return "Obligatoire : paie %d Chaleur de ton moteur. Impossible de payer : la carte est défaussée sans effet et remplacée par la prochaine carte Vitesse de ta pioche." % n
 		"scrap":
 			return "Obligatoire : défausse %s du dessus de ta pioche." % _cards(n)
 		"adjust_limit":
@@ -84,11 +84,11 @@ static func symbol_description(kind: String, amount: int = 1) -> String:
 		"cooldown":
 			return "Remets jusqu'à %d Chaleur de ta main dans ton moteur." % n
 		"slipstream":
-			return "Si tu prends l'aspiration ce tour, avance de %d cases au lieu de 2." % (2 + n)
+			return "Facultatif : si tu prends l'aspiration ce tour, tu peux avancer de %d cases au lieu de 2." % (2 + n)
 		"reduce_stress":
 			return "Défausse jusqu'à %d carte%s Stress de ta main." % [n, "s" if n > 1 else ""]
 		"refresh":
-			return "En fin de tour, replace cette carte sur ta pioche au lieu de la défausser."
+			return "Facultatif (désactivé tant que tu ne l'actives pas) : en fin de tour, replace cette carte sur ta pioche au lieu de la défausser."
 		"direct_play":
 			return "Tu peux jouer cette carte directement de ta main pendant la Réaction."
 		"accelerate":

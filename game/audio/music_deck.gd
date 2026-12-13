@@ -25,6 +25,18 @@ func load_song(p_song: DynamicMusicSong, mix: DynamicMusicMix) -> void:
 	apply_mix(mix, 0.0)
 
 
+## Stops and forgets the song (streams released).
+func release() -> void:
+	if _tween != null:
+		_tween.kill()
+		_tween = null
+	stop()
+	stream = null
+	_sync = null
+	song = null
+	_gains = PackedFloat32Array()
+
+
 ## Fades every stem to its level in `mix` over `duration` seconds (linear amplitude).
 func apply_mix(mix: DynamicMusicMix, duration: float) -> void:
 	if _tween != null:

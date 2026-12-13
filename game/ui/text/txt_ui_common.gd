@@ -4,7 +4,7 @@ extends RefCounted
 
 # --- Common -------------------------------------------------------------------
 const APP_TITLE := "CHALEUR"
-const APP_TAGLINE := "Course de bolides, cartes sur table"
+const APP_TAGLINE := "Pédale su'l'coin d'la yeule"
 const BACK := "Retour"
 const CANCEL := "Annuler"
 const START := "Démarrer"

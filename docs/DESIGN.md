@@ -5,7 +5,7 @@ Ground-up rewrite of `/home/david/code/heat` (v1). Same board-game rules (Heat: 
 ## 0. Ground rules
 
 - Godot **4.7.2**, GDScript, GL Compatibility renderer. Project in `game/`. Base viewport 1280×720, `canvas_items` stretch, `expand` aspect (UI must hold from 1280×720 up to 2560×1440 and ultrawide).
-- **Always run Godot through `tools/godot.sh`** (flock-serialized; several agents share the project). Tests: `tools/test.sh [subdir]` (GUT 9.7.1, tests in `game/tests/unit/<area>/test_*.gd`).
+- **Always run Godot through `tools/godot.sh`** (only imports are serialized, so runs can be parallel; silent). Off-screen renders: `tools/shot.sh`; jump to a race moment: `--scenario=<name>` (see `game/session/scenarios/README.md`). Tests: `tools/test.sh [subdir]` (GUT 9.7.1, tests in `game/tests/unit/<area>/test_*.gd`).
 - Static typing everywhere (`var x: int`, typed arrays, return types). No untyped `Dictionary` soup across module boundaries except the documented wire formats (commands/events/snapshots), which are dictionaries **by design** (serializable, network-safe) and whose keys are documented here.
 - Code, identifiers, comments: English. **All player-facing text: French (Québec-friendly, but standard French terms).** No English or internal ids ever reach the screen. Player-facing strings live in `ui/text/` (see §6) — never hard-code French in core.
 - Layering (arrows = "may depend on"): `presentation, ui → session → core, track`; `net → session, core`; `audio` standalone (listens to events). **`core/` depends on nothing but itself** (no Node, no scene tree, no disk I/O, no `track/`). `track/` geometry depends on nothing in core except producing a `RaceTrack` (core type).

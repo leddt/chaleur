@@ -83,8 +83,12 @@ board; with the race HUD insets (230/52/200) fit zoom gives 23–29 px and the f
 
 Player colours: `Palette.player_color(i)` (the Look autoload's class); `CarColors.color(i)` delegates to it.
 
-Demo / screenshots: `tools/godot.sh res://presentation/board/board_demo.tscn -- --shots=/abs/dir`
+Demo / screenshots (off-screen, silent, isolated user data):
+`tools/shot.sh res://presentation/board/board_demo.tscn -- --shots=/abs/dir`
 (writes 1280×720 PNGs and quits; without `--shots` it loops). Shots: `docs/shots/board/`.
 Look comparison (framings of the board-look prototypes, `docs/shots/proto/` vs
-`docs/shots/look/`) and frame-time protocol: `board_demo_look.tscn -- --out=/abs/dir` or
-`-- --perf`; shot 6 (race HUD): `board_demo_race.tscn` (see its header).
+`docs/shots/look/`) and frame-time protocol:
+`tools/shot.sh res://presentation/board/board_demo_look.tscn -- --out=/abs/dir` or
+`-- --perf`; shot 6 (race HUD): `board_demo_race.tscn` (see its header). The board
+inside a real race at a given moment: `tools/shot.sh "" -- --scenario=<name> --shots=/abs/dir`
+(`session/scenarios/README.md`).

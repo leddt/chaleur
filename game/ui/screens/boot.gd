@@ -1,9 +1,10 @@
 extends Control
 ## First scene: reads the command-line user args (session/README.md "Command
-## line"), starts a demo race / resume / direct screen if asked, else opens the
-## main menu. Shows the title while routing.
+## line"), starts a demo race / resume / direct screen / QA scenario
+## (boot_scenario.gd) if asked, else opens the main menu. Shows the title while routing.
 
 const LaunchArgs := preload("res://session/launch_args.gd")
+const BootScenario := preload("res://ui/screens/boot_scenario.gd")
 const DEFAULT_TRACK := "limoilou"
 
 
@@ -18,6 +19,19 @@ func _ready() -> void:
 func _route(opts: Dictionary) -> void:
 	var flags := {"shots_dir": str(opts["shots_dir"]), "fast": bool(opts["fast"]), "demo_humans": int(opts.get("demo_humans", 0))}
 	match str(opts["mode"]):
+		"scenario_list":
+			BootScenario.print_list()
+			get_tree().quit(0)
+			return
+		"scenario":
+			var driver := BootScenario.new()
+			driver.name = "BootScenario"
+			driver.shots_dir = str(opts["shots_dir"])
+			driver.hold = bool(opts["hold"])
+			driver.hints = bool(opts["hints"])
+			get_tree().root.add_child(driver)
+			driver.run(opts["scenarios"])
+			return
 		"demo":
 			if _start_demo(opts):
 				flags["demo"] = true

@@ -1,8 +1,7 @@
-# Chaleur
+# Chaleur - Pédale su'l'coin d'la yeule
 
-*Pédale su'l'coin d'la yeule* : adaptation numérique **non officielle**, en
-français, du jeu de société **Heat: Pedal to the Metal** (règles de base et
-module Garage). Version 2, réécrite de zéro avec Godot 4.7.
+Adaptation numérique **non officielle**, en français, du jeu de société
+**Heat: Pedal to the Metal** (règles de base et module Garage). Version 2, réécrite de zéro avec Godot 4.7.
 
 > *Heat: Pedal to the Metal* est un jeu d'Asger Harding Granerud et Daniel
 > Skjold Pedersen, publié par Days of Wonder. Chaleur est un projet de fans,

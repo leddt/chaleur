@@ -21,6 +21,7 @@ for local and online play (DESIGN §5.1). Layering:
 | `match_track.gd` | which TrackModel a match runs on (`for_start`: `track` / `track_unplayable`); documents for saves / clients (`document_of`, `for_resume`, `for_client`) |
 | `save_store.gd`, `save_codec.gd` | `user://saves/current.json`, save contents, card registry |
 | `launch_args.gd` | command-line parser used by `ui/screens/boot.gd` |
+| `scenarios/` | QA scenarios: open the game at a precise race moment (`--scenario`, see `scenarios/README.md`) |
 | `settings.gd` | the `Settings` autoload (see `audio/README.md`) |
 
 ## Starting a match
@@ -164,6 +165,9 @@ So an all-bot demo or mock screen never wipes the player's saved race.
   menu label: `Txt.UI.resume_detail(summary.track_name, round, names)`.
 - `resume() -> bool` restores the match and its stats, then
   `Router.go(Session.entry_route())`. A corrupt save is deleted (`save_invalid`).
+- `open_save_data(data, persist := false) -> bool`: the same restore from
+  save contents in memory (no disk). `persist = false` (QA scenarios) never
+  writes nor deletes the save; a finished race gets its `ranking()` back.
 - **Player tracks in saves**: the save embeds the track document
   (`track_doc`), so the race resumes on the geometry it was played on even
   if the file was edited or deleted since. The embedded document is a
@@ -273,6 +277,11 @@ tools/godot.sh -- [flags]
   --fast                 skip / shorten animations
   --scene=ROUTE          open a screen directly (params {mock = true}), e.g. --scene=results
   --resume               resume the saved race
+  --scenario=NAME[,NAME…]  open a QA scenario (scenarios/README.md); with --shots=DIR
+                         save DIR/NAME.png once settled and quit (exit 1 on failure)
+  --scenario-list        print the scenario names and quit
+  --hold                 scenario: stay open after the shots
+  --hints                scenario: keep the first-time hints (hidden by default)
 ```
 
 Demo: `Session.start_local` (all bots, levels Équilibré / Agressif / Prudent in
@@ -289,4 +298,5 @@ continuation), player tracks (`test_session_user_track.gd`: embedded document,
 edited / deleted file, `track_missing`, `track_unplayable`), stats, launch args, Router (scene change injected), online
 backends wired without network (redaction per remote viewer, seat ownership,
 malformed messages, viewer engine placeholders, takeover / restore).
-Online over real ENet: `tools/test.sh net` (net/README.md).
+Online over real ENet: `tools/test.sh net` (net/README.md). QA scenarios:
+`tools/test.sh scenarios`.

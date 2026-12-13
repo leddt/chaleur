@@ -6,17 +6,23 @@ Architecture and rules: [DESIGN.md](DESIGN.md).
 ## Requirements
 
 - Godot **4.7.2** standard build (not .NET) as `godot` on `PATH`, or `GODOT=/path/to/godot`.
-- `bash`, `flock` (util-linux), `timeout` (coreutils). `xvfb-run` for screenshots without a display.
+- `bash`, `flock` (util-linux), `timeout` (coreutils). Screenshots without a display: `gamescope`
+  (headless backend, renders on the GPU) when available, else `xvfb-run` (software GL).
 - Export only: the 4.7.2 export templates in `~/.local/share/godot/export_templates/4.7.2.stable/`
   (editor: *Editor → Manage Export Templates*), and `zip` or `python3` for packaging.
 
 ## Running Godot: `tools/godot.sh`
 
-Every Godot invocation goes through `tools/godot.sh`:
+Every Godot invocation goes through `tools/godot.sh` (never `godot` directly):
 
-- **flock-serialized** on `${TMPDIR:-/tmp}/chaleur-godot.lock`. Several agents/terminals share one
-  project and concurrent imports corrupt `game/.godot/`. A call waits while another one runs.
+- **Imports are serialized**: concurrent imports corrupt `game/.godot/`, so an import takes an
+  exclusive flock on `${TMPDIR:-/tmp}/chaleur-godot.lock`, and every other run first re-imports
+  (under the lock) only when a source file is newer than the last import, then runs **without**
+  the lock: runs proceed in parallel.
 - **Silent by default**: it passes `--audio-driver Dummy`. Set `CHALEUR_AUDIO=1` to hear the game.
+- `CHALEUR_ISOLATE=1`: a private, throwaway user-data dir (`XDG_DATA_HOME`), so parallel runs
+  never share saves, settings or player tracks, and never touch the player's own data.
+  `tools/test.sh` and `tools/shot.sh` set it.
 - `GODOT=/path/to/godot` overrides the binary (used by CI).
 - Arguments are passed to Godot after `--path game`; game flags go after `--`.
 
@@ -43,6 +49,10 @@ Parsed by `game/session/launch_args.gd` (see `game/session/README.md`), given af
 | `--fast` | Quicker pacing (instant without `--shots`) |
 | `--scene=<route>` | Open one screen directly with mock data (`setup`, `garage`, `results`, …) |
 | `--resume` | Resume the saved local race |
+| `--scenario=<name>[,<name>…]` | Open the game at a precise race moment (`game/session/scenarios/README.md`); with `--shots=DIR`: `DIR/<name>.png` once settled, then quit (exit 1 on failure) |
+| `--scenario-list` | Print the scenario names and quit |
+| `--hold` | Scenario: stay open after the shots |
+| `--hints` | Scenario: keep the first-time hints (hidden by default) |
 
 ```bash
 tools/godot.sh -- --demo-race=42 --bots=5 --track=orsainville --garage=draft --fast
@@ -52,28 +62,39 @@ tools/godot.sh -- --demo-race=42 --bots=5 --track=orsainville --garage=draft --f
 
 ```bash
 tools/test.sh            # whole GUT suite (res://tests/unit, subfolders included)
-tools/test.sh core       # one area: audio, core, net, race, screens, session, track, ui
+tools/test.sh core       # one area: a folder of game/tests/unit (core, session, scenarios, race, …)
 ```
+
+Each run gets a private user-data dir, so several suites (or a suite and renders) can run in
+parallel. The full suite takes ~2 min: run the area you touched while iterating.
 
 `tools/test.sh` imports first, then runs `addons/gut/gut_cmdln.gd … -gexit`; its exit code is GUT's
 (non-zero on failure). Tests live in `game/tests/unit/<area>/test_*.gd`, shared fixtures in
 `game/tests/support/`.
 
-## Screenshots
+## Screenshots: `tools/shot.sh`
 
-Headless rendering needs a virtual display and the OpenGL driver:
+`tools/shot.sh <res://scene.tscn or ""> -- <game args>` renders off-screen at 1280×720 (headless
+gamescope on the GPU, ~5 ms/frame; `CHALEUR_SOFTWARE=1` forces xvfb + llvmpipe;
+`CHALEUR_SHOT_SIZE=1920x1080` changes the size), silent, with a private user-data dir. Nothing
+appears on the desktop; the exit code is Godot's. Never call `xvfb-run` or `godot` directly.
 
 ```bash
-X='xvfb-run -a -s "-screen 0 1280x720x24"'
-# Race through the real UI:
-eval $X tools/godot.sh --rendering-driver opengl3 -- --demo-race=7 --bots=4 --shots=/abs/dir
+# A precise race moment (preferred for visual checks, ~2-5 s each, see scenarios/README.md):
+tools/shot.sh "" -- --scenario-list
+tools/shot.sh "" -- --scenario=corner_penalty,podium --shots=/abs/dir
 # Menu-side screens (setup, garage, results, settings, how to play…):
-eval $X tools/godot.sh --rendering-driver opengl3 res://ui/screens/common/screens_shots.tscn -- --shots=/abs/dir [--only=setup,garage]
+tools/shot.sh res://ui/screens/common/screens_shots.tscn -- --shots=/abs/dir [--only=setup,garage]
 # Online lobby / client / host race, with in-process puppets on 127.0.0.1:
-eval $X tools/godot.sh --rendering-driver opengl3 res://ui/screens/online/online_shots.tscn -- --shots=/abs/dir [--only=lobby,client,host_race]
+tools/shot.sh res://ui/screens/online/online_shots.tscn -- --shots=/abs/dir [--only=lobby,client,host_race]
+# Track list and editor:
+tools/shot.sh res://ui/screens/common/tracks_shots.tscn -- --shots=/abs/dir
+tools/shot.sh res://ui/screens/track_editor/editor_shots.tscn -- --shots=/abs/dir
 # Board only, and the UI kit catalogue:
-eval $X tools/godot.sh --rendering-driver opengl3 res://presentation/board/board_demo.tscn -- --shots=/abs/dir
-eval $X tools/godot.sh --rendering-driver opengl3 res://ui/kit/kit_demo.tscn -- --shots=/abs/dir
+tools/shot.sh res://presentation/board/board_demo.tscn -- --shots=/abs/dir
+tools/shot.sh res://ui/kit/kit_demo.tscn -- --shots=/abs/dir
+# A whole demo race (minutes: only to review pacing, not for validation):
+tools/shot.sh "" -- --demo-race=7 --bots=4 --shots=/abs/dir
 ```
 
 Reference captures are kept in `docs/shots/`.

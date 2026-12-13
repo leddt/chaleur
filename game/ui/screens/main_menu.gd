@@ -7,6 +7,8 @@ const AttractRace := preload("res://ui/screens/common/attract_race.gd")
 const MENU_WIDTH := 400.0
 
 var attract: AttractRace
+var title: KitFlameText
+var tagline: Label
 var buttons: Array[KitButton] = []
 var _menu: VBoxContainer
 
@@ -92,15 +94,16 @@ func _logo() -> Control:
 	var box := Ui.vbox(4)
 	var row := Ui.hbox(10)
 	row.add_child(Ui.icon(&"heat", 58, Look.HEAT))
-	var title := Ui.label(Txt.UI.APP_TITLE, &"Title", 76)
+	title = KitFlameText.make(Txt.UI.APP_TITLE, 76, KitFlameText.Style.TITLE)
+	title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(title)
 	box.add_child(row)
 	var kerb := KitKerb.new()
 	kerb.custom_minimum_size = Vector2(MENU_WIDTH - 20.0, 10)
 	kerb.scroll_speed = 28.0
 	box.add_child(kerb)
-	var tag := Ui.label(Txt.UI.APP_TAGLINE, &"Subheading", Look.FS_L, Look.TEXT_MUTED)
-	box.add_child(tag)
+	tagline = Ui.label(Txt.UI.APP_TAGLINE, &"Subheading", Look.FS_L, Look.TEXT_MUTED)
+	box.add_child(tagline)
 	return box
 
 

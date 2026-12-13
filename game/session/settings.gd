@@ -45,12 +45,15 @@ var fullscreen: bool:
 ## Contextual first-time hints in the race UI.
 var show_hints: bool:
 	get:
-		return _show_hints
+		return _show_hints and not hints_muted
 	set(value):
 		if value == _show_hints:
 			return
 		_show_hints = value
 		_commit(&"show_hints")
+
+## QA runs (`--scenario` shots): hide the hints for this run only, never saved.
+var hints_muted := false
 
 ## Noray relay server, "host" or "host:port". Empty by default, as in v1 (the
 ## player types it, or it is learned from a pasted share code).

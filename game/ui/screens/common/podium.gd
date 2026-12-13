@@ -9,6 +9,7 @@ const Ui := preload("res://ui/screens/common/ui_bits.gd")
 const HEIGHTS := {1: 190.0, 2: 140.0, 3: 100.0}
 const BLOCK_W := 150.0
 const GAP := 14.0
+const WINNER_MAX_W := BLOCK_W * 1.5
 
 ## [{name, color, rank}] for ranks 1..3 (fewer if fewer cars).
 var entries: Array[Dictionary] = []
@@ -38,16 +39,35 @@ func setup(p_entries: Array[Dictionary]) -> void:
 		car.scale = Vector2.ONE * 2.6
 		add_child(car)
 		_cars[rank] = car
-		var tag := Ui.label(str(e["name"]), &"Heading", Look.FS_L if rank == 1 else Look.FS_M)
-		tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		tag.custom_minimum_size = Vector2(BLOCK_W, 0)
-		tag.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		var tag: Control = winner_tag(str(e["name"])) if rank == 1 else _tag(str(e["name"]))
 		add_child(tag)
 		_tags[rank] = tag
 	_confetti = _make_confetti()
 	add_child(_confetti)
 	resized.connect(_layout.bind(1.0))
 	_layout(0.0)
+
+
+## The winner's name burns (reward moment): flames grow once the podium is up.
+## Long names shrink to fit about one and a half blocks.
+static func winner_tag(winner: String) -> KitFlameText:
+	var f := KitFlameText.make(winner, Look.FS_XL, KitFlameText.Style.WINNER)
+	while f.font_size > Look.FS_S and f.text_size().x > WINNER_MAX_W:
+		f.font_size -= 1
+	f.custom_minimum_size = f.text_size()
+	return f
+
+
+func _tag(text: String) -> Label:
+	var tag := Ui.label(text, &"Heading", Look.FS_M)
+	tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tag.custom_minimum_size = Vector2(BLOCK_W, 0)
+	tag.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	return tag
+
+
+func winner_flame() -> KitFlameText:
+	return _tags.get(1) as KitFlameText
 
 
 func _column_x(rank: int) -> float:
@@ -69,8 +89,14 @@ func _place(rank: int, t: float) -> void:
 	block.position = Vector2(x, size.y - h)
 	block.size = Vector2(BLOCK_W, maxf(h, 0.0))
 	_cars[rank].position = Vector2(x + BLOCK_W * 0.5, size.y - h - 52.0)
-	_tags[rank].position = Vector2(x, size.y - h - 128.0)
-	_tags[rank].size = Vector2(BLOCK_W, 30)
+	var tag := _tags[rank]
+	if tag is KitFlameText:
+		var ts := (tag as KitFlameText).text_size()
+		tag.position = Vector2(x + (BLOCK_W - ts.x) * 0.5, size.y - h - 102.0 - ts.y)
+		tag.size = ts
+	else:
+		tag.position = Vector2(x, size.y - h - 128.0)
+		tag.size = Vector2(BLOCK_W, 30)
 
 
 func _place_at(t: float, rank: int) -> void:
@@ -79,6 +105,9 @@ func _place_at(t: float, rank: int) -> void:
 
 ## Plays the reveal (3rd, 2nd, then the winner) and the confetti.
 func play() -> void:
+	var flame := winner_flame()
+	if flame != null:
+		flame.douse()
 	for rank: int in _blocks:
 		_cars[rank].modulate.a = 0.0
 		_tags[rank].modulate.a = 0.0
@@ -94,6 +123,8 @@ func play() -> void:
 	if _blocks.has(1):
 		_confetti.position = Vector2(_column_x(1) + BLOCK_W * 0.5, size.y - HEIGHTS[1] - 140.0)
 		_confetti.emitting = true
+	if flame != null:
+		flame.ignite(Look.motion(0.9))
 	finished.emit()
 
 

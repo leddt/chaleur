@@ -106,10 +106,23 @@ func resume() -> bool:
 		last_error = "no_save" if not save_store.exists() else "save_invalid"
 		save_store.delete()
 		return false
+	if open_save_data(data, true):
+		return true
+	if last_error == "save_invalid":
+		save_store.delete()
+	return false
+
+
+## Opens a match from save contents ([param data]: SaveCodec.encode shape)
+## without reading the disk: resume() and the QA scenarios
+## (session/scenarios/). [param persist] false: a throwaway match that never
+## writes nor deletes the save. False + last_error ("save_invalid", "track",
+## "track_missing").
+func open_save_data(data: Dictionary, persist: bool = false) -> bool:
+	last_error = ""
 	var loaded := SaveCodec.decode(data)
 	if loaded.is_empty():
 		last_error = "save_invalid"
-		save_store.delete()
 		return false
 	var picked := MatchTrack.for_resume(str(loaded["track_id"]), loaded["track_doc"])
 	last_error = str(picked["error"])
@@ -118,9 +131,11 @@ func resume() -> bool:
 	var model: TrackModel = picked["model"]
 	var engine: RaceEngine = loaded["engine"]
 	_open(_local_factory(engine), str(loaded["track_id"]), model, loaded["seats"], engine.state.config)
-	_owns_save = true
-	_persist = true
+	_owns_save = persist
+	_persist = persist
 	_stats = loaded["stats"]
 	_journal = loaded["journal"]
+	SaveCodec.remember_cards(_cards, _journal)
+	_ranking.assign(engine.state.hall_of_fame if engine.state.phase == RacePhase.FINISHED else [])
 	_after_change()
 	return true

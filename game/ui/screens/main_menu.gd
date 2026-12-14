@@ -8,7 +8,7 @@ const MENU_WIDTH := 400.0
 
 var attract: AttractRace
 var title: KitFlameText
-var tagline: Label
+var tagline: KitChromeText
 var buttons: Array[KitButton] = []
 var _menu: VBoxContainer
 
@@ -91,18 +91,17 @@ func _build_menu() -> void:
 
 
 func _logo() -> Control:
-	var box := Ui.vbox(4)
-	var row := Ui.hbox(10)
-	row.add_child(Ui.icon(&"heat", 58, Look.HEAT))
+	var box := Ui.vbox(6)
 	title = KitFlameText.make(Txt.UI.APP_TITLE, 76, KitFlameText.Style.TITLE)
-	title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(title)
-	box.add_child(row)
+	title.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	box.add_child(title)
 	var kerb := KitKerb.new()
 	kerb.custom_minimum_size = Vector2(MENU_WIDTH - 20.0, 10)
 	kerb.scroll_speed = 28.0
 	box.add_child(kerb)
-	tagline = Ui.label(Txt.UI.APP_TAGLINE, &"Subheading", Look.FS_L, Look.TEXT_MUTED)
+	# Chrome tagline spanning the kerb's full width (as in v1).
+	tagline = KitChromeText.spanning(Txt.UI.APP_TAGLINE, MENU_WIDTH - 20.0)
+	tagline.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	box.add_child(tagline)
 	return box
 

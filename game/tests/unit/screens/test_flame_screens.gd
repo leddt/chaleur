@@ -25,8 +25,12 @@ func test_main_menu_shows_tagline_and_burning_title() -> void:
 	var screen := (load("res://ui/screens/main_menu.tscn") as PackedScene).instantiate() as Control
 	add_child_autofree(screen)
 	await wait_physics_frames(2)
-	var tagline: Label = screen.get(&"tagline")
+	var tagline: KitChromeText = screen.get(&"tagline")
 	assert_eq(tagline.text, Txt.UI.APP_TAGLINE)
+	var span := (tagline.get_parent() as Control).size.x
+	assert_true(tagline.text_size().x <= span + 0.5 and tagline.text_size().x >= span - 12.0,
+		"tagline spans the logo column (%s of %s)" % [tagline.text_size().x, span])
+	assert_eq(tagline.font, Look.FONT_DISPLAY)
 	var title: KitFlameText = screen.get(&"title")
 	assert_eq(title.text, Txt.UI.APP_TITLE)
 	assert_eq(title.material_flame.get_shader_parameter(&"burn_glyph"), 1.0)

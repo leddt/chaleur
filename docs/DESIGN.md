@@ -424,3 +424,44 @@ own painters (ghost translucent as one picture).
   race_calm -21, race_tense -14.8, final_lap -14 LUFS…; `game/audio/README.md`
   "Loudness"). Stingers duck the music by 6 dB; the `Music` bus ends in a -1 dB
   hard limiter. Songs load on demand (`DynamicMusicLibrary` holds paths).
+
+## 17. Unified driver setup (authoritative over earlier setup / lobby layout notes)
+
+- **One layout.** The local setup (« Course locale ») and the online lobby use
+  the same two columns (`ui/screens/common/setup_layout.gd`, left column 400 px):
+  left, the CIRCUIT panel (`circuit_panel.gd`: name, stats, track badge in the
+  title row, « Changer », flat preview, « Tours ») then the MODULE GARAGE panel
+  (`course_panel.gd`: mode, description, card sets in a draft); right, the
+  PILOTES panel (`driver_table.gd`) closed by one footer (`setup_footer.gd`:
+  status left, secondary ghost action, primary button right). Online adds a
+  compact panel on top of the right column (`online/lobby_invite.gd`): invite
+  (share code / addresses, « Copier ») for the host, connection state for a
+  client. Six seats fit 1280×720 without scrolling; 1920×1080 scales.
+- **One driver table.** Columns: colour swatch, name, « Pilote » (type),
+  « Niveau », « Handicap », online « État », remove / kick. Header: « PILOTES ·
+  n/6 » and one « AJOUTER » group (local: Humain, Ordinateur; host: Humain,
+  Ordinateur, Place en ligne; client: none). Rows are plain dictionaries
+  (`name, color_index, kind: human|bot|remote|open, bot_level, handicap, me,
+  tag, state, edit_*, action: ""|remove|kick, action_block`) built by
+  `SetupModel.rows()` (local) and `online/lobby_seats.gd rows()` (online); a
+  cell is an input only when its `edit_*` flag is set, otherwise plain text.
+- **Flat, no card-in-card.** Only one level of surface: the column panels.
+  Rows have no border, radius or shadow, just a 1 px divider below; the
+  « toi » row has a 3 px mustard bar on the left and a light mustard tint (and
+  a « TOI » tag; a client tags the host's seat 0 « HÔTE »; the tag ends the
+  « Pilote » cell so the name keeps its width). Only the name column
+  stretches: every other cell has a fixed width equal to its column head, so
+  heads and cells line up at any window size. « Niveau » is empty for anyone
+  but a computer. The track preview is a flat well, the footer
+  a plain row under a divider. Inputs in rows use compact paddings.
+- **Online rights.** The host edits every seat but a remote player's name and
+  colour (level, handicap, kind of its own seats, card sets, colours; kick).
+  A client edits only its own name and colour: `identity` message (C→H, `name`,
+  `color`), validated by the host (name cleaned like a hello; colour must be
+  free; no other driver with that name; lobby only) then rebroadcast; refused
+  → the host resends the view to that peer with the reason (toast). The
+  client keeps its identity (`Settings.online_identity`, `Net`, entry field)
+  only once a lobby view shows it. Two drivers with the same name block the
+  start online as locally (« Deux pilotes s'appellent… »). Colour clashes
+  in a host seat list move the later seat to a free colour, as locally.
+  `PROTOCOL_VERSION` 3. The seed stays local-only (« Options avancées »).

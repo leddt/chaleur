@@ -1,13 +1,13 @@
 extends "res://trailer/trailer_shot.gd"
 ## S12 (bars 25-26, 8 beats): « Course locale » setup, 4 → 6 drivers.
-## Real clicks: « Ajouter un pilote » on b1 and b3 (5th, 6th rows), the new
+## Real clicks: « Ajouter : Ordinateur » on b1 and b3 (5th, 6th rows), the new
 ## robot's level menu opened on b5 and « Agressif » picked, « Prendre le
 ## départ » hovered (lights up) on b7. Very slow push-in 1.0 → 1.03 from
 ## the top edge (only the screen margins leave the frame: no text is cut). 1 s handles: the action runs t = 1.0 .. 4.333.
 
 const Fx := preload("res://trailer/features/features_fx.gd")
 const HANDLE := 1.0
-const SeatRow := preload("res://ui/screens/common/seat_row.gd")
+const DriverRow := preload("res://ui/screens/common/driver_row.gd")
 
 
 func _init() -> void:
@@ -24,7 +24,7 @@ func setup() -> void:
 func timeline() -> void:
 	var s := screen() as Control
 	Fx.ui_push(s, 1.0, 1.03, duration, Vector2(0.5, 0.0))
-	var add := find_button(Txt.UI.SETUP_ADD_SEAT)
+	var add: BaseButton = s.get(&"table").add_buttons["bot"]
 	await at(HANDLE - 0.05)
 	await click(add, 0.06)
 	await at(HANDLE + beat_seconds(2) - 0.05)
@@ -42,11 +42,11 @@ func timeline() -> void:
 		hover_at(start.get_global_rect().get_center())
 
 
-func _row(i: int) -> SeatRow:
+func _row(i: int) -> DriverRow:
 	var rows: Array = []
-	for n: Node in find_all(func(x: Node) -> bool: return x is SeatRow and not x.is_queued_for_deletion()):
+	for n: Node in find_all(func(x: Node) -> bool: return x is DriverRow and not x.is_queued_for_deletion()):
 		rows.append(n)
-	return rows[i] as SeatRow if i < rows.size() else null
+	return rows[i] as DriverRow if i < rows.size() else null
 
 
 ## Hovers then clicks item [param idx] of [param opt]'s open popup.

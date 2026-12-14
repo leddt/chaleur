@@ -30,7 +30,8 @@ const SETUP_TITLE := "Course locale"
 const SETUP_TRACK := "Circuit"
 const SETUP_LAPS := "Tours"
 const SETUP_PLAYERS := "Pilotes"
-const SETUP_ADD_SEAT := "Ajouter un pilote"
+const SETUP_ADD := "Ajouter"
+const SETUP_STATE := "État"
 const SETUP_REMOVE_SEAT := "Retirer ce pilote"
 const SETUP_NAME_PLACEHOLDER := "Nom du pilote"
 const SETUP_COLOR := "Couleur"
@@ -53,6 +54,8 @@ const REPLACE_SAVE_BODY := "Une course est déjà en cours. La nouvelle course e
 const SETUP_NEED_HUMAN_HINT := "Sans pilote humain, tu regardes les ordinateurs s'affronter."
 const SEAT_HUMAN := "Humain"
 const SEAT_BOT := "Ordinateur"
+const SEAT_REMOTE := "À distance"
+const SEAT_OPEN := "Place libre"
 
 const _DEFAULT_NAMES: Array[String] = ["Léa", "Max", "Zoé", "Hugo", "Inès", "Noah"]
 const _BOT_LEVELS: Array[String] = ["Prudent", "Équilibré", "Agressif"]
@@ -151,11 +154,6 @@ static func bot_level_name(level: int) -> String:
 
 static func bot_level_hint(level: int) -> String:
 	return _BOT_LEVEL_HINTS[clampi(level, 0, _BOT_LEVEL_HINTS.size() - 1)]
-
-
-## "Ordinateur · Agressif".
-static func bot_label(level: int) -> String:
-	return "%s · %s" % [SEAT_BOT, bot_level_name(level)]
 
 
 static func handicap_label(n: int) -> String:

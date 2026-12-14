@@ -7,6 +7,11 @@ extends "res://net/net_link.gd"
 ## API, wire format and security checks: net/README.md. Text: Txt.Net.
 
 
+## Client: the host refused our last set_identity (Txt.Net.error key:
+## name_taken, color_taken…); player_name / color_index are back to the
+## lobby's values.
+signal identity_refused(key: String)
+
 ## What the player last typed to join (prefills the lobby, "Rejoindre").
 var last_join := ""
 var _heartbeat := 0.0
@@ -129,6 +134,31 @@ func offline_seats() -> Array[int]:
 		if str(s.get("kind", "")) == "remote" and not bool(s.get("open", false)) and not bool(s.get("connected", true)):
 			out.append(i)
 	return out
+
+
+## Client, lobby only: our new name / colour (also used by a later rejoin).
+## The host refuses a colour another car has or a name another driver has
+## (identity_refused; the lobby view keeps the old ones). "" or
+## "name_empty" / "not_client".
+func set_identity(p_name: String, p_color: int) -> String:
+	var clean := NetProtocol.clean_name(p_name)
+	if client_role == null:
+		return "not_client"
+	if clean == "":
+		return "name_empty"
+	player_name = clean
+	color_index = NetProtocol.clean_color(p_color)
+	if not client_role.identity_refused.is_connected(_on_identity_refused):
+		client_role.identity_refused.connect(_on_identity_refused)
+	client_role.set_identity(clean, color_index)
+	return ""
+
+
+func _on_identity_refused(key: String) -> void:
+	if client_role != null:
+		player_name = client_role.player_name
+		color_index = client_role.color_index
+	identity_refused.emit(key)
 
 
 ## Client: ready flag in the lobby.

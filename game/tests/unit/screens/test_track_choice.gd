@@ -59,12 +59,12 @@ func test_setup_picks_a_player_track() -> void:
 	var screen: Node = _add(SetupScene.instantiate())
 	await wait_physics_frames(2)
 	assert_eq(screen.model.track_id, "limoilou", "first built-in by default")
-	assert_has(_texts(screen.track_field), Txt.Tracks.BADGE_BUILTIN.to_upper())
+	assert_has(_texts(screen.circuit), Txt.Tracks.BADGE_BUILTIN.to_upper())
 	assert_false(screen.choose_track(draft), "drafts cannot be raced")
 	assert_true(screen.choose_track(mine))
 	assert_eq(screen.model.track_id, mine)
 	assert_eq(screen.track_field.name_label.text, "Ma piste")
-	assert_has(_texts(screen.track_field), Txt.Tracks.BADGE_USER.to_upper())
+	assert_has(_texts(screen.circuit), Txt.Tracks.BADGE_USER.to_upper())
 	assert_eq(screen.preview.current_model().id, mine)
 	assert_eq(screen.start_button.disabled_reason(), "")
 
@@ -106,14 +106,14 @@ func test_lobby_client_sees_the_hosts_player_track() -> void:
 	await screen.join_game("127.0.0.1:%d" % _port)
 	await wait_until(func() -> bool: return str(Net.lobby().get("track_id", "")) == mine, 3.0)
 	screen.refresh_room()
-	var panel = screen.room.race_panel
+	var panel = screen.room.circuit
 	assert_false(panel.track_field.change_button.visible, "clients cannot change the track")
 	assert_eq(panel.track_field.name_label.text, "Circuit de Max")
-	assert_has(_texts(panel.track_field), Txt.Tracks.BADGE_USER.to_upper())
+	assert_has(_texts(panel), Txt.Tracks.BADGE_USER.to_upper())
 	assert_string_contains(panel.track_field.name_label.tooltip_text, Txt.Tracks.FROM_HOST_TOOLTIP)
 	assert_not_null(panel.preview.current_model(), "previewed from the lobby document")
 	assert_eq(panel.preview.current_model().name, "Circuit de Max")
-	assert_string_contains(panel.summary.text, "Circuit de Max")
+	assert_false(panel.track_field.change_button.visible, "read-only CIRCUIT panel")
 
 
 func test_lobby_host_changes_track_through_the_picker_signal() -> void:
@@ -122,7 +122,7 @@ func test_lobby_host_changes_track_through_the_picker_signal() -> void:
 	await wait_physics_frames(2)
 	screen.entry.name_edit.text = "Léa"
 	screen.host_game(false, "", _port)
-	var panel = screen.room.race_panel
+	var panel = screen.room.circuit
 	assert_true(panel.track_field.change_button.visible)
 	assert_false(panel.track_field.allow_create, "no editor detour from the lobby")
 	panel.track_field.track_picked.emit(mine)

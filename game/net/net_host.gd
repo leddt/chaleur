@@ -12,6 +12,7 @@ const PeerGuard := preload("res://net/peer_guard.gd")
 const DropTracker := preload("res://net/drop_tracker.gd")
 const LobbyTrack := preload("res://net/lobby_track.gd")
 const HostHello := preload("res://net/host_hello.gd")
+const HostLobbyMsgs := preload("res://net/host_lobby_msgs.gd")
 
 signal lobby_changed(view: Dictionary)
 signal match_started
@@ -77,12 +78,13 @@ func set_seats(seats: Array[SeatInfo], handicaps: Array[int] = []) -> String:
 
 
 ## "" or "track" / "track_unplayable" (unknown, invalid or draft track: the
-## lobby keeps its previous track; laps and garage are still applied). A
+## lobby keeps its previous track; laps and garage — only its known boolean
+## keys — are still applied). A
 ## player track's document is put in the lobby view (net/lobby_track.gd).
 func set_race(track_id: String, laps: int, garage: Dictionary) -> String:
 	var err := LobbyTrack.choose(lobby, track_id)
 	lobby.laps = maxi(0, laps)
-	lobby.garage = garage.duplicate()
+	lobby.garage = NetProtocol.clean_garage(garage)
 	broadcast_lobby()
 	return err
 
@@ -238,9 +240,8 @@ func _on_message(peer: int, msg: Dictionary) -> void:
 	if NetProtocol.check_from_client(msg) != "":
 		return
 	match str(msg["t"]):
-		NetProtocol.READY:
-			if not lobby.in_race and lobby.set_ready(peer, bool(msg["on"])):
-				broadcast_lobby()
+		NetProtocol.READY, NetProtocol.IDENTITY:
+			HostLobbyMsgs.handle(self, peer, msg)
 		MatchWire.RESYNC:
 			if session.is_host() and _guard.allow_resync(peer, now):
 				session.match_backend().receive(peer, msg)

@@ -46,12 +46,14 @@ func set_track(id: String, default_laps: int) -> void:
 	laps = clampi(default_laps, MIN_LAPS, MAX_LAPS)
 
 
-## Adds a computer seat (a human if there is none) with a free colour and an
-## unused default name. False when full.
-func add_seat() -> bool:
+## Adds a seat of [param kind] ("human" | "bot"; "" = a computer, or a human
+## if there is none) with a free colour and an unused default name. False
+## when full.
+func add_seat(kind: String = "") -> bool:
 	if seats.size() >= MAX_SEATS:
 		return false
-	var kind := "bot" if human_count() > 0 else "human"
+	if kind != "human" and kind != "bot":
+		kind = "bot" if human_count() > 0 else "human"
 	seats.append(_seat(free_name(), free_color(), kind, SeatInfo.BALANCED))
 	return true
 
@@ -69,6 +71,18 @@ func set_seat(i: int, key: String, value: Variant) -> void:
 	if key == "name":
 		value = str(value).substr(0, NAME_MAX)
 	seats[i][key] = value
+
+
+## Driver table rows (driver_table.gd keys): every cell editable here.
+func rows() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for s in seats:
+		var d := s.duplicate()
+		d.merge({"edit_name": true, "edit_color": true, "edit_kind": true, "edit_level": true,
+				"edit_handicap": true, "action": "remove",
+				"action_block": "" if seats.size() > 1 else Txt.UI.SETUP_LAST_SEAT})
+		out.append(d)
+	return out
 
 
 ## Next colour not used by another seat (wraps around).

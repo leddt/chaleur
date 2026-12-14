@@ -65,7 +65,7 @@ func _run() -> void:
 		await _open(&"main_menu", 2.0)
 		await shot("14_main_menu_resume")
 	if _want("wide"):
-		get_window().size = Vector2i(1600, 900)
+		get_window().size = Vector2i(1920, 1080)
 		await _wait(0.3)
 		await _open(&"setup")
 		await shot("15_wide_setup")
@@ -82,17 +82,15 @@ func _setup_shots() -> void:
 	await shot("02_setup")
 	var screen := get_tree().current_scene
 	while screen.get(&"model").seats.size() < 6:
-		screen.call(&"_on_add")
+		screen.call(&"add_seat", "bot")
 	screen.get(&"model").set_seat(2, "kind", "human")
 	screen.get(&"model").set_seat(4, "handicap", 1)
 	screen.get(&"model").garage_mode = "draft"
-	screen.call(&"_rebuild_rows")
 	screen.call(&"_refresh")
 	await _wait(0.5)
 	await shot("03_setup_6_seats")
 	screen.get(&"model").set_seat(1, "name", "")
 	screen.get(&"model").pool_regular = false
-	screen.call(&"_rebuild_rows")
 	screen.call(&"_refresh")
 	await _wait(0.4)
 	await shot("04_setup_error")

@@ -54,7 +54,7 @@ var why := Net.start_match()                       # "" or Txt.Net.error(why)
 | host: `kick(seat)` (lobby only, bool), `dropped_seats()` (dropped, not taken over: timer or waited for) | |
 | `lobby_track() -> TrackModel` | the lobby's track for the preview: on the host its own library file; on a client the lobby's `track_doc` when sent (player track, or a developer host's built-in; TrackDocGuard, cached while unchanged), else the built-in loaded locally; null if offline / refused |
 | `offline_seats()` (host and clients: remote players disconnected, from the lobby view), `last_join` (what was typed to join) | |
-| client: `set_ready(on)` | |
+| client: `set_ready(on)`, `set_identity(name, color)` (own name / colour in the lobby: `""`, `name_empty`, `not_client`; the host may still refuse: `identity_refused(key)`, then its view comes back) | |
 | `share_code()`, `hints()`, `parse_share_code(code)` | `Txt.Net.share_lines(hints())` |
 | `drop_timeout` (30 s), `token`, `lookup_hints`, `session` | see below |
 
@@ -87,6 +87,14 @@ The host defines the seats (`SeatInfo`: local `HUMAN`s, `BOT`s, open
 `REMOTE` seats). Default after `host()`: the host's human + one open remote
 seat. A client's hello claims the **first open remote seat**; its colour
 preference is kept unless another seat uses it (then the first free colour).
+Colours are unique: a seat list from the host whose colour clashes with an
+earlier or held seat moves that seat to the first free colour. A seated
+client may change its own name and colour (`identity`): the host cleans the
+name like a hello and refuses a name another driver has (`name_taken`, case
+ignored) or a taken colour (`color_taken`): the view is resent to that peer
+with `refused: <key>` (client: `Net.identity_refused`, name / colour back to
+the view's), outside a match only. `can_start` also refuses two drivers with
+the same name (`name_taken`), as the local setup does.
 **Seat indices never change**: `set_seats` is refused (`seat_taken`) if it
 would move or retype a held seat. In the lobby a leaving player frees its
 seat; during a match the seat keeps the player's reconnect **token**
@@ -167,7 +175,8 @@ Lobby (`net_protocol.gd`):
 | `welcome` | H→C | `v`, `seat` |
 | `refuse` | H→C | `reason` (key above); the host drops the peer 0.5 s later |
 | `ready` | C→H | `on: bool` |
-| `lobby` | H→C | `lobby`: public view |
+| `identity` | C→H | `name: String`, `color: int` (own seat, lobby only) |
+| `lobby` | H→C | `lobby`: public view; `refused: String` only in the copy resent to a peer whose `identity` was refused |
 | `to_lobby` | H→C | – (the match is closed) |
 
 Match (`session/match_wire.gd`, see `session/README.md`):
@@ -181,7 +190,7 @@ Match (`session/match_wire.gd`, see `session/README.md`):
 | `cmd` | C→H | `seq: int`, `p: int`, `cmd` (engine command) |
 | `resync` | C→H | – (asks for a `sync`) |
 
-`PROTOCOL_VERSION` = 2 (2: lobby `track_name` / `track_builtin` / `track_doc`, START / SYNC `track_doc`). Bump it on any change of these shapes.
+`PROTOCOL_VERSION` = 3 (2: lobby `track_name` / `track_builtin` / `track_doc`, START / SYNC `track_doc`; 3: client `identity`, lobby seats must carry int `bot_level` / `handicap`). Bump it on any change of these shapes. `set_race` keeps only the boolean `enabled` / `regular` / `advanced` / `quick_start` garage flags (`clean_garage`).
 
 ## Security checks (never trust a client)
 
@@ -196,7 +205,8 @@ Match (`session/match_wire.gd`, see `session/README.md`):
 - Registered peers: lobby messages must have exactly the documented keys
   and types; `ready` is ignored during a match and when it does not change
   the flag (no broadcast); `resync` is answered at most once per 2 s per
-  peer; a peer sending more than 500 messages in a second is dropped.
+  peer; `identity` goes through the same name cleanup and colour checks
+  as a hello (`net/host_lobby_msgs.gd`); a peer sending more than 500 messages in a second is dropped.
   Tokens are 16–64 lowercase hex characters (no sign, no `0x`).
 - Commands (`RemoteHostBackend.receive`): the peer must be **bound to the
   seat** it plays for (`not_your_seat`), the command must match its
@@ -235,7 +245,8 @@ reaches a client, drops (bot takeover by timeout, rejoin with token, rejoin
 after takeover, unknown token, host lost, return to lobby + rematch),
 review fixes (`test_net_hardening.gd`: rematch from the results, kick,
 READY / RESYNC throttles, waited seats, host goodbye, token check;
-`test_rejoin_memory.gd`), and
+`test_rejoin_memory.gd`), identity and host settings
+(`test_lobby_identity.gd`), and
 the `Net` node itself (two instances, injected sessions, no UPnP / IP
 lookup), player tracks (`test_net_user_track.gd`: lobby document, a full
 race on a `user:` track whose file vanishes before the client opens the

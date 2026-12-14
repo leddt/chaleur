@@ -1,32 +1,32 @@
 extends "res://ui/screens/common/screen_base.gd"
-## "Course locale" setup (DESIGN §7): track (any number of built-in and
-## player tracks through the TrackPickerDialog) with live preview, laps, 1–6
-## seats, Garage options, seed. Validates through SetupModel, remembers the
+## "Course locale" setup (DESIGN §7, §17): the same frame as the online lobby
+## (setup_layout.gd): CIRCUIT (any built-in or player track through the
+## TrackPickerDialog, live preview, laps) and MODULE GARAGE on the left, the
+## driver table (1–6 seats) and the footer (seed behind « Options
+## avancées ») on the right. Validates through SetupModel, remembers the
 ## seats in Settings.last_seats, then Session.start_local → entry route.
 ## Route params: {"track_id": id} preselects a playable track.
 
 const SetupModel := preload("res://ui/screens/common/setup_model.gd")
-const SeatRow := preload("res://ui/screens/common/seat_row.gd")
+const Layout := preload("res://ui/screens/common/setup_layout.gd")
+const CircuitPanel := preload("res://ui/screens/common/circuit_panel.gd")
+const CoursePanel := preload("res://ui/screens/common/course_panel.gd")
+const DriverTable := preload("res://ui/screens/common/driver_table.gd")
+const SetupFooter := preload("res://ui/screens/common/setup_footer.gd")
 const TrackPreview := preload("res://ui/screens/common/track_preview.gd")
 const TrackField := preload("res://ui/screens/common/track_picker_field.gd")
-const SetupFooter := preload("res://ui/screens/common/setup_footer.gd")
 
 var model := SetupModel.new()
 var tracks: Array[TrackInfo] = []
-var preview: TrackPreview
-var track_field: TrackField
+var circuit: CircuitPanel
+var course: CoursePanel
+var table: DriverTable
+var footer: SetupFooter
 var start_button: KitButton
 var seed_edit: LineEdit
-var _rows: VBoxContainer
-var _seat_title: Label
-var _add_button: KitButton
-var _laps_row: HBoxContainer
-var _garage_row: HBoxContainer
-var _garage_hint: Label
-var _pools: HBoxContainer
-var _regular: CheckBox
-var _advanced: CheckBox
-var _footer_bar: SetupFooter
+## Shortcuts into the CIRCUIT panel.
+var preview: TrackPreview
+var track_field: TrackField
 
 
 func _build() -> void:
@@ -44,20 +44,34 @@ func _build() -> void:
 		# Asked for a draft or a deleted track: say why another one is shown.
 		KitToast.show_on.call_deferred(self, Txt.Tracks.error("not_found" if wanted == null else "track_unplayable"),
 				&"warning", 4.0)
-	var cols := Ui.hbox(20)
-	body.add_child(cols)
-	var left := Ui.vbox(16)
-	left.custom_minimum_size = Vector2(400, 0)
-	cols.add_child(left)
-	left.add_child(_track_panel())
-	left.add_child(_garage_panel())
-	var right := Ui.vbox(16)
-	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	cols.add_child(right)
-	right.add_child(_seats_panel())
-	right.add_child(Ui.spacer(false))
-	right.add_child(_footer())
-	_rebuild_rows()
+	var cols := Layout.columns(body)
+	circuit = CircuitPanel.new()
+	circuit.build(true, true)
+	circuit.track_picked.connect(choose_track)
+	circuit.create_requested.connect(_on_create_track)
+	circuit.laps_picked.connect(func(laps: int) -> void:
+		model.laps = laps
+		_refresh())
+	cols[0].add_child(circuit)
+	preview = circuit.preview
+	track_field = circuit.track_field
+	course = CoursePanel.new()
+	course.build(true)
+	course.changed.connect(_on_course)
+	cols[0].add_child(course)
+	table = DriverTable.new()
+	table.build(["human", "bot"] as Array[String], false, true)
+	_connect_table()
+	start_button = KitButton.make(Txt.UI.SETUP_START, KitButton.Variant.PRIMARY, &"flag", "Entrée")
+	start_button.pressed.connect(start_race)
+	footer = SetupFooter.new()
+	footer.build(start_button, KitButton.make(Txt.UI.SETUP_ADVANCED, KitButton.Variant.GHOST, &"settings"))
+	footer.secondary.tooltip_text = Txt.UI.SETUP_SEED_HINT
+	footer.add_seed(model.seed_text, func(t: String) -> void:
+		model.seed_text = t
+		_refresh())
+	seed_edit = footer.seed_edit
+	cols[1].add_child(Layout.drivers_panel(table, footer))
 	_refresh()
 
 
@@ -65,134 +79,45 @@ func _entered() -> void:
 	start_button.grab_focus()
 
 
-func _track_panel() -> Control:
-	var panel := Ui.titled_panel(Txt.UI.SETUP_TRACK, &"flag")
-	var col: VBoxContainer = panel.get_child(0)
-	track_field = TrackField.new()
-	track_field.track_picked.connect(_on_track)
-	track_field.create_requested.connect(_on_create_track)
-	col.add_child(track_field)
-	preview = TrackPreview.new()
-	preview.custom_minimum_size = Vector2(0, 178)
-	col.add_child(preview)
-	var row := Ui.hbox(10)
-	row.add_child(Ui.spacer())
-	row.add_child(Ui.label(Txt.UI.SETUP_LAPS, &"", Look.FS_M))
-	_laps_row = Ui.segmented(["1", "2", "3"], model.laps - 1, func(i: int) -> void:
-		model.laps = i + 1
+func _connect_table() -> void:
+	table.name_edited.connect(func(i: int, t: String) -> void: _edit(i, "name", t))
+	table.level_picked.connect(func(i: int, v: int) -> void: _edit(i, "bot_level", v))
+	table.handicap_picked.connect(func(i: int, v: int) -> void: _edit(i, "handicap", v))
+	table.color_pressed.connect(func(i: int) -> void:
+		model.cycle_color(i)
 		_refresh())
-	_laps_row.custom_minimum_size = Vector2(150, 0)
-	row.add_child(_laps_row)
-	col.add_child(row)
-	return panel
+	table.kind_pressed.connect(func(i: int) -> void:
+		_edit(i, "kind", "human" if str(model.seats[i]["kind"]) == "bot" else "bot"))
+	table.remove_pressed.connect(func(i: int) -> void:
+		if model.remove_seat(i):
+			_refresh())
+	table.add_pressed.connect(add_seat)
 
 
-func _garage_panel() -> Control:
-	var panel := Ui.titled_panel(Txt.UI.SETUP_GARAGE, &"settings")
-	var col: VBoxContainer = panel.get_child(0)
-	_garage_row = Ui.segmented([Txt.UI.GARAGE_OFF, Txt.UI.GARAGE_DRAFT, Txt.UI.GARAGE_QUICK],
-			SetupModel.GARAGE_MODES.find(model.garage_mode), func(i: int) -> void:
-				model.garage_mode = SetupModel.GARAGE_MODES[i]
-				_refresh())
-	col.add_child(_garage_row)
-	_garage_hint = Ui.hint("", 360)
-	_garage_hint.custom_minimum_size = Vector2(360, 44)
-	col.add_child(_garage_hint)
-	_pools = Ui.hbox(18)
-	_regular = _check(Txt.UI.GARAGE_REGULAR, model.pool_regular, func(on: bool) -> void: model.pool_regular = on)
-	_advanced = _check(Txt.UI.GARAGE_ADVANCED, model.pool_advanced, func(on: bool) -> void: model.pool_advanced = on)
-	_pools.add_child(_regular)
-	_pools.add_child(_advanced)
-	col.add_child(_pools)
-	return panel
-
-
-func _seats_panel() -> Control:
-	var panel := Ui.titled_panel("", &"")
-	var col: VBoxContainer = panel.get_child(0)
-	col.get_child(0).queue_free()
-	var top := Ui.hbox(10)
-	top.add_child(Ui.icon(&"human", 18, Look.MUSTARD))
-	_seat_title = Ui.label("", &"Eyebrow")
-	_seat_title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	top.add_child(_seat_title)
-	top.add_child(Ui.spacer())
-	_add_button = KitButton.make(Txt.UI.SETUP_ADD_SEAT, KitButton.Variant.SECONDARY, &"plus", "+")
-	_add_button.pressed.connect(_on_add)
-	top.add_child(_add_button)
-	col.add_child(top)
-	col.add_child(SeatRow.column_heads())
-	_rows = Ui.vbox(6)
-	col.add_child(_rows)
-	return panel
-
-
-func _footer() -> Control:
-	var bar := SetupFooter.new()
-	bar.build(model.seed_text, start_race, func(t: String) -> void:
-		model.seed_text = t
-		_refresh())
-	seed_edit = bar.seed_edit
-	start_button = bar.start_button
-	_footer_bar = bar
-	return bar
-
-
-func _check(text: String, on: bool, cb: Callable) -> CheckBox:
-	var c := CheckBox.new()
-	c.text = text
-	c.button_pressed = on
-	c.toggled.connect(func(v: bool) -> void:
-		cb.call(v)
-		_refresh())
-	return c
-
-
-func _rebuild_rows() -> void:
-	for c in _rows.get_children():
-		c.queue_free()
-	for i in model.seats.size():
-		var row := SeatRow.new()
-		row.setup(model, i)
-		row.changed.connect(_refresh)
-		row.remove_requested.connect(_on_remove)
-		_rows.add_child(row)
+func _edit(i: int, key: String, value: Variant) -> void:
+	model.set_seat(i, key, value)
+	_refresh()
 
 
 ## Re-reads the whole model into the widgets (cheap; called after any edit).
 func _refresh() -> void:
 	var info := _track()
-	track_field.show_info(info)
-	if info != null:
-		preview.set_track(info.id)
-	Ui.set_segment(_laps_row, model.laps - 1)
+	circuit.show_info(info, model.laps)
+	circuit.set_laps(model.laps)
 	var colors: Array[int] = []
 	for s in model.seats:
 		colors.append(int(s["color_index"]))
-	preview.set_cars(colors)
-	_seat_title.text = Txt.UI.setup_seat_count(model.seats.size(), SetupModel.MAX_SEATS).to_upper()
-	_add_button.set_disabled_reason("" if model.seats.size() < SetupModel.MAX_SEATS else Txt.UI.SETUP_FULL)
-	var gi := SetupModel.GARAGE_MODES.find(model.garage_mode)
-	Ui.set_segment(_garage_row, gi)
-	_regular.set_pressed_no_signal(model.pool_regular)
-	_advanced.set_pressed_no_signal(model.pool_advanced)
-	_garage_hint.text = [Txt.UI.SETUP_GARAGE_OFF_HINT, Txt.UI.GARAGE_DRAFT_HINT, Txt.UI.GARAGE_QUICK_HINT][gi]
-	_pools.visible = model.garage_mode == "draft"
-	for row in _rows.get_children():
-		if row is SeatRow and not row.is_queued_for_deletion():
-			(row as SeatRow).refresh()
+	circuit.set_cars(colors)
+	course.show_state(model.garage_mode, model.pool_regular, model.pool_advanced)
+	table.show_rows(model.rows(), "" if model.seats.size() < SetupModel.MAX_SEATS else Txt.UI.SETUP_FULL)
 	var error := model.validate()
 	start_button.set_disabled_reason(error)
 	if error != "":
-		_set_status(error, &"warning", Look.WARNING)
+		footer.set_status(error, &"warning", Look.WARNING)
 	elif model.human_count() == 0:
-		_set_status(Txt.UI.SETUP_NEED_HUMAN_HINT, &"bot", Look.TEXT_MUTED)
+		footer.set_status(Txt.UI.SETUP_NEED_HUMAN_HINT, &"bot", Look.TEXT_MUTED)
 	else:
-		_set_status(Txt.UI.setup_ready(model.human_count(), model.seats.size()), &"check", Look.SUCCESS)
-
-
-func _set_status(text: String, icon_name: StringName, color: Color) -> void:
-	_footer_bar.set_status(text, icon_name, color)
+		footer.set_status(Txt.UI.setup_ready(model.human_count(), model.seats.size()), &"check", Look.SUCCESS)
 
 
 func _track() -> TrackInfo:
@@ -209,10 +134,6 @@ func choose_track(track_id: String) -> bool:
 	return true
 
 
-func _on_track(track_id: String) -> void:
-	choose_track(track_id)
-
-
 ## Empty « Mes circuits » in the dialog: open the editor (else the manager).
 func _on_create_track() -> void:
 	if Router.can_go(&"track_editor"):
@@ -221,18 +142,19 @@ func _on_create_track() -> void:
 		Router.go(&"tracks")
 
 
-func _on_add() -> void:
-	if model.add_seat():
-		_rebuild_rows()
+func _on_course(mode: String, regular: bool, advanced: bool) -> void:
+	model.garage_mode = mode
+	model.pool_regular = regular
+	model.pool_advanced = advanced
+	_refresh()
+
+
+## « Ajouter » [param kind] ("human" | "bot"), then focus its name.
+func add_seat(kind: String = "") -> void:
+	if model.add_seat(kind):
 		_refresh()
-		var last := _rows.get_child(_rows.get_child_count() - 1) as SeatRow
+		var last := table.row(table.row_count() - 1)
 		last.name_edit.grab_focus.call_deferred()
-
-
-func _on_remove(i: int) -> void:
-	if model.remove_seat(i):
-		_rebuild_rows()
-		_refresh()
 
 
 ## Validates, remembers the seats, starts the race and opens its screen.

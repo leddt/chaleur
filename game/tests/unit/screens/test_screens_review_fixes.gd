@@ -4,7 +4,7 @@ extends GutTest
 ## mock matches never touch the player's save.
 
 const StatsTable := preload("res://ui/screens/common/stats_table.gd")
-const SeatRow := preload("res://ui/screens/common/seat_row.gd")
+const Cells := preload("res://ui/screens/common/driver_cells.gd")
 const MockMatch := preload("res://ui/screens/common/mock_match.gd")
 const F := preload("res://tests/unit/session/session_fixture.gd")
 
@@ -46,11 +46,12 @@ func test_handicap_column_fits_its_longest_label() -> void:
 	var font := o.get_theme_font(&"font")
 	var size := o.get_theme_font_size(&"font_size")
 	var arrow := o.get_theme_icon(&"arrow")
-	var sb := o.get_theme_stylebox(&"normal")
+	var pad := float(Cells.PAD_OPTION[0]) + float(Cells.PAD_OPTION[1]) + arrow.get_width() + o.get_theme_constant(&"arrow_margin")
 	for n in 3:
 		var w := font.get_string_size(Txt.UI.handicap_label(n), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
-		var need := w + arrow.get_width() + sb.get_minimum_size().x + o.get_theme_constant(&"arrow_margin") + o.get_theme_constant(&"h_separation")
-		assert_lt(need, SeatRow.COL_HANDICAP, Txt.UI.handicap_label(n))
+		assert_lt(w + pad, Cells.COL_HANDICAP, Txt.UI.handicap_label(n))
+		w = font.get_string_size(Txt.UI.bot_level_name(n), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+		assert_lt(w + pad, Cells.COL_LEVEL, Txt.UI.bot_level_name(n))
 
 
 func test_anim_speed_labels_are_feminine_and_shared() -> void:

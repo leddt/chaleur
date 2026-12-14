@@ -12,6 +12,7 @@ const Room := preload("res://ui/screens/online/lobby_room.gd")
 const Busy := preload("res://ui/screens/online/lobby_busy.gd")
 const Logic := preload("res://ui/screens/online/lobby_logic.gd")
 const Routes := preload("res://ui/screens/online/online_routes.gd")
+const Identity := preload("res://ui/screens/online/lobby_identity.gd")
 ## Failures after the player was in a lobby or a match.
 const LOST_KEYS: Array[String] = ["host_lost", "host_left", "kicked", "noray_lost", "bad_message"]
 
@@ -42,6 +43,10 @@ func _build() -> void:
 	Net.hints_changed.connect(refresh_room)
 	Net.match_started.connect(_on_match_started)
 	Net.left.connect(_on_left)
+	Net.identity_refused.connect(func(key: String) -> void:
+		if room != null:
+			room.clear_pending()
+		_warn(key))
 	var params := route_params()
 	var error := str(params.get("error", ""))
 	if Net.is_online() and (Net.is_host() or Net.my_seat() >= 0):
@@ -64,7 +69,7 @@ func _entered() -> void:
 
 ## "Créer la partie": relay (noray server) or direct (port).
 func host_game(relay: bool, server: String, port: int) -> void:
-	if not _apply_identity():
+	if not Identity.apply_entry(entry):
 		return
 	show_busy(Txt.Net.HOSTING_TITLE)
 	if relay:
@@ -85,7 +90,7 @@ func host_game(relay: bool, server: String, port: int) -> void:
 
 ## "Rejoindre": a share code `server:code` or an address `ip[:port]`.
 func join_game(text: String) -> void:
-	if not _apply_identity():
+	if not Identity.apply_entry(entry):
 		return
 	var target := Logic.join_target(text)
 	if not target.is_empty():
@@ -141,9 +146,11 @@ func show_room() -> void:
 		room.start_pressed.connect(start)
 		room.ready_toggled.connect(Net.set_ready)
 		room.leave_pressed.connect(leave)
-		room.seats_requested.connect(_on_seats)
+		room.seats_requested.connect(func(seats: Array[SeatInfo], h: Array[int]) -> void: _warn(Net.set_seats(seats, h)))
 		room.race_changed.connect(_on_race_changed)
 		room.kick_requested.connect(kick)
+		room.identity_changed.connect(func(n: String, c: int) -> void: _warn(Identity.change(entry, n, c)))
+		room.identity_confirmed.connect(func(n: String, c: int) -> void: Identity.confirm(entry, n, c))
 		room.copied.connect(func(_text: String) -> void: KitToast.show_on(self, Txt.Net.COPIED, &"success"))
 		body.add_child(room)
 	entry.visible = false
@@ -226,27 +233,13 @@ func _on_match_started() -> void:
 		Router.go(Routes.entry_route())
 
 
-func _on_seats(seats: Array[SeatInfo]) -> void:
-	var err := Net.set_seats(seats, Logic.handicaps_of(Net.lobby()).slice(0, seats.size()))
-	if err != "":
-		KitToast.show_on(self, Txt.Net.error(err), &"warning", 3.5)
-
-
-func _on_race_changed(track_id: String, laps: int, mode: String) -> void:
-	var err := Net.set_race(track_id, laps, Logic.garage_of(mode))
+func _on_race_changed(track_id: String, laps: int, garage: Dictionary) -> void:
+	var err := Net.set_race(track_id, laps, garage)
 	if err != "":
 		KitToast.show_on(self, Txt.Tracks.error(err), &"warning", 3.5)
 
 
-# --- Identity ------------------------------------------------------------------------
-
-func _apply_identity() -> bool:
-	var player_name := entry.player_name()
-	if player_name == "":
-		entry.show_error(Txt.Net.error("name_empty"))
-		entry.name_edit.grab_focus()
-		return false
-	Net.player_name = player_name
-	Net.color_index = entry.color_index
-	Settings.online_identity = {"name": player_name, "color": entry.color_index}
-	return true
+## A Net refusal / error key as a toast ("" = nothing).
+func _warn(key: String) -> void:
+	if key != "":
+		KitToast.show_on(self, Txt.Net.error(key), &"warning", 3.5)

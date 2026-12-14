@@ -88,12 +88,22 @@ func _host_shots() -> void:
 	max_p.set_ready(true)
 	await wait(0.6)
 	await shot("08_lobby_host_waiting_ready")
-	screen.room.refresh(Net.lobby(), -1, {"code": "noray.example.org:Ab3xYz"}, "", Net.lobby_track())
+	screen.room.refresh(Net.lobby(), 0, {"code": "noray.example.org:Ab3xYz"}, "", Net.lobby_track())
 	await shot("09_lobby_host_share_code")
 	puppets[1].set_ready(true)
 	Net.set_race("orsainville", 2, {"enabled": true, "regular": true, "advanced": false, "quick_start": false})
 	await wait(0.6)
 	await shot("10_lobby_host_all_ready")
+	# Everything the local setup has: a second human on this device, levels,
+	# handicaps, card sets — and the same screen at 1920×1080.
+	Net.set_seats([SeatInfo.human("Léa", 0), SeatInfo.make("", 0, SeatInfo.Kind.REMOTE),
+			SeatInfo.make("", 0, SeatInfo.Kind.REMOTE), SeatInfo.bot("Hugo", 3, SeatInfo.AGGRESSIVE),
+			SeatInfo.human("Inès", 4), SeatInfo.bot("Noah", 5, SeatInfo.PRUDENT)] as Array[SeatInfo],
+			[0, 1, 0, 0, 0, 2] as Array[int])
+	Net.set_race("orsainville", 2, {"enabled": true, "regular": true, "advanced": true, "quick_start": false})
+	await wait(0.6)
+	await shot("26_lobby_host_six_seats")
+	await wide_shot("28_lobby_host_wide")
 	cleanup()
 
 
@@ -113,6 +123,15 @@ func _client_shots() -> void:
 	screen.room.ready_button.button_pressed = true
 	await wait(0.5)
 	await shot("12_lobby_client_ready")
+	# The client edits its own name and colour; the host validates and rebroadcasts.
+	var me: int = Net.my_seat()
+	var row: Node = screen.room.table.row(me)
+	row.name_edit.text = "Léa B."
+	row.name_edit.text_submitted.emit("Léa B.")
+	screen.room.table.color_pressed.emit(me)
+	await wait(0.6)
+	await shot("27_lobby_client_identity")
+	await wide_shot("29_lobby_client_wide")
 	host.leave()
 	await wait(0.6)
 	await shot("13_lobby_client_host_left")
@@ -161,6 +180,15 @@ func open(route: StringName, params: Dictionary = {}, settle: float = 0.8) -> vo
 
 func wait(seconds: float) -> void:
 	await get_tree().create_timer(seconds).timeout
+
+
+## The current screen at 1920×1080 (same 16:9 layout, scaled), then back to 1280×720.
+func wide_shot(file_name: String) -> void:
+	get_window().size = Vector2i(1920, 1080)
+	await wait(0.4)
+	await shot(file_name)
+	get_window().size = Vector2i(1280, 720)
+	await wait(0.3)
 
 
 func shot(file_name: String) -> void:

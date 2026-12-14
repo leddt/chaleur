@@ -10,11 +10,13 @@ extends RefCounted
 const MatchWire := preload("res://session/match_wire.gd")
 
 ## Bump on any wire change: a client of another version is refused cleanly.
-const PROTOCOL_VERSION := 2
+## 3: client `identity` (name / colour from the lobby), typed seat levels.
+const PROTOCOL_VERSION := 3
 const GAME := "chaleur"
 
 const HELLO := "hello"          # client → host
 const READY := "ready"          # client → host
+const IDENTITY := "identity"    # client → host: own name / colour in the lobby
 const WELCOME := "welcome"      # host → client
 const REFUSE := "refuse"        # host → client, then the host drops the peer
 const LOBBY := "lobby"          # host → clients
@@ -116,6 +118,8 @@ static func check_from_client(msg: Dictionary) -> String:
 	match str(msg.get("t", "")):
 		READY:
 			return "" if msg.get("on") is bool and msg.size() == 2 else "bad_message"
+		IDENTITY:
+			return "" if msg.get("name") is String and msg.get("color") is int and msg.size() == 3 else "bad_message"
 		MatchWire.CMD:
 			return "" if msg.size() == 4 else "bad_message"
 		MatchWire.RESYNC:
@@ -131,7 +135,9 @@ static func check_from_host(msg: Dictionary) -> String:
 		REFUSE:
 			return "" if msg.get("reason") is String else "bad_message"
 		LOBBY:
-			return "" if check_lobby_view(msg.get("lobby")) else "bad_message"
+			# `refused`: only in the copy sent to a peer whose identity was refused.
+			var refused_ok: bool = not msg.has("refused") or msg["refused"] is String
+			return "" if refused_ok and check_lobby_view(msg.get("lobby")) else "bad_message"
 		TO_LOBBY:
 			return ""
 	if str(msg.get("t", "")) in MatchWire.TYPES:
@@ -157,9 +163,21 @@ static func check_lobby_view(v: Variant) -> bool:
 			return false
 		var sd: Dictionary = s
 		if not (sd.get("kind") is String and sd.get("name") is String and sd.get("color_index") is int
-				and sd.get("ready") is bool and sd.get("open") is bool):
+				and sd.get("ready") is bool and sd.get("open") is bool
+				and sd.get("bot_level") is int and sd.get("handicap") is int):
 			return false
 	return true
+
+
+## Garage options of the lobby (RaceConfig.garage) with only the known
+## boolean keys (the host stores this, never what it was given).
+static func clean_garage(raw: Dictionary) -> Dictionary:
+	var out := {}
+	for key: String in ["enabled", "regular", "advanced", "quick_start"]:
+		out[key] = raw.get(key) is bool and bool(raw[key])
+	if not raw.has("regular"):
+		out["regular"] = true
+	return out
 
 
 ## Lowercase hex only (no sign, no "0x": String.is_valid_hex_number accepts both).

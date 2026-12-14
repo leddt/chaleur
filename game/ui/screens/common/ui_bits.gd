@@ -159,9 +159,28 @@ static func screenshot(node: Node, path: String) -> void:
 
 
 ## Card panel holding a VBox (child 0) that starts with a section title.
-static func titled_panel(title: String, icon_name: StringName) -> PanelContainer:
-	var p := panel(&"", 18)
-	var col := vbox(10)
+static func titled_panel(title: String, icon_name: StringName, padding: int = 18, separation: int = 10) -> PanelContainer:
+	var p := panel(&"", padding)
+	var col := vbox(separation)
 	p.add_child(col)
 	col.add_child(section_title(title, icon_name))
 	return p
+
+
+## Read-only [method segmented] row (lobby client): the buttons ignore the
+## mouse and the keyboard, the unselected ones are dimmed.
+static func set_segment_readonly(row: HBoxContainer, readonly: bool) -> void:
+	for child in row.get_children():
+		var b := child as BaseButton
+		b.mouse_filter = Control.MOUSE_FILTER_IGNORE if readonly else Control.MOUSE_FILTER_STOP
+		b.focus_mode = Control.FOCUS_NONE if readonly else Control.FOCUS_ALL
+		b.modulate.a = 0.45 if readonly and not b.button_pressed else 1.0
+
+
+## Thin horizontal rule (separates sections inside one panel: no nested card).
+static func divider() -> ColorRect:
+	var r := ColorRect.new()
+	r.color = Look.LINE_SOFT
+	r.custom_minimum_size = Vector2(0, 1)
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return r

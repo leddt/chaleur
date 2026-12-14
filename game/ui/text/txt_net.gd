@@ -57,6 +57,9 @@ const _ERRORS := {
 	"bad_message": "Message invalide reçu de l'hôte.",
 	"kicked": "L'hôte t'a retiré du salon.",
 	"name_empty": "Choisis un nom de pilote.",
+	"name_taken": "Un autre pilote porte déjà ce nom : choisis-en un autre.",
+	"color_taken": "Une autre voiture a déjà cette couleur.",
+	"not_client": "Seul un joueur invité peut faire ça.",
 }
 
 const _UPNP := {
@@ -109,23 +112,18 @@ const SHARE_TITLE := "Inviter des amis"
 const CLIENT_PANEL := "Partie en ligne"
 const SHARE_CODE_HINT := "Tes amis le collent dans « Rejoindre une partie »."
 const SHARE_DIRECT_HINT := "Donne l'une de ces adresses à tes amis."
-const RACE_TITLE := "Course"
-const SEATS_TITLE := "Pilotes"
-const ADD_BOT := "Ordinateur"
 const ADD_REMOTE := "Place en ligne"
+const ADD_REMOTE_TIP := "Ouvrir une place pour un ami qui rejoint en ligne."
 const ADD_FULL := "Six voitures au maximum."
-const KIND_LOCAL := "Humain local"
-const KIND_REMOTE := "Humain à distance"
-const OPEN_SEAT := "Place libre"
-const OPEN_SEAT_HINT := "En attente d'un joueur…"
+const REMOTE_TIP := "Joue sur son propre appareil."
 const READY := "Prêt"
 const NOT_READY := "Pas prêt"
+const WAITING := "En attente"
 const OFFLINE := "Déconnecté"
 const YOU := "toi"
 const HOST_MARK := "hôte"
-const KICK := "Exclure"
-const REMOVE_SEAT := "Retirer"
-const LEVEL_TIP := "Clique pour changer de niveau."
+const KICK_TIP := "Exclure ce joueur du salon : il ne pourra pas revenir."
+const NAME_TIP := "Ton nom de pilote, visible par tous les joueurs."
 const START := "Lancer la course"
 const READY_ON := "Prêt pour le départ"
 const READY_OFF := "Pas encore prêt"
@@ -139,11 +137,6 @@ const ROOM_OPEN := "Salon ouvert"
 const ROOM_FULL := "Salon complet"
 const ALL_READY := "Tout le monde est prêt : à toi de lancer la course !"
 const KICKED_TOAST := "{name} a été retiré du salon."
-
-
-## "Limoilou · 2 tours · Repêchage".
-static func race_summary(track_name: String, laps: int, garage_name: String) -> String:
-	return "%s · %d %s · %s" % [track_name, laps, "tour" if laps == 1 else "tours", garage_name]
 
 
 ## Why "Lancer" is disabled ("" when the race can start).

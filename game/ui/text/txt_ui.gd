@@ -75,9 +75,10 @@ const SETUP_DRIVER := "Pilote"
 const SETUP_LEVEL := "Niveau"
 const SETUP_SEED_SHORT := "Graine"
 const SETUP_ERROR_SEED := "La graine doit être un nombre entier positif."
-const SETUP_HUMAN_NOTE := "Sur cet appareil"
 const SETUP_LAST_SEAT := "Il faut au moins un pilote."
 const SETUP_FULL := "La grille est complète : 6 voitures au maximum."
+const SETUP_ADD_HUMAN_TIP := "Ajouter un pilote humain, qui joue sur cet appareil."
+const SETUP_ADD_BOT_TIP := "Ajouter un pilote ordinateur."
 
 
 ## Seat kind button tooltip (says what a click does).
@@ -102,10 +103,6 @@ static func setup_error_name_twice(name: String) -> String:
 ## Swatch tooltip: "Bleu — clique pour changer de couleur".
 static func setup_color_tip(color_name: String) -> String:
 	return "%s — clique pour changer de couleur" % color_name
-
-
-static func setup_default_laps(n: int) -> String:
-	return "%s par défaut" % laps_label(n)
 
 
 ## "Pilotes · 4/6".

@@ -1,6 +1,6 @@
 extends HBoxContainer
-## The chosen track on the race preparation screens (local setup, online
-## lobby): name, « Officiel » / « Perso » badge, stats, and « Changer » (T)
+## The chosen track on the race preparation screens (circuit_panel.gd):
+## name, « Officiel » / « Perso » badge ([member badge_slot]), stats, and « Changer » (T)
 ## opening the TrackPickerDialog. Read-only for lobby clients (no button,
 ## the host's player track is flagged as received from the host).
 
@@ -17,7 +17,8 @@ var editable := true
 var allow_create := true
 var name_label: Label
 var stats_label: Label
-var _badge_slot: HBoxContainer
+## « Officiel » / « Perso » badge of the shown track (placed by the owner).
+var badge_slot: HBoxContainer
 var _current_id := ""
 var _picking := false
 
@@ -41,9 +42,10 @@ func _init() -> void:
 	name_label.custom_minimum_size = Vector2(120, 0)
 	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(name_label)
-	_badge_slot = HBoxContainer.new()
-	_badge_slot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	top.add_child(_badge_slot)
+	# Not in this row: the owner places it (CIRCUIT panel: its title row), so
+	# the name keeps the whole width next to « Changer ».
+	badge_slot = HBoxContainer.new()
+	badge_slot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	stats_label = Label.new()
 	stats_label.theme_type_variation = &"Muted"
 	stats_label.add_theme_font_size_override(&"font_size", Look.FS_S)
@@ -74,17 +76,17 @@ func show_track(track_id: String, track_name: String, is_builtin: bool, stats: S
 	_current_id = track_id
 	name_label.text = track_name
 	stats_label.text = stats
-	for c in _badge_slot.get_children():
-		_badge_slot.remove_child(c)
+	for c in badge_slot.get_children():
+		badge_slot.remove_child(c)
 		c.queue_free()
 	if track_id == "":
 		return
-	_badge_slot.add_child(Row.kind_chip(is_builtin))
+	badge_slot.add_child(Row.kind_chip(is_builtin))
 	var tip := Txt.Tracks.kind_tooltip(is_builtin)
 	if not is_builtin and not editable:
 		tip = Txt.Tracks.FROM_HOST_TOOLTIP
 	name_label.tooltip_text = "%s\n%s" % [track_name, tip]
-	_badge_slot.tooltip_text = name_label.tooltip_text
+	badge_slot.tooltip_text = name_label.tooltip_text
 	name_label.mouse_filter = Control.MOUSE_FILTER_PASS
 
 

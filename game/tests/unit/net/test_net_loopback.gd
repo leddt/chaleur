@@ -87,6 +87,21 @@ func test_garage_draft_two_clients_and_host_human() -> void:
 	_assert_same_end()
 
 
+## Two humans on the host's device (« Ajouter : Humain » online): both play
+## from the host's session, the client never sees their cards.
+func test_two_local_humans_on_the_host_race_and_draft() -> void:
+	var seats: Array[SeatInfo] = [SeatInfo.human("Hôte", 3), SeatInfo.human("Paul", 4), _remote(), SeatInfo.bot("Max", 0)]
+	_start(seats, ["Léa"], {"enabled": true, "regular": true, "advanced": false, "quick_start": false})
+	assert_eq(loop.host_session.local_humans(), [0, 1] as Array[int])
+	assert_eq(loop.client_sessions[0].local_humans(), [2] as Array[int])
+	assert_eq(loop.client_sessions[0].phase(), RacePhase.DRAFT)
+	assert_eq(loop.client_sessions[0].seat(1).kind, SeatInfo.Kind.REMOTE, "the host's second human is remote for the client")
+	var out := loop.drive(self)
+	assert_eq(out["refused"], 0, "no command refused")
+	assert_gt(out["commands"], 5)
+	_assert_same_end()
+
+
 func test_version_mismatch_refused() -> void:
 	assert_eq(loop.host.set_seats([SeatInfo.bot("Max", 0), _remote()] as Array[SeatInfo]), "")
 	var t := NetTransport.new()

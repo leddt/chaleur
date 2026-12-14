@@ -43,12 +43,13 @@ func _entered() -> void:
 
 
 func _celebrate() -> void:
-	var sfx := get_node_or_null(^"/root/Sfx")
-	if sfx != null:
-		sfx.call(&"play", &"podium")
+	# One celebration sound: the music's victory stinger, or the podium
+	# fanfare when no song is playing (never both on top of each other).
 	var music := get_node_or_null(^"/root/Music")
-	if music != null:
-		music.call(&"play_stinger", &"victory")
+	var stinger := music != null and bool(music.call(&"play_stinger", &"victory"))
+	var sfx := get_node_or_null(^"/root/Sfx")
+	if sfx != null and not stinger:
+		sfx.call(&"play", &"podium")
 	await get_tree().process_frame
 	await podium.play()
 	for i in _others.get_child_count():

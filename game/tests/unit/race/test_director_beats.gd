@@ -190,3 +190,14 @@ func test_hold_pauses_between_beats() -> void:
 	director.held = false
 	await wait_for_signal(director.drained, 3.0)
 	assert_false(director.is_busy())
+
+
+## Regression: a round where someone finished used to play the podium fanfare
+## (music-like) over the race music at the end of every following round.
+func test_round_ranks_play_no_fanfare() -> void:
+	director.pace = 1.0
+	var sfx := get_node_or_null(^"/root/Sfx")
+	assert_not_null(sfx, "Sfx autoload")
+	(sfx.get(&"_last_played_ms") as Dictionary).erase(&"podium")
+	await beats.beat_ranks({"type": "ranks", "ranks": [{"p": 0, "rank": 1}]})
+	assert_false((sfx.get(&"_last_played_ms") as Dictionary).has(&"podium"), "no podium fanfare mid-race")

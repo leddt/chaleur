@@ -113,9 +113,10 @@ func beat_finish_crossed(ev: Dictionary) -> void:
 	await party.wait()
 
 
+## A round's finishers get their rank. No sound: each one already had the
+## finish cue when crossing, and the podium fanfare belongs to the results
+## screen only (it is music-like and must not play mid-race over the music).
 func beat_ranks(ev: Dictionary) -> void:
-	if not (ev.get("ranks", []) as Array).is_empty():
-		sfx(&"podium")
 	for r: Variant in ev.get("ranks", []):
 		if r is Dictionary:
 			caption({"type": "ranks", "p": int(r.get("p", -1))}, R.rank_caption(name_of(int(r.get("p", -1))), int(r.get("rank", 0))))
@@ -126,9 +127,9 @@ func beat_race_finished(ev: Dictionary) -> void:
 	var ranking: Array = ev.get("ranking", [])
 	var winner := int(ranking[0]) if not ranking.is_empty() else -1
 	var music := hud.get_node_or_null(^"/root/Music") if hud.is_inside_tree() else null
+	# The victory stinger plays once, on the results screen.
 	if music != null and not instant():
 		music.call(&"set_context", &"podium")
-		music.call(&"play_stinger", &"victory")
 	if winner >= 0 and not instant():
 		hud.board.follow_car(winner)
 		hud.board.time_scale = director.call(&"board_scale")

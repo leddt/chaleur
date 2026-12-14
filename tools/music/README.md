@@ -204,3 +204,23 @@ many-voice pads are the expensive voices.
 FluidR3 by Frank Wen, MIT licence (`/usr/share/licenses/soundfont-fluid/COPYING`): audio
 rendered with it may ship in the game; credit kept in `game/assets/music/SOURCES.md`.
 FluidSynth is only ever run offline to a file (`gm._fluidsynth`, always `-a file -F`).
+
+## Linear cues (`linear.py`, `oneshots.py`)
+
+`render.py` only makes endless loops. A cue with a start and an end (the trailer music) is a
+song module with `META["linear"] = True`, rendered by
+
+```
+python3 tools/music/linear.py <song> [--png] [--only stem ...] [--sr 48000]
+```
+`LinearCtx` has the `Ctx` API, but its buffer is `bars + tail_bars` long, nothing wraps and
+`ctx.fx` runs the effect once. Extra module names: `LEVELS` (dB per stem after each is
+normalized to -18 LUFS), `HITS` (stems exported alone), `GAPS` (hard silences, beats), `ARC`
+(dB automation on the whole mix), `FADE_OUT`, `TARGET_LUFS`, `CEILING_DBTP`, `CUES` (cue sheet
+rows), `OUT_DIR`, `CUE_SHEET`. Output: `<id>_cue.wav` = `<id>_bed.wav` + `<id>_hits.wav`
+exactly (one shared offline true-peak limiter gain curve), 24-bit PCM; `build/music/<id>/`
+gets `report.json`, `bars.txt` (short-term / momentary LUFS and limiter gain reduction per
+bar) and `cue.png` / `stems.png` with `--png`. `oneshots.py` synthesizes SFX-like one-shots
+for such cues: `engine` / `idle_rpm` / `rev` (combustion engine, rev risers with gear
+shifts), `pass_by` (doppler), `whoosh`, `reverse_cymbal`, `clack` (gear lever), `tick` (card).
+Example: `songs/trailer.py` (the trailer cue, `tools/trailer/storyboard.md`).

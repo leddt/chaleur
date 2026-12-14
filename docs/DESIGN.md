@@ -253,6 +253,7 @@ Port v1 transport (ENet listen-server, noray NAT punch/relay with the same share
 - Session layering: `session_view.gd` = state + queries; `session_match.gd` = match signals, commands, bot pump, autosave; `session_local.gd` = lifecycle (start / restart / end / resume); `session.gd` = online + `seats_changed` (see §14). Backends emit through `MatchBackend._publish` / `_refuse`.
 - Settings: F11 or Alt+Entrée toggles fullscreen. Setup: the seed is behind « Options avancées ».
 - Text: `Txt.UI` = `txt_ui.gd` (screens) extending `txt_ui_common.gd` (generic); `Txt.Race` = `txt_race.gd` → `txt_race_beats.gd` (beat captions) → `txt_race_actions.gd`.
+- Song modules (`tools/music/songs/*.py`, offline Python composition data: patterns, melodies, arrangement) are exempt from the 250-line rule: grille_de_depart 345, ligne_droite 367, paddock_74 365, reel_du_pilote 410, trailer 480.
 - Files still over 250 lines (accepted, split when next touched): txt_events 372, card_face 356, theme_controls 313, net_link 296, hand_view 291, session_local 287, race.gd 288, track_segmenter 280, lobby_room 270, net_host 267, gear_shifter 265, board_stage 263, setup 261, lobby 260, track_model 260, txt_race_actions 251.
 
 ## 14. Track editor amendments (authoritative over earlier sections)

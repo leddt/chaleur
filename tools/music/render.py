@@ -57,6 +57,8 @@ def validate(mod) -> list[str]:
     meta = getattr(mod, "META", None)
     if not isinstance(meta, dict):
         return ["META dict missing"]
+    if meta.get("linear"):
+        return ["linear cue (META['linear']): render it with tools/music/linear.py"]
     for k in ("id", "title_fr", "theme", "bpm", "key", "bars"):
         if k not in meta:
             errs.append("META.%s missing" % k)

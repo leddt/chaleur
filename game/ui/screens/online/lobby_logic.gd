@@ -210,11 +210,14 @@ static func connected_players(view: Dictionary) -> int:
 	return n
 
 
-## {"name", "color"} prefilled on the lobby: the last online identity, else
-## the first human of the last local setup, else the first default name.
-static func default_identity(net_name: String, net_color: int, last_seats: Array) -> Dictionary:
+## {"name", "color"} prefilled on the lobby: the identity used online this run,
+## else the one saved from a previous launch, else the first human of the last
+## local setup, else the first default name.
+static func default_identity(net_name: String, net_color: int, last_seats: Array, saved: Dictionary = {}) -> Dictionary:
 	if net_name != "":
 		return {"name": net_name, "color": net_color}
+	if str(saved.get("name", "")).strip_edges() != "":
+		return {"name": str(saved["name"]).strip_edges(), "color": int(saved.get("color", 0))}
 	for s: Dictionary in last_seats:
 		if str(s.get("kind", "")) == "human" and str(s.get("name", "")).strip_edges() != "":
 			return {"name": str(s["name"]).strip_edges(), "color": int(s.get("color_index", 0))}

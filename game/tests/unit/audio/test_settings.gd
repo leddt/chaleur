@@ -38,6 +38,7 @@ func test_defaults_when_file_missing() -> void:
 	assert_true(s.show_hints)
 	assert_eq(s.noray_server, "")
 	assert_eq(s.last_seats, [] as Array[Dictionary])
+	assert_eq(s.online_identity, {})
 	for bus: StringName in SettingsScript.VOLUME_BUSES:
 		assert_eq(s.get_volume(bus), SettingsScript.DEFAULT_VOLUMES[bus], "default volume %s" % bus)
 
@@ -54,6 +55,7 @@ func test_round_trip_through_disk() -> void:
 		{"name": "Léa", "color_index": 2, "kind": "human", "bot_level": 1},
 		{"name": "Bot", "color_index": 4, "kind": "bot", "bot_level": 3},
 	] as Array[Dictionary]
+	s.online_identity = {"name": "  Zoé ", "color": 5}
 	assert_eq(s.save(), OK)
 
 	var loaded := _fresh()
@@ -67,6 +69,7 @@ func test_round_trip_through_disk() -> void:
 	assert_eq(loaded.last_seats[0]["name"], "Léa")
 	assert_eq(loaded.last_seats[1]["kind"], "bot")
 	assert_eq(loaded.last_seats[1]["bot_level"], 3)
+	assert_eq(loaded.online_identity, {"name": "Zoé", "color": 5})
 
 
 func test_malformed_file_falls_back_to_sane_values() -> void:
@@ -76,6 +79,7 @@ func test_malformed_file_falls_back_to_sane_values() -> void:
 	cfg.set_value("display", "anim_speed", -3)
 	cfg.set_value("display", "fullscreen", "yes")
 	cfg.set_value("net", "noray_server", 42)
+	cfg.set_value("net", "online_identity", {"name": "   ", "color": 3})
 	cfg.set_value("players", "last_seats", [
 		"junk", {"name": 5, "kind": "alien", "color_index": "x"}, {}, {}, {}, {}, {}, {},
 	])
@@ -86,6 +90,7 @@ func test_malformed_file_falls_back_to_sane_values() -> void:
 	assert_eq(s.anim_speed, 0.0, "negative clamped to instant")
 	assert_false(s.fullscreen)
 	assert_eq(s.noray_server, "")
+	assert_eq(s.online_identity, {}, "blank name -> no saved identity")
 	var seats: Array[Dictionary] = s.last_seats
 	assert_eq(seats.size(), SettingsScript.MAX_SEATS)
 	assert_eq(seats[0], {"name": "5", "color_index": 0, "kind": "human", "bot_level": 1, "handicap": 0})

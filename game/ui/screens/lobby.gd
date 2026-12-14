@@ -28,7 +28,7 @@ func _build() -> void:
 	music_context = &"lobby"
 	Routes.ensure()
 	entry = Entry.new()
-	var me := Logic.default_identity(Net.player_name, Net.color_index, Settings.last_seats)
+	var me := Logic.default_identity(Net.player_name, Net.color_index, Settings.last_seats, Settings.online_identity)
 	entry.setup(str(me["name"]), int(me["color"]), Settings.noray_server)
 	entry.host_requested.connect(host_game)
 	entry.join_requested.connect(join_game)
@@ -248,4 +248,5 @@ func _apply_identity() -> bool:
 		return false
 	Net.player_name = player_name
 	Net.color_index = entry.color_index
+	Settings.online_identity = {"name": player_name, "color": entry.color_index}
 	return true

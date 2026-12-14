@@ -5,7 +5,7 @@ extends Node
 ## mode), emits [signal changed] with its key and queues a save.
 ## Keys: `volume_master`, `volume_music`, `volume_sfx`, `volume_ui`,
 ## `volume_ambience`, `anim_speed`, `fullscreen`, `show_hints`, `last_seats`,
-## `noray_server`.
+## `noray_server`, `online_identity`.
 
 ## Emitted after a value actually changed (not on load).
 signal changed(key: StringName)
@@ -80,6 +80,16 @@ var last_seats: Array[Dictionary]:
 		_last_seats = clean
 		_commit(&"last_seats")
 
+## Last online `{"name": String, "color": int}` (lobby prefill), `{}` before any.
+var online_identity: Dictionary:
+	get:
+		return _online_identity.duplicate()
+	set(value):
+		var clean := _sanitize_identity(value)
+		if clean != _online_identity:
+			_online_identity = clean
+			_commit(&"online_identity")
+var _online_identity: Dictionary = {}
 var _path := DEFAULT_PATH
 var _volumes: Dictionary[StringName, float] = {}
 var _anim_speed := ANIM_NORMAL
@@ -112,6 +122,7 @@ func load_settings(path: String = DEFAULT_PATH) -> void:
 	_noray_server = (server as String).strip_edges() if server is String else ""
 	var seats: Variant = cfg.get_value("players", "last_seats", [])
 	_last_seats = _sanitize_seats(seats as Array if seats is Array else [])
+	_online_identity = _sanitize_identity(cfg.get_value("net", "online_identity", {}))
 	_apply_fullscreen()
 
 
@@ -126,6 +137,7 @@ func save() -> Error:
 	cfg.set_value("display", "fullscreen", _fullscreen)
 	cfg.set_value("game", "show_hints", _show_hints)
 	cfg.set_value("net", "noray_server", _noray_server)
+	cfg.set_value("net", "online_identity", _online_identity)
 	cfg.set_value("players", "last_seats", _last_seats)
 	return cfg.save(_path)
 
@@ -230,3 +242,9 @@ static func _sanitize_seats(seats: Array) -> Array[Dictionary]:
 
 static func _is_number(value: Variant) -> bool:
 	return value is int or value is float
+
+
+static func _sanitize_identity(v: Variant) -> Dictionary:
+	var d: Dictionary = v if v is Dictionary else {}
+	var n := str(d.get("name", "")).strip_edges().left(14)
+	return {"name": n, "color": maxi(str(d.get("color", 0)).to_int(), 0)} if n != "" else {}

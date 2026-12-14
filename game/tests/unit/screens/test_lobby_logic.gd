@@ -93,3 +93,6 @@ func test_identity_and_connected_players() -> void:
 	var last: Array = [{"name": "Robot", "kind": "bot", "color_index": 1}, {"name": " Inès ", "kind": "human", "color_index": 4}]
 	assert_eq(Logic.default_identity("", 0, last), {"name": "Inès", "color": 4})
 	assert_eq(Logic.default_identity("", 0, []), {"name": Txt.UI.default_name(0), "color": 0})
+	var saved := {"name": "Zoé", "color": 5}
+	assert_eq(Logic.default_identity("", 0, last, saved), saved, "saved online identity beats the local setup")
+	assert_eq(Logic.default_identity("Max", 3, last, saved), {"name": "Max", "color": 3}, "this run's identity wins")

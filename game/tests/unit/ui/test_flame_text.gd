@@ -112,3 +112,9 @@ func test_header_wordmark_is_off_by_default() -> void:
 	var lit := KitFlameText.wordmark(true)
 	assert_true(lit is KitFlameText)
 	lit.free()
+
+
+func test_unknown_os_motion_answer_keeps_flames_animated() -> void:
+	assert_false(KitFlameText.reduce_from_os(-1), "unknown (-1) must not freeze the flames")
+	assert_false(KitFlameText.reduce_from_os(0))
+	assert_true(KitFlameText.reduce_from_os(1))

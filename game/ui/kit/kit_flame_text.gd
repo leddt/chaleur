@@ -90,7 +90,13 @@ static func wordmark(flames: bool = HEADER_FLAMES) -> Control:
 
 ## True when the OS asks apps to reduce animation.
 static func reduce_motion() -> bool:
-	return DisplayServer.accessibility_should_reduce_animation()
+	return reduce_from_os(DisplayServer.accessibility_should_reduce_animation())
+
+
+## The OS answer is an int: -1 = unknown (common on Linux), 0 = no, 1 = yes.
+## Only an explicit yes counts; treating it as a bool froze the flames.
+static func reduce_from_os(answer: int) -> bool:
+	return answer == 1
 
 
 func _init() -> void:

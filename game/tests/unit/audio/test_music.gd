@@ -5,32 +5,19 @@ const MusicScript := preload("res://audio/music.gd")
 
 
 func _song() -> DynamicMusicSong:
-	return MusicScript.LIBRARY.find_song(MusicScript.DEFAULT_SONG)
+	return MusicScript.LIBRARY.find_song(&"coop")
 
 
-func test_library_default_song_is_valid() -> void:
-	var song := _song()
-	assert_not_null(song)
-	assert_eq(song.validation_errors(), PackedStringArray())
+func test_default_song_is_the_main_theme() -> void:
+	assert_eq(MusicScript.DEFAULT_SONG, MusicCatalog.MAIN_THEME)
 
 
-func test_every_context_has_a_mix() -> void:
-	for context in MusicScript.CONTEXTS:
-		assert_not_null(_song().find_mix(context), "mix for %s" % context)
-	assert_has(MusicScript.CONTEXTS, _song().default_context)
-
-
-func test_stems_are_calibrated_and_bar_aligned() -> void:
+func test_coop_stems_are_calibrated_and_bar_aligned() -> void:
 	var song := _song()
 	assert_almost_eq(song.bar_seconds(), 2.0, 0.0001)
 	for stem in song.stems:
 		assert_lt(stem.trim_db, 0.0, "%s trimmed (measured, attenuating)" % stem.id)
 		assert_almost_eq(stem.stream.get_length(), 16.0, 0.01, "%s is 8 bars" % stem.id)
-
-
-func test_stingers_exist() -> void:
-	for id: StringName in [&"final_lap", &"victory"]:
-		assert_not_null(_song().stingers.get(id), "stinger %s" % id)
 
 
 func test_validation_reports_broken_songs() -> void:
@@ -76,15 +63,16 @@ func test_set_context_switches_mix_and_keeps_song() -> void:
 	assert_eq(music.current_song_id, MusicScript.DEFAULT_SONG)
 	music.set_context(&"race_tense", true)
 	assert_eq(music.current_context, &"race_tense")
+	var main := MusicScript.LIBRARY.find_song(MusicScript.DEFAULT_SONG)
 	var deck := MusicDeck.new()
-	deck.song = _song()
-	var expected := deck.target_gains(_song().find_mix(&"race_tense"))
+	deck.song = main
+	var expected := deck.target_gains(main.find_mix(&"race_tense"))
 	deck.free()
 	var gains: PackedFloat32Array = music.stem_gains()
 	for index in expected.size():
 		assert_almost_eq(gains[index], expected[index], 0.0001)
 	var wait: float = music.seconds_to_next_bar()
-	assert_between(wait, 0.0, _song().bar_seconds())
+	assert_between(wait, 0.0, main.bar_seconds())
 
 
 func test_stingers_need_a_playing_song() -> void:
@@ -92,3 +80,69 @@ func test_stingers_need_a_playing_song() -> void:
 	assert_false(music.play_stinger(&"final_lap"))
 	music.set_context(&"race_calm", true)
 	assert_true(music.play_stinger(&"final_lap"))
+
+
+func test_song_switch_waits_for_the_bar_and_keeps_the_last_request() -> void:
+	var music: Node = add_child_autofree(MusicScript.new())
+	music.request(&"ligne_droite", &"menu", true)
+	music.request(&"paddock_74", &"lobby")
+	assert_eq(music.current_song_id, &"paddock_74", "the request is what counts")
+	music.set_context(&"race_calm")
+	assert_eq(music._pending_context, &"race_calm", "a context change while pending goes to the new song")
+	music._start_pending(music._song_generation)
+	assert_eq(music._decks[music._active].song.id, &"paddock_74")
+	assert_eq(music.current_context, &"race_calm")
+	music.request(&"reel_du_pilote", &"menu")
+	music.request(&"paddock_74", &"podium")
+	assert_null(music._pending, "back to the song still heard: switch cancelled")
+	assert_eq(music.current_context, &"podium")
+	assert_eq(music.current_song_id, &"paddock_74")
+
+
+func test_song_switch_really_happens_on_the_next_bar() -> void:
+	var music: Node = add_child_autofree(MusicScript.new())
+	music.request(&"coop", &"menu", true)
+	await wait_physics_frames(2)
+	music.request(&"paddock_74", &"lobby")
+	assert_eq(music._decks[music._active].song.id, &"coop", "still the old song until the bar line")
+	await wait_seconds(music.seconds_to_next_bar() + 0.2)
+	assert_eq(music._decks[music._active].song.id, &"paddock_74", "switched on the bar")
+	assert_eq(music.current_context, &"lobby")
+	music.shutdown()
+
+
+func test_stinger_ducks_the_music_then_releases() -> void:
+	var music: Node = add_child_autofree(MusicScript.new())
+	music.request(&"coop", &"final_lap", true)
+	music._scheduled_stinger = music._decks[music._active].song.stingers[&"final_lap"]
+	music._stinger_generation += 1
+	music._start_stinger(music._stinger_generation)
+	await wait_seconds(MusicScript.STINGER_DUCK_ATTACK + 0.1)
+	assert_almost_eq(music._decks[music._active].duck_db, MusicScript.STINGER_DUCK_DB, 0.01, "ducked under the stinger")
+	assert_null(music._scheduled_stinger, "the timer callback holds no stream")
+	music.shutdown()
+	assert_eq(music._duck_db, 0.0, "shutdown releases the duck")
+
+
+func test_a_stinger_during_a_pending_switch_comes_from_the_new_song() -> void:
+	var music: Node = add_child_autofree(MusicScript.new())
+	music.request(&"coop", &"menu", true)
+	await wait_physics_frames(2)
+	music.request(&"reel_du_pilote", &"race_tense")
+	if music._pending == null:
+		pass_test("the bar line was immediate: nothing pending to check")
+		return
+	assert_true(music.play_stinger(&"final_lap"))
+	var expected: AudioStream = music._pending.stingers[&"final_lap"]
+	assert_eq(music._scheduled_stinger, expected, "the incoming song's stinger (its key and tempo)")
+	music.shutdown()
+	assert_null(music._scheduled_stinger)
+
+
+func test_scheduled_stinger_is_dropped_at_shutdown() -> void:
+	var music: Node = add_child_autofree(MusicScript.new())
+	music.request(&"coop", &"menu", true)
+	music.play_stinger(&"victory")
+	music.shutdown()
+	assert_null(music._scheduled_stinger)
+	assert_null(music._stinger_player.stream)

@@ -28,6 +28,7 @@ var _shot_index := 0
 func _build() -> void:
 	set_header(Txt.UI.GARAGE_TITLE, Txt.UI.GARAGE_EYEBROW)
 	music_context = &"garage"
+	music_song = ScreenMusic.race_song()
 	flags = Session.launch_options.duplicate()
 	flags.merge(route_params(), true)
 	if Session.entry_route() != &"garage":

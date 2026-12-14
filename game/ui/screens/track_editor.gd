@@ -6,7 +6,9 @@ extends "res://ui/screens/common/screen_base.gd"
 ## validation, save, save as copy, « Essayer ». Built-in tracks open
 ## read-only unless TrackLibrary.can_write_builtin(). Leaving (Retour, Échap,
 ## closing the window) with unsaved changes asks first (LeaveModal); going
-## back selects the edited track on the previous screen. Parts live in
+## back selects the edited track on the previous screen. The track's song
+## plays (soft `lobby` mix) and follows the « Musique » choice at once; the
+## next screen brings the main theme back. Parts live in
 ## ui/screens/track_editor/ (keyboard: editor_keys.gd).
 
 const Tools := preload("res://ui/screens/track_editor/editor_tools.gd")
@@ -19,6 +21,8 @@ const Chrome := preload("res://ui/screens/track_editor/editor_chrome.gd")
 const SpaceEdit := preload("res://ui/screens/track_editor/space_edit.gd")
 const Keys := preload("res://ui/screens/track_editor/editor_keys.gd")
 const LeaveModal := preload("res://ui/screens/track_editor/leave_modal.gd")
+## Mix played while editing: soft and not tiring, with the track's own song.
+const EDIT_MUSIC_CONTEXT := &"lobby"
 
 var ed: TrackEditorDoc
 var st := TrackEditorState.new()
@@ -164,6 +168,7 @@ func _refresh_now() -> void:
 			"%s · %s" % [Txt.Editor.EYEBROW, Txt.Tracks.kind_badge(ed.is_builtin())])
 	toolbar.refresh(ed)
 	inspector.refresh()
+	ScreenMusic.play(ed.song(), EDIT_MUSIC_CONTEXT)
 	Chrome.show_banner(banner, ed)
 	hint_label.text = Txt.Editor.hint(Chrome.hint_key(ed, st))
 	var n := st.space_count()
@@ -224,7 +229,7 @@ func _leave(quit: bool) -> void:
 		if answer == LeaveModal.CANCEL or (answer == LeaveModal.SAVE and not save()):
 			return
 	if quit:
-		get_tree().quit()
+		ScreenMusic.quit_game()
 		return
 	if Router.is_busy():
 		return

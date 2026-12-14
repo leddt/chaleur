@@ -16,6 +16,7 @@ var _ambience_timer: SceneTreeTimer
 
 func _build() -> void:
 	set_header(Txt.UI.SETTINGS_TITLE, Txt.UI.SETTINGS_EYEBROW)
+	music_song = &""  # opened from the race pause menu too: keep its song
 	var cols := Ui.hbox(24)
 	body.add_child(cols)
 	cols.add_child(_audio_panel())

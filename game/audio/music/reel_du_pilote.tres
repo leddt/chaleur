@@ -1,0 +1,108 @@
+[gd_resource type="Resource" script_class="DynamicMusicSong" format=3]
+
+[ext_resource type="Script" path="res://audio/dynamic_music_song.gd" id="1_song"]
+[ext_resource type="Script" path="res://audio/dynamic_music_stem.gd" id="2_stem"]
+[ext_resource type="Script" path="res://audio/dynamic_music_mix.gd" id="3_mix"]
+[ext_resource type="AudioStream" path="res://assets/music/reel_du_pilote/drums_light.ogg" id="s0_drums_light"]
+[ext_resource type="AudioStream" path="res://assets/music/reel_du_pilote/drums_full.ogg" id="s1_drums_full"]
+[ext_resource type="AudioStream" path="res://assets/music/reel_du_pilote/bass.ogg" id="s2_bass"]
+[ext_resource type="AudioStream" path="res://assets/music/reel_du_pilote/harmony.ogg" id="s3_harmony"]
+[ext_resource type="AudioStream" path="res://assets/music/reel_du_pilote/drive.ogg" id="s4_drive"]
+[ext_resource type="AudioStream" path="res://assets/music/reel_du_pilote/lead.ogg" id="s5_lead"]
+[ext_resource type="AudioStream" path="res://assets/music/reel_du_pilote/air.ogg" id="s6_air"]
+[ext_resource type="AudioStream" path="res://assets/music/reel_du_pilote/stinger_final_lap.ogg" id="t0_final_lap"]
+[ext_resource type="AudioStream" path="res://assets/music/reel_du_pilote/stinger_victory.ogg" id="t1_victory"]
+
+[sub_resource type="Resource" id="Stem_drums_light"]
+script = ExtResource("2_stem")
+id = &"drums_light"
+stream = ExtResource("s0_drums_light")
+trim_db = 0.0
+
+[sub_resource type="Resource" id="Stem_drums_full"]
+script = ExtResource("2_stem")
+id = &"drums_full"
+stream = ExtResource("s1_drums_full")
+trim_db = 0.0
+
+[sub_resource type="Resource" id="Stem_bass"]
+script = ExtResource("2_stem")
+id = &"bass"
+stream = ExtResource("s2_bass")
+trim_db = -0.1
+
+[sub_resource type="Resource" id="Stem_harmony"]
+script = ExtResource("2_stem")
+id = &"harmony"
+stream = ExtResource("s3_harmony")
+trim_db = 0.0
+
+[sub_resource type="Resource" id="Stem_drive"]
+script = ExtResource("2_stem")
+id = &"drive"
+stream = ExtResource("s4_drive")
+trim_db = 0.0
+
+[sub_resource type="Resource" id="Stem_lead"]
+script = ExtResource("2_stem")
+id = &"lead"
+stream = ExtResource("s5_lead")
+trim_db = 0.0
+
+[sub_resource type="Resource" id="Stem_air"]
+script = ExtResource("2_stem")
+id = &"air"
+stream = ExtResource("s6_air")
+trim_db = -0.1
+
+[sub_resource type="Resource" id="Mix_menu"]
+script = ExtResource("3_mix")
+context = &"menu"
+levels = {&"drums_light": 0.543, &"drums_full": 0.326, &"bass": 0.543, &"harmony": 0.543, &"drive": 0.488, &"lead": 0.597, &"air": 0.0}
+
+[sub_resource type="Resource" id="Mix_lobby"]
+script = ExtResource("3_mix")
+context = &"lobby"
+levels = {&"drums_light": 0.359, &"drums_full": 0.0, &"bass": 0.404, &"harmony": 0.538, &"drive": 0.314, &"lead": 0.0, &"air": 0.494}
+
+[sub_resource type="Resource" id="Mix_garage"]
+script = ExtResource("3_mix")
+context = &"garage"
+levels = {&"drums_light": 0.494, &"drums_full": 0.0, &"bass": 0.549, &"harmony": 0.494, &"drive": 0.549, &"lead": 0.0, &"air": 0.439}
+
+[sub_resource type="Resource" id="Mix_race_calm"]
+script = ExtResource("3_mix")
+context = &"race_calm"
+levels = {&"drums_light": 0.303, &"drums_full": 0.0, &"bass": 0.335, &"harmony": 0.433, &"drive": 0.0, &"lead": 0.0, &"air": 0.357}
+
+[sub_resource type="Resource" id="Mix_race_tense"]
+script = ExtResource("3_mix")
+context = &"race_tense"
+levels = {&"drums_light": 0.453, &"drums_full": 0.665, &"bass": 0.625, &"harmony": 0.322, &"drive": 0.524, &"lead": 0.826, &"air": 0.0}
+
+[sub_resource type="Resource" id="Mix_final_lap"]
+script = ExtResource("3_mix")
+context = &"final_lap"
+levels = {&"drums_light": 0.511, &"drums_full": 0.716, &"bass": 0.654, &"harmony": 0.368, &"drive": 0.613, &"lead": 0.9, &"air": 0.0}
+
+[sub_resource type="Resource" id="Mix_final_lap_calm"]
+script = ExtResource("3_mix")
+context = &"final_lap_calm"
+levels = {&"drums_light": 0.45, &"drums_full": 0.118, &"bass": 0.474, &"harmony": 0.474, &"drive": 0.0, &"lead": 0.0, &"air": 0.391}
+
+[sub_resource type="Resource" id="Mix_podium"]
+script = ExtResource("3_mix")
+context = &"podium"
+levels = {&"drums_light": 0.542, &"drums_full": 0.325, &"bass": 0.542, &"harmony": 0.65, &"drive": 0.487, &"lead": 0.65, &"air": 0.0}
+transition_seconds = 2.0
+
+[resource]
+script = ExtResource("1_song")
+id = &"reel_du_pilote"
+default_context = &"menu"
+default_transition_seconds = 1.0
+bpm = 126.0
+beats_per_bar = 4
+stems = Array[ExtResource("2_stem")]([SubResource("Stem_drums_light"), SubResource("Stem_drums_full"), SubResource("Stem_bass"), SubResource("Stem_harmony"), SubResource("Stem_drive"), SubResource("Stem_lead"), SubResource("Stem_air")])
+mixes = Array[ExtResource("3_mix")]([SubResource("Mix_menu"), SubResource("Mix_lobby"), SubResource("Mix_garage"), SubResource("Mix_race_calm"), SubResource("Mix_race_tense"), SubResource("Mix_final_lap"), SubResource("Mix_final_lap_calm"), SubResource("Mix_podium")])
+stingers = Dictionary[StringName, AudioStream]({&"final_lap": ExtResource("t0_final_lap"), &"victory": ExtResource("t1_victory")})

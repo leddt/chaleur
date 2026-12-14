@@ -76,6 +76,8 @@ static func _fields_ok(d: Dictionary) -> bool:
 			return false
 	if not _opt(d, "ground_theme", TYPE_STRING):
 		return false
+	if d.has("music") and not (d["music"] is String and MusicCatalog.is_valid_id(d["music"])):
+		return false
 	return (_points_ok(d["spline"]["points"]) and _seg_ok(d.get("segmentation", {}))
 			and _list_ok(d.get("corners", []), MAX_CORNERS, _corner_ok)
 			and _list_ok(d.get("kerbs", []), MAX_KERBS, _kerb_ok)

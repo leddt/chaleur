@@ -18,6 +18,7 @@ func _build() -> void:
 	music_context = &"podium"
 	if not Session.is_finished():
 		MockMatch.ensure_finished()
+	music_song = ScreenMusic.race_song()  # after the mock match: its track's song
 	ranking = _final_ranking()
 	var cfg := Session.config()
 	var laps := cfg.laps if cfg != null else 1

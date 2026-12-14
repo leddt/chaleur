@@ -52,8 +52,7 @@ func beat_lap(ev: Dictionary) -> void:
 		final_lap_announced = true
 		var music := hud.get_node_or_null(^"/root/Music") if hud.is_inside_tree() else null
 		if music != null and not instant():
-			music.call(&"play_stinger", &"final_lap")
-			music.call(&"set_context", &"final_lap")
+			music.call(&"play_stinger", &"final_lap")  # the race's MusicMood switches the mix
 		await banner(R.LAST_LAP, R.final_lap_sub(name_of(p)), Look.MUSTARD, 1.1, "final_lap")
 	elif lap > 1:
 		sfx(&"lap")

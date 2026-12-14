@@ -74,6 +74,7 @@ const _ISSUES := {
 	"out_of_bounds": "Un point ou un décor est trop loin du centre de la carte (plus de {max} unités).",
 	"track_too_long": "Le tracé est trop long : raccourcis-le.",
 	"network_unsafe": "Ce circuit dépasse les limites d'une partie en ligne.",
+	"music_unknown": "La musique choisie n'existe pas dans cette version : une autre jouera.",
 }
 
 

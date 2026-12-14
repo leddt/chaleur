@@ -1,8 +1,13 @@
 [gd_resource type="Resource" script_class="DynamicMusicLibrary" format=3]
 
 [ext_resource type="Script" path="res://audio/dynamic_music_library.gd" id="1_library"]
-[ext_resource type="Resource" path="res://audio/music/coop.tres" id="2_coop"]
 
 [resource]
 script = ExtResource("1_library")
-songs = Array[ExtResource("2_coop")]([ExtResource("2_coop")])
+paths = Dictionary[StringName, String]({
+&"ligne_droite": "res://audio/music/ligne_droite.tres",
+&"paddock_74": "res://audio/music/paddock_74.tres",
+&"reel_du_pilote": "res://audio/music/reel_du_pilote.tres",
+&"grille_de_depart": "res://audio/music/grille_de_depart.tres",
+&"coop": "res://audio/music/coop.tres"
+})

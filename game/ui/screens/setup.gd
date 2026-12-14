@@ -249,4 +249,5 @@ func start_race() -> void:
 	if not Session.start_local(model.build_config(), model.track_id, model.build_seats()):
 		KitToast.show_on(self, Txt.reason(Session.last_error), &"danger", 4.0)
 		return
+	ScreenMusic.prefetch(ScreenMusic.race_song())  # loads during the screen change
 	Router.go(Session.entry_route())

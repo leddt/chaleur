@@ -25,7 +25,10 @@ Adaptation numérique **non officielle**, en français, du jeu de société
 - Suivi des 9 étapes du tour, journal de course, aide contextuelle et écran
   « Comment jouer ».
 - Sauvegarde automatique de la course locale (« Reprendre la course » au menu).
-- Musique dynamique, effets sonores, vitesse d'animation réglable.
+- Musique dynamique originale : un thème principal pour les menus et une chanson
+  par circuit (choisie dans l'éditeur), calme pendant les décisions et plus
+  intense pendant la résolution du tour ; effets sonores, vitesse d'animation
+  réglable.
 
 ## Jouer rapidement
 
@@ -128,7 +131,9 @@ Windows dans une *Release* GitHub. Détails : [docs/BUILD.md](docs/BUILD.md).
 ## Remerciements
 
 - Polices Archivo Black et Barlow Condensed (SIL Open Font License).
-- Boucles musicales d'Antronical (Looperman) : voir
+- Musique : chansons originales synthétisées par nos outils (`tools/music/`),
+  certaines parties rendues avec la SoundFont FluidR3_GM de Frank Wen (licence
+  MIT) ; chanson « Coop » faite des boucles d'Antronical (Looperman). Détails :
   [game/assets/music/SOURCES.md](game/assets/music/SOURCES.md).
 - Effets sonores : surtout synthétisés (`tools/sfx/`), plus trois
   enregistrements Pixabay repris de la v1 (auteurs : DRAGON-STUDIO,

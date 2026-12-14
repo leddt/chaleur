@@ -1,0 +1,109 @@
+[gd_resource type="Resource" script_class="DynamicMusicSong" format=3]
+
+[ext_resource type="Script" path="res://audio/dynamic_music_song.gd" id="1_song"]
+[ext_resource type="Script" path="res://audio/dynamic_music_stem.gd" id="2_stem"]
+[ext_resource type="Script" path="res://audio/dynamic_music_mix.gd" id="3_mix"]
+[ext_resource type="AudioStream" path="res://assets/music/grille_de_depart/hats.ogg" id="s0_hats"]
+[ext_resource type="AudioStream" path="res://assets/music/grille_de_depart/breaks.ogg" id="s1_breaks"]
+[ext_resource type="AudioStream" path="res://assets/music/grille_de_depart/sub.ogg" id="s2_sub"]
+[ext_resource type="AudioStream" path="res://assets/music/grille_de_depart/riff.ogg" id="s3_riff"]
+[ext_resource type="AudioStream" path="res://assets/music/grille_de_depart/filtre.ogg" id="s4_filtre"]
+[ext_resource type="AudioStream" path="res://assets/music/grille_de_depart/stabs.ogg" id="s5_stabs"]
+[ext_resource type="AudioStream" path="res://assets/music/grille_de_depart/sirene.ogg" id="s6_sirene"]
+[ext_resource type="AudioStream" path="res://assets/music/grille_de_depart/stinger_final_lap.ogg" id="t0_final_lap"]
+[ext_resource type="AudioStream" path="res://assets/music/grille_de_depart/stinger_victory.ogg" id="t1_victory"]
+
+[sub_resource type="Resource" id="Stem_hats"]
+script = ExtResource("2_stem")
+id = &"hats"
+stream = ExtResource("s0_hats")
+trim_db = 0.1
+
+[sub_resource type="Resource" id="Stem_breaks"]
+script = ExtResource("2_stem")
+id = &"breaks"
+stream = ExtResource("s1_breaks")
+trim_db = 0.0
+
+[sub_resource type="Resource" id="Stem_sub"]
+script = ExtResource("2_stem")
+id = &"sub"
+stream = ExtResource("s2_sub")
+trim_db = 0.0
+
+[sub_resource type="Resource" id="Stem_riff"]
+script = ExtResource("2_stem")
+id = &"riff"
+stream = ExtResource("s3_riff")
+trim_db = 0.0
+
+[sub_resource type="Resource" id="Stem_filtre"]
+script = ExtResource("2_stem")
+id = &"filtre"
+stream = ExtResource("s4_filtre")
+trim_db = 0.0
+
+[sub_resource type="Resource" id="Stem_stabs"]
+script = ExtResource("2_stem")
+id = &"stabs"
+stream = ExtResource("s5_stabs")
+trim_db = 0.1
+
+[sub_resource type="Resource" id="Stem_sirene"]
+script = ExtResource("2_stem")
+id = &"sirene"
+stream = ExtResource("s6_sirene")
+trim_db = 0.0
+
+[sub_resource type="Resource" id="Mix_menu"]
+script = ExtResource("3_mix")
+context = &"menu"
+levels = {&"hats": 0.561, &"breaks": 0.498, &"sub": 0.498, &"riff": 0.498, &"filtre": 0.623, &"stabs": 0.312, &"sirene": 0.374}
+
+[sub_resource type="Resource" id="Mix_lobby"]
+script = ExtResource("3_mix")
+context = &"lobby"
+levels = {&"hats": 0.345, &"breaks": 0.0, &"sub": 0.518, &"riff": 0.23, &"filtre": 0.69, &"stabs": 0.0, &"sirene": 0.0}
+
+[sub_resource type="Resource" id="Mix_garage"]
+script = ExtResource("3_mix")
+context = &"garage"
+levels = {&"hats": 0.503, &"breaks": 0.378, &"sub": 0.566, &"riff": 0.44, &"filtre": 0.629, &"stabs": 0.151, &"sirene": 0.0}
+
+[sub_resource type="Resource" id="Mix_race_calm"]
+script = ExtResource("3_mix")
+context = &"race_calm"
+levels = {&"hats": 0.212, &"breaks": 0.0, &"sub": 0.413, &"riff": 0.0, &"filtre": 0.531, &"stabs": 0.0, &"sirene": 0.0}
+transition_seconds = 1.5
+
+[sub_resource type="Resource" id="Mix_race_tense"]
+script = ExtResource("3_mix")
+context = &"race_tense"
+levels = {&"hats": 0.406, &"breaks": 0.811, &"sub": 0.406, &"riff": 0.719, &"filtre": 0.29, &"stabs": 0.579, &"sirene": 0.579}
+
+[sub_resource type="Resource" id="Mix_final_lap"]
+script = ExtResource("3_mix")
+context = &"final_lap"
+levels = {&"hats": 0.454, &"breaks": 0.852, &"sub": 0.454, &"riff": 0.738, &"filtre": 0.341, &"stabs": 0.681, &"sirene": 0.681}
+
+[sub_resource type="Resource" id="Mix_final_lap_calm"]
+script = ExtResource("3_mix")
+context = &"final_lap_calm"
+levels = {&"hats": 0.335, &"breaks": 0.134, &"sub": 0.535, &"riff": 0.201, &"filtre": 0.602, &"stabs": 0.0, &"sirene": 0.0}
+
+[sub_resource type="Resource" id="Mix_podium"]
+script = ExtResource("3_mix")
+context = &"podium"
+levels = {&"hats": 0.489, &"breaks": 0.55, &"sub": 0.428, &"riff": 0.367, &"filtre": 0.611, &"stabs": 0.611, &"sirene": 0.55}
+transition_seconds = 2.0
+
+[resource]
+script = ExtResource("1_song")
+id = &"grille_de_depart"
+default_context = &"menu"
+default_transition_seconds = 1.0
+bpm = 135.0
+beats_per_bar = 4
+stems = Array[ExtResource("2_stem")]([SubResource("Stem_hats"), SubResource("Stem_breaks"), SubResource("Stem_sub"), SubResource("Stem_riff"), SubResource("Stem_filtre"), SubResource("Stem_stabs"), SubResource("Stem_sirene")])
+mixes = Array[ExtResource("3_mix")]([SubResource("Mix_menu"), SubResource("Mix_lobby"), SubResource("Mix_garage"), SubResource("Mix_race_calm"), SubResource("Mix_race_tense"), SubResource("Mix_final_lap"), SubResource("Mix_final_lap_calm"), SubResource("Mix_podium")])
+stingers = Dictionary[StringName, AudioStream]({&"final_lap": ExtResource("t0_final_lap"), &"victory": ExtResource("t1_victory")})

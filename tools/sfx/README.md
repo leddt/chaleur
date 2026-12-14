@@ -10,8 +10,9 @@ The cue names are binding. The runtime registry is `game/audio/sfx_catalog.gd`.
 | `import_legacy.py` | Re-imports the three v1 recordings kept because they beat a synth (needs `ffmpeg` to decode the MP3s from `/home/david/code/heat/game/assets/sfx`, which is read-only). Run `generate.py --report-only` afterwards. |
 | `dsp.py`, `voices.py` | Oscillators, noise, envelopes, TPT state-variable filter, FFT filters, convolution reverb, loop crossfade; reusable voices (thump, tick, bell, chime, brass, paper slide, whoosh, screech). |
 | `cues_ui.py`, `cues_race.py`, `cues_ambience.py` | One recipe per cue. |
-| `mastering.py` | DC block, tail trim, edge fades, loudness target per cue, -3 dBFS peak ceiling. |
-| `analysis.py` | Metrics used by mastering and by the table. |
+| `mastering.py` | DC block, tail trim, edge fades, loudness target per cue, -3 dBFS peak ceiling (stingers: numpy look-ahead limiter at -1 dBFS instead). |
+| `analysis.py` | Metrics used by mastering and by the table (`k_weight` approximation; `k_weight_exact`: BS.1770 biquad responses). |
+| `measure_stems.py` | Music stem loudness → `trim_db` (target -18 LUFS). Default: mono downmix, approximate K-weighting (coop.tres). `--stereo`: BS.1770 proper, loop-aware, the meter `tools/music` masters with (used by `tools/music/song_tres.py`). |
 
 ## Recipes in brief
 
@@ -36,7 +37,9 @@ Everything else is synthesized.
 Normalization targets the loudest 100 ms window (K-weighted, LUFS-like), which tracks
 perceived loudness of short one-shots better than integrated loudness. Targets: hover -27,
 light UI -22, firm UI/cards -20, game events -16, big events -14, ambience -24; peaks are capped
-at -3 dBFS, so a few transient-heavy cues land slightly under their target. Fine balance happens
+at -3 dBFS, so a few transient-heavy cues land slightly under their target. The two music
+stingers (coop's) target -10 through a look-ahead limiter (ceiling -1 dBFS): they play over
+the music, which the Music autoload ducks 6 dB under them. Fine balance happens
 at runtime (per-cue `volume_db` in the catalog, bus levels in `game/audio/bus_layout.tres`).
 
 ## Analysis (generated, do not edit by hand)
@@ -77,6 +80,6 @@ at runtime (per-cue `volume_db` in the catalog, bus levels in `game/audio/bus_la
 | `ui_confirm` | synth | 0.58 | -12.5 | -27.8 | -20.0 | -0.0000 | 0 | - |
 | `ui_error` | synth | 0.25 | -12.6 | -20.5 | -20.0 | 0.0000 | 0 | - |
 | `ui_hover` | synth | 0.05 | -15.9 | -29.7 | -27.0 | -0.0000 | 0 | - |
-| `final_lap` | synth (stinger) | 3.12 | -3.3 | -22.9 | -14.0 | -0.0000 | 0 | - |
-| `victory` | synth (stinger) | 4.61 | -3.0 | -24.0 | -14.3 | 0.0000 | 0 | - |
+| `final_lap` | synth (stinger) | 3.12 | -1.0 | -19.2 | -10.9 | 0.0000 | 0 | - |
+| `victory` | synth (stinger) | 4.61 | -1.0 | -20.1 | -11.4 | 0.0000 | 0 | - |
 <!-- table:end -->

@@ -29,6 +29,8 @@ const Help := preload("res://ui/text/txt_help.gd")
 const Tracks := preload("res://ui/text/txt_tracks.gd")
 ## Track editor screen: `Txt.Editor.mode_name(m)`, `Txt.Editor.hint(key)`, labels.
 const Editor := preload("res://ui/text/txt_editor.gd")
+## Songs: `Txt.Music.title(id)`, `Txt.Music.theme(id)` (ids: MusicCatalog).
+const Music := preload("res://ui/text/txt_music.gd")
 
 ## The 9 rule steps in order (SHIFT, PLAY, REVEAL … REPLENISH).
 const STEPS: Array[String] = Steps.ORDER

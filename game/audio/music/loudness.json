@@ -1,0 +1,569 @@
+{
+ "coop": {
+  "contexts": {
+   "final_lap": {
+    "levels": {
+     "chords": 0.73,
+     "drums": 0.912,
+     "lead": 0.912,
+     "pad": 0.456,
+     "synth": 0.912
+    },
+    "lufs": -14.0,
+    "tp_db": 1.12
+   },
+   "final_lap_calm": {
+    "levels": {
+     "chords": 0.713,
+     "drums": 0.285,
+     "lead": 0.19,
+     "pad": 0.666,
+     "synth": 0.333
+    },
+    "lufs": -19.0,
+    "tp_db": -4.83
+   },
+   "garage": {
+    "levels": {
+     "chords": 0.753,
+     "drums": 0.518,
+     "lead": 0.423,
+     "pad": 0.659,
+     "synth": 0.565
+    },
+    "lufs": -17.0,
+    "tp_db": -2.55
+   },
+   "lobby": {
+    "levels": {
+     "chords": 0.645,
+     "drums": 0.201,
+     "lead": 0.161,
+     "pad": 0.806,
+     "synth": 0.322
+    },
+    "lufs": -18.5,
+    "tp_db": -5.69
+   },
+   "menu": {
+    "levels": {
+     "chords": 0.864,
+     "drums": 0.605,
+     "lead": 0.691,
+     "pad": 0.605,
+     "synth": 0.518
+    },
+    "lufs": -16.0,
+    "tp_db": -1.55
+   },
+   "podium": {
+    "levels": {
+     "chords": 0.853,
+     "drums": 0.512,
+     "lead": 0.853,
+     "pad": 0.682,
+     "synth": 0.512
+    },
+    "lufs": -15.5,
+    "tp_db": -1.82
+   },
+   "race_calm": {
+    "levels": {
+     "chords": 0.553,
+     "drums": 0.158,
+     "lead": 0.237,
+     "pad": 0.553,
+     "synth": 0.198
+    },
+    "lufs": -21.0,
+    "tp_db": -7.6
+   },
+   "race_tense": {
+    "levels": {
+     "chords": 0.604,
+     "drums": 0.929,
+     "lead": 0.79,
+     "pad": 0.372,
+     "synth": 0.79
+    },
+    "lufs": -14.8,
+    "tp_db": 0.45
+   }
+  },
+  "trims": {
+   "chords": -2.8,
+   "drums": -3.8,
+   "lead": -0.2,
+   "pad": -4.6,
+   "synth": -4.1
+  }
+ },
+ "grille_de_depart": {
+  "contexts": {
+   "final_lap": {
+    "levels": {
+     "breaks": 0.852,
+     "filtre": 0.341,
+     "hats": 0.454,
+     "riff": 0.738,
+     "sirene": 0.681,
+     "stabs": 0.681,
+     "sub": 0.454
+    },
+    "lufs": -14.0,
+    "tp_db": -0.28
+   },
+   "final_lap_calm": {
+    "levels": {
+     "breaks": 0.134,
+     "filtre": 0.602,
+     "hats": 0.335,
+     "riff": 0.201,
+     "sirene": 0.0,
+     "stabs": 0.0,
+     "sub": 0.535
+    },
+    "lufs": -19.0,
+    "tp_db": -4.91
+   },
+   "garage": {
+    "levels": {
+     "breaks": 0.378,
+     "filtre": 0.629,
+     "hats": 0.503,
+     "riff": 0.44,
+     "sirene": 0.0,
+     "stabs": 0.151,
+     "sub": 0.566
+    },
+    "lufs": -17.0,
+    "tp_db": -2.16
+   },
+   "lobby": {
+    "levels": {
+     "breaks": 0.0,
+     "filtre": 0.69,
+     "hats": 0.345,
+     "riff": 0.23,
+     "sirene": 0.0,
+     "stabs": 0.0,
+     "sub": 0.518
+    },
+    "lufs": -18.5,
+    "tp_db": -4.8
+   },
+   "menu": {
+    "levels": {
+     "breaks": 0.498,
+     "filtre": 0.623,
+     "hats": 0.561,
+     "riff": 0.498,
+     "sirene": 0.374,
+     "stabs": 0.312,
+     "sub": 0.498
+    },
+    "lufs": -16.0,
+    "tp_db": -1.16
+   },
+   "podium": {
+    "levels": {
+     "breaks": 0.55,
+     "filtre": 0.611,
+     "hats": 0.489,
+     "riff": 0.367,
+     "sirene": 0.55,
+     "stabs": 0.611,
+     "sub": 0.428
+    },
+    "lufs": -15.5,
+    "tp_db": -1.91
+   },
+   "race_calm": {
+    "levels": {
+     "breaks": 0.0,
+     "filtre": 0.531,
+     "hats": 0.212,
+     "riff": 0.0,
+     "sirene": 0.0,
+     "stabs": 0.0,
+     "sub": 0.413
+    },
+    "lufs": -20.99,
+    "tp_db": -7.58
+   },
+   "race_tense": {
+    "levels": {
+     "breaks": 0.811,
+     "filtre": 0.29,
+     "hats": 0.406,
+     "riff": 0.719,
+     "sirene": 0.579,
+     "stabs": 0.579,
+     "sub": 0.406
+    },
+    "lufs": -14.8,
+    "tp_db": -1.01
+   }
+  },
+  "trims": {
+   "breaks": 0.0,
+   "filtre": 0.0,
+   "hats": 0.1,
+   "riff": 0.0,
+   "sirene": 0.0,
+   "stabs": 0.1,
+   "sub": 0.0
+  }
+ },
+ "ligne_droite": {
+  "contexts": {
+   "final_lap": {
+    "levels": {
+     "bass": 0.676,
+     "drive": 0.654,
+     "drums_full": 0.818,
+     "drums_light": 0.6,
+     "fx": 0.491,
+     "harmony": 0.436,
+     "lead": 0.676
+    },
+    "lufs": -14.0,
+    "tp_db": -0.48
+   },
+   "final_lap_calm": {
+    "levels": {
+     "bass": 0.346,
+     "drive": 0.247,
+     "drums_full": 0.123,
+     "drums_light": 0.37,
+     "fx": 0.0,
+     "harmony": 0.679,
+     "lead": 0.0
+    },
+    "lufs": -19.0,
+    "tp_db": -5.24
+   },
+   "garage": {
+    "levels": {
+     "bass": 0.456,
+     "drive": 0.513,
+     "drums_full": 0.342,
+     "drums_light": 0.456,
+     "fx": 0.0,
+     "harmony": 0.683,
+     "lead": 0.0
+    },
+    "lufs": -17.0,
+    "tp_db": -3.71
+   },
+   "lobby": {
+    "levels": {
+     "bass": 0.357,
+     "drive": 0.357,
+     "drums_full": 0.0,
+     "drums_light": 0.357,
+     "fx": 0.0,
+     "harmony": 0.714,
+     "lead": 0.0
+    },
+    "lufs": -18.5,
+    "tp_db": -4.8
+   },
+   "menu": {
+    "levels": {
+     "bass": 0.533,
+     "drive": 0.427,
+     "drums_full": 0.48,
+     "drums_light": 0.48,
+     "fx": 0.32,
+     "harmony": 0.64,
+     "lead": 0.533
+    },
+    "lufs": -16.0,
+    "tp_db": -2.89
+   },
+   "podium": {
+    "levels": {
+     "bass": 0.552,
+     "drive": 0.331,
+     "drums_full": 0.441,
+     "drums_light": 0.441,
+     "fx": 0.331,
+     "harmony": 0.772,
+     "lead": 0.662
+    },
+    "lufs": -15.5,
+    "tp_db": -2.54
+   },
+   "race_calm": {
+    "levels": {
+     "bass": 0.208,
+     "drive": 0.0,
+     "drums_full": 0.0,
+     "drums_light": 0.231,
+     "fx": 0.0,
+     "harmony": 0.635,
+     "lead": 0.0
+    },
+    "lufs": -21.0,
+    "tp_db": -7.48
+   },
+   "race_tense": {
+    "levels": {
+     "bass": 0.648,
+     "drive": 0.594,
+     "drums_full": 0.756,
+     "drums_light": 0.54,
+     "fx": 0.378,
+     "harmony": 0.378,
+     "lead": 0.594
+    },
+    "lufs": -14.8,
+    "tp_db": -1.25
+   }
+  },
+  "trims": {
+   "bass": 0.0,
+   "drive": 0.0,
+   "drums_full": 0.1,
+   "drums_light": 0.1,
+   "fx": 0.2,
+   "harmony": 0.0,
+   "lead": 0.0
+  }
+ },
+ "paddock_74": {
+  "contexts": {
+   "final_lap": {
+    "levels": {
+     "bass": 0.707,
+     "brass": 0.684,
+     "drive": 0.684,
+     "drums_full": 0.707,
+     "drums_light": 0.57,
+     "harmony": 0.342,
+     "lead": 0.684
+    },
+    "lufs": -14.0,
+    "tp_db": 0.12
+   },
+   "final_lap_calm": {
+    "levels": {
+     "bass": 0.448,
+     "brass": 0.0,
+     "drive": 0.256,
+     "drums_full": 0.128,
+     "drums_light": 0.32,
+     "harmony": 0.64,
+     "lead": 0.0
+    },
+    "lufs": -18.99,
+    "tp_db": -5.01
+   },
+   "garage": {
+    "levels": {
+     "bass": 0.54,
+     "brass": 0.0,
+     "drive": 0.54,
+     "drums_full": 0.3,
+     "drums_light": 0.48,
+     "harmony": 0.6,
+     "lead": 0.0
+    },
+    "lufs": -17.0,
+    "tp_db": -2.61
+   },
+   "lobby": {
+    "levels": {
+     "bass": 0.46,
+     "brass": 0.0,
+     "drive": 0.288,
+     "drums_full": 0.0,
+     "drums_light": 0.345,
+     "harmony": 0.69,
+     "lead": 0.0
+    },
+    "lufs": -18.5,
+    "tp_db": -4.61
+   },
+   "menu": {
+    "levels": {
+     "bass": 0.6,
+     "brass": 0.3,
+     "drive": 0.42,
+     "drums_full": 0.42,
+     "drums_light": 0.54,
+     "harmony": 0.66,
+     "lead": 0.36
+    },
+    "lufs": -16.0,
+    "tp_db": -1.67
+   },
+   "podium": {
+    "levels": {
+     "bass": 0.601,
+     "brass": 0.662,
+     "drive": 0.301,
+     "drums_full": 0.481,
+     "drums_light": 0.481,
+     "harmony": 0.662,
+     "lead": 0.481
+    },
+    "lufs": -15.5,
+    "tp_db": -1.73
+   },
+   "race_calm": {
+    "levels": {
+     "bass": 0.309,
+     "brass": 0.0,
+     "drive": 0.0,
+     "drums_full": 0.0,
+     "drums_light": 0.148,
+     "harmony": 0.618,
+     "lead": 0.0
+    },
+    "lufs": -21.0,
+    "tp_db": -7.34
+   },
+   "race_tense": {
+    "levels": {
+     "bass": 0.684,
+     "brass": 0.496,
+     "drive": 0.607,
+     "drums_full": 0.706,
+     "drums_light": 0.496,
+     "harmony": 0.331,
+     "lead": 0.607
+    },
+    "lufs": -14.8,
+    "tp_db": -0.46
+   }
+  },
+  "trims": {
+   "bass": 0.0,
+   "brass": 0.0,
+   "drive": 0.0,
+   "drums_full": 0.1,
+   "drums_light": 0.2,
+   "harmony": 0.0,
+   "lead": 0.0
+  }
+ },
+ "reel_du_pilote": {
+  "contexts": {
+   "final_lap": {
+    "levels": {
+     "air": 0.0,
+     "bass": 0.654,
+     "drive": 0.613,
+     "drums_full": 0.716,
+     "drums_light": 0.511,
+     "harmony": 0.368,
+     "lead": 0.9
+    },
+    "lufs": -14.0,
+    "tp_db": -1.22
+   },
+   "final_lap_calm": {
+    "levels": {
+     "air": 0.391,
+     "bass": 0.474,
+     "drive": 0.0,
+     "drums_full": 0.118,
+     "drums_light": 0.45,
+     "harmony": 0.474,
+     "lead": 0.0
+    },
+    "lufs": -19.0,
+    "tp_db": -6.81
+   },
+   "garage": {
+    "levels": {
+     "air": 0.439,
+     "bass": 0.549,
+     "drive": 0.549,
+     "drums_full": 0.0,
+     "drums_light": 0.494,
+     "harmony": 0.494,
+     "lead": 0.0
+    },
+    "lufs": -17.0,
+    "tp_db": -4.95
+   },
+   "lobby": {
+    "levels": {
+     "air": 0.494,
+     "bass": 0.404,
+     "drive": 0.314,
+     "drums_full": 0.0,
+     "drums_light": 0.359,
+     "harmony": 0.538,
+     "lead": 0.0
+    },
+    "lufs": -18.5,
+    "tp_db": -6.81
+   },
+   "menu": {
+    "levels": {
+     "air": 0.0,
+     "bass": 0.543,
+     "drive": 0.488,
+     "drums_full": 0.326,
+     "drums_light": 0.543,
+     "harmony": 0.543,
+     "lead": 0.597
+    },
+    "lufs": -16.0,
+    "tp_db": -3.89
+   },
+   "podium": {
+    "levels": {
+     "air": 0.0,
+     "bass": 0.542,
+     "drive": 0.487,
+     "drums_full": 0.325,
+     "drums_light": 0.542,
+     "harmony": 0.65,
+     "lead": 0.65
+    },
+    "lufs": -15.5,
+    "tp_db": -3.3
+   },
+   "race_calm": {
+    "levels": {
+     "air": 0.357,
+     "bass": 0.335,
+     "drive": 0.0,
+     "drums_full": 0.0,
+     "drums_light": 0.303,
+     "harmony": 0.433,
+     "lead": 0.0
+    },
+    "lufs": -21.0,
+    "tp_db": -9.24
+   },
+   "race_tense": {
+    "levels": {
+     "air": 0.0,
+     "bass": 0.625,
+     "drive": 0.524,
+     "drums_full": 0.665,
+     "drums_light": 0.453,
+     "harmony": 0.322,
+     "lead": 0.826
+    },
+    "lufs": -14.8,
+    "tp_db": -2.01
+   }
+  },
+  "trims": {
+   "air": -0.1,
+   "bass": -0.1,
+   "drive": 0.0,
+   "drums_full": 0.0,
+   "drums_light": 0.0,
+   "harmony": 0.0,
+   "lead": 0.0
+  }
+ }
+}

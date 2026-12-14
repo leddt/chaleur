@@ -18,6 +18,8 @@ var revision: int
 var default_laps: int
 var space_count: int
 var corner_count: int
+## Song its races play (MusicCatalog.for_track: the "music" key, else the id's default).
+var music: StringName
 ## No TrackValidator error: can be raced (race pickers list only these).
 var playable: bool
 ## TrackValidator.check_model issues ({key, severity, detail}).

@@ -8,7 +8,7 @@ Ground-up rewrite of `/home/david/code/heat` (v1). Same board-game rules (Heat: 
 - **Always run Godot through `tools/godot.sh`** (only imports are serialized, so runs can be parallel; silent). Off-screen renders: `tools/shot.sh`; jump to a race moment: `--scenario=<name>` (see `game/session/scenarios/README.md`). Tests: `tools/test.sh [subdir]` (GUT 9.7.1, tests in `game/tests/unit/<area>/test_*.gd`).
 - Static typing everywhere (`var x: int`, typed arrays, return types). No untyped `Dictionary` soup across module boundaries except the documented wire formats (commands/events/snapshots), which are dictionaries **by design** (serializable, network-safe) and whose keys are documented here.
 - Code, identifiers, comments: English. **All player-facing text: French (Québec-friendly, but standard French terms).** No English or internal ids ever reach the screen. Player-facing strings live in `ui/text/` (see §6) — never hard-code French in core.
-- Layering (arrows = "may depend on"): `presentation, ui → session → core, track`; `net → session, core`; `audio` standalone (listens to events). **`core/` depends on nothing but itself** (no Node, no scene tree, no disk I/O, no `track/`). `track/` geometry depends on nothing in core except producing a `RaceTrack` (core type).
+- Layering (arrows = "may depend on"): `presentation, ui → session → core, track`; `net → session, core`; `audio` standalone (listens to events), except that `track/` reads `audio/music_catalog.gd` (pure constants: which songs exist, a track's default song; §16). **`core/` depends on nothing but itself** (no Node, no scene tree, no disk I/O, no `track/`). `track/` geometry depends on nothing in core except producing a `RaceTrack` (core type).
 - Files ≤ 250 lines (wave 5); split by responsibility (e.g. a base script + `extends "res://…"`). No god objects. Exceptions are listed in §13.
 - `project.godot` autoloads are fixed (Settings, Look, Sfx, Music, Session, Router, Net, Noray, PacketHandshake). Don't add autoloads without updating this doc.
 - Don't modify `/home/david/code/heat` (read-only reference). Port code from it when the audits say "reuse"/"port".
@@ -394,3 +394,32 @@ own painters (ghost translucent as one picture).
 `board_demo_race.tscn`), `board/`, `editor/`, `tracks/`, `race/`,
 `screens/`, `online/`; the prototypes stay in `docs/shots/proto/`.
 
+
+## 16. Music amendments (authoritative over §5.6 and §10 for music)
+
+- **Songs.** Four original songs synthesized by `tools/music/` (« Ligne droite »
+  main theme, « Paddock 74 », « Reel du pilote », « Grille de départ ») plus the
+  older third-party « Coop ». Ids, main theme, new-track default and the stable
+  per-track default live in `MusicCatalog` (`game/audio/music_catalog.gd`, pure
+  constants); French titles and themes in `Txt.Music`. Reference:
+  `game/audio/README.md` "Songs".
+- **Song per track.** A track document may carry `"music"` (song id); missing or
+  unknown → a stable hash of the track id over the race pool. Built-ins:
+  Limoilou → Reel du pilote, Orsainville → Grille de départ. Menus, setup,
+  lobby, « Circuits » play the main theme; race, Garage and results play the
+  match's track song (online clients get it with the host's document); the
+  editor plays the edited track's song softly (`lobby` mix) and its « Musique »
+  choice (Réglages) is an undoable edit. `track/` (validator, guard, parser) may
+  read `MusicCatalog`, the only audio type outside `audio/` besides the autoload.
+- **Contexts.** New `final_lap_calm` (final lap while deciding). The race context
+  follows the on-screen state (`presentation/race/music_mood.gd`): calm while
+  players decide, tense while a turn resolves on screen (held four bars between
+  the beats of one resolution, so a quick React or discard choice does not flap
+  the mix; one bar once planning comes back), final lap variants, podium;
+  skipped beats, and instant beats with no local human, never count. A song
+  switch waits for the next bar line.
+- **Loudness.** Every context plays at the same loudness on every song
+  (`tools/music/song_tres.py` scales each context's levels to its target:
+  race_calm -21, race_tense -14.8, final_lap -14 LUFS…; `game/audio/README.md`
+  "Loudness"). Stingers duck the music by 6 dB; the `Music` bus ends in a -1 dB
+  hard limiter. Songs load on demand (`DynamicMusicLibrary` holds paths).

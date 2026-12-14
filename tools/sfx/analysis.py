@@ -17,6 +17,33 @@ def k_weight(x: np.ndarray) -> np.ndarray:
     return np.fft.irfft(spec * hp * shelf, n=len(x))
 
 
+def _biquad_power(b, a, f: np.ndarray) -> np.ndarray:
+    """|H(e^jw)|^2 of a digital biquad at frequencies f (Hz)."""
+    z = np.exp(-2j * np.pi * f / SR)
+    return np.abs(np.polyval(b[::-1], z) / np.polyval(a[::-1], z)) ** 2
+
+
+def k_weight_exact(x: np.ndarray) -> np.ndarray:
+    """ITU-R BS.1770 K-weighting with the standard's two biquads (shelf + RLB high-pass),
+    applied as their exact magnitude response in the frequency domain (circular: right
+    for loops, and loudness only depends on the magnitude). Same meter as
+    tools/music/analysis.py, which masters the synthesized stems."""
+    G, Q, fc = 3.99984385397, 0.7071752369554193, 1681.9744509555319
+    K = np.tan(np.pi * fc / SR)
+    vh, vb = 10 ** (G / 20), 10 ** (G / 40)
+    a0 = 1 + K / Q + K * K
+    b1 = np.array([vh + vb * K / Q + K * K, 2 * (K * K - vh), vh - vb * K / Q + K * K]) / a0
+    a1 = np.array([1, 2 * (K * K - 1) / a0, (1 - K / Q + K * K) / a0])
+    fc2, Q2 = 38.13547087613982, 0.5003270373253953
+    K2 = np.tan(np.pi * fc2 / SR)
+    a02 = 1 + K2 / Q2 + K2 * K2
+    b2 = np.array([1.0, -2.0, 1.0])
+    a2 = np.array([1, 2 * (K2 * K2 - 1) / a02, (1 - K2 / Q2 + K2 * K2) / a02])
+    f = np.fft.rfftfreq(x.shape[-1], 1 / SR)
+    gain = np.sqrt(_biquad_power(b1, a1, f) * _biquad_power(b2, a2, f))
+    return np.fft.irfft(np.fft.rfft(x, axis=-1) * gain, n=x.shape[-1], axis=-1)
+
+
 def momentary_max_lufs(x: np.ndarray, window: float = 0.1) -> float:
     """Loudest short window (dB, LUFS-like). Matches perceived loudness of short one-shots
     better than integrated loudness, which short cues dilute with silence."""

@@ -50,8 +50,7 @@ var _last_tag := &""
 var _last_tag_ms := 0
 var _gesture_start := ""
 var _gesture_snapshot: Dictionary = {}
-## Bumped by every notify / undo / redo / save: is_dirty() serializes the
-## document once per revision, not on every call.
+## Bumped by every edit / undo / redo / save: is_dirty() serializes once per revision.
 var _revision := 0
 var _dirty_revision := -1
 var _dirty := false
@@ -70,9 +69,11 @@ static func open(id: String) -> TrackEditorDoc:
 	return ed
 
 
-## A new unsaved track (v1 default oval).
+## A new unsaved track (v1 default oval, MusicCatalog.NEW_TRACK_SONG).
 static func create_new(track_name: String) -> TrackEditorDoc:
-	return _unsaved(TrackDocument.create_default(track_name))
+	var fresh := TrackDocument.create_default(track_name)
+	fresh.music = String(MusicCatalog.NEW_TRACK_SONG)
+	return _unsaved(fresh)
 
 
 ## An unsaved player copy of [param id] named [param copy_name] (« Dupliquer
@@ -83,6 +84,7 @@ static func open_copy(id: String, copy_name: String) -> TrackEditorDoc:
 	if parsed == null:
 		return null
 	parsed.name = copy_name
+	_keep_song(parsed, id)
 	var ed := _unsaved(parsed)
 	ed.copy_of = id
 	return ed
@@ -93,6 +95,16 @@ static func _unsaved(parsed: TrackDocument) -> TrackEditorDoc:
 	ed.doc = parsed
 	ed._saved = ""  # never saved: always "dirty"
 	return ed
+
+
+## A copy gets a new id: pin its source's song (the id's default would differ).
+static func _keep_song(parsed: TrackDocument, source_id: String) -> void:
+	parsed.music = String(MusicCatalog.for_track(source_id, parsed.to_dict()))
+
+
+## The song this track plays (its "music", else the id's stable default).
+func song() -> StringName:
+	return MusicCatalog.for_track(track_id, {"music": doc.music})
 
 
 func is_builtin() -> bool:
@@ -202,6 +214,7 @@ func rebind(id: String) -> void:
 ## [param copy_name] (« Dupliquer pour modifier »): written on Enregistrer.
 func detach_as_copy(copy_name: String) -> void:
 	copy_of = track_id
+	_keep_song(doc, track_id)
 	track_id = ""
 	read_only = false
 	doc.name = copy_name

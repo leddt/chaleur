@@ -6,6 +6,16 @@ extends AudioStreamPlayer
 const SILENCE_DB := -80.0
 
 var song: DynamicMusicSong
+## Crossfade gain (Music's song changes), dB. volume_db = fade_db + duck_db.
+var fade_db := 0.0:
+	set(value):
+		fade_db = value
+		volume_db = maxf(SILENCE_DB, fade_db + duck_db)
+## Stinger ducking (Music), dB.
+var duck_db := 0.0:
+	set(value):
+		duck_db = value
+		volume_db = maxf(SILENCE_DB, fade_db + duck_db)
 
 var _sync: AudioStreamSynchronized
 var _gains := PackedFloat32Array()

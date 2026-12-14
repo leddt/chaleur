@@ -10,6 +10,7 @@ signal input_opened(kind: String, player: int)
 const HandoffScreen := preload("res://presentation/race/handoff_screen.gd")
 const MusicMood := preload("res://presentation/race/music_mood.gd")
 const UpgradesIntro := preload("res://presentation/race/upgrades_intro.gd")
+const ScreenMusic := preload("res://ui/screens/common/screen_music.gd")
 const BOT_DELAY := 0.35
 const END_DELAY := 1.0
 const PUMP_RETRIES := 4
@@ -20,9 +21,15 @@ var planned_cards: Dictionary = {} ## p -> Array[String] submitted this round
 var _prefer := -1
 var _handoff: Control
 var _ending := false
-var _music: StringName = &""
+## Music context from the on-screen state (fed by the screen's beat / busy signals).
+var mood := MusicMood.new()
 var _pump_failures := 0
 var _intro := UpgradesIntro.new()
+
+
+func _init() -> void:
+	mood.name = "MusicMood"
+	add_child(mood)
 
 
 ## Called when the director has played everything.
@@ -30,7 +37,7 @@ func advance() -> void:
 	if held or _ending or screen.director.is_busy() or not Session.has_match():
 		return
 	screen.sync_from_snapshot()
-	_update_music()
+	mood.refresh()
 	if Session.is_finished():
 		_ending = true
 		await screen.director.wait(END_DELAY)
@@ -207,18 +214,10 @@ func _show_watching() -> void:
 	screen.show_watching()
 
 
-func _update_music() -> void:
-	var music := get_node_or_null(^"/root/Music")
-	if music == null:
-		return
-	var model: TrackModel = Session.track_model()
-	var corners: Array = []
-	for c in model.corners():
-		corners.append(c.id)
-	var ctx := MusicMood.context(screen.beats.vm, corners, model.space_count())
-	if ctx != _music:
-		_music = ctx
-		music.call(&"set_context", ctx)
+## Plays the track's song in the context the race is in (once the view model is loaded).
+func start_music() -> void:
+	mood.setup(screen.beats.vm, get_node_or_null(^"/root/Music"))
+	mood.start(ScreenMusic.race_song())
 
 
 ## The hot-seat cover was tapped: show the hand and the actions.

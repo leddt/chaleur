@@ -9,6 +9,7 @@ extends Node
 const Catalog := preload("res://session/scenarios/scenario_catalog.gd")
 const Runner := preload("res://session/scenarios/scenario_runner.gd")
 const Scenario := preload("res://session/scenarios/scenario.gd")
+const ScreenMusic := preload("res://ui/screens/common/screen_music.gd")
 
 ## Seconds a scenario may take to reach its shot before it fails.
 const TIMEOUT_MSEC := 30000
@@ -39,10 +40,10 @@ func run(names: Array[String]) -> void:
 		if err != "":
 			push_error("Scenario: " + err)
 			printerr("Scenario: " + err)
-			get_tree().quit(1)
+			ScreenMusic.quit_game(1)
 			return
 	if shots_dir != "" and not hold:
-		get_tree().quit(0)
+		ScreenMusic.quit_game(0)
 
 
 

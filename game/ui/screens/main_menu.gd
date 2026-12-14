@@ -4,6 +4,7 @@ extends Control
 
 const Ui := preload("res://ui/screens/common/ui_bits.gd")
 const AttractRace := preload("res://ui/screens/common/attract_race.gd")
+const ScreenMusic := preload("res://ui/screens/common/screen_music.gd")
 const MENU_WIDTH := 400.0
 
 var attract: AttractRace
@@ -28,7 +29,7 @@ func _ready() -> void:
 	_build_footer()
 	var music := get_node_or_null(^"/root/Music")
 	if music != null:
-		music.call(&"set_context", &"menu")
+		music.call(&"request", MusicCatalog.MAIN_THEME, &"menu")
 	_intro.call_deferred()
 
 
@@ -194,4 +195,4 @@ func _on_settings() -> void:
 func _on_quit() -> void:
 	var body := Txt.UI.QUIT_GAME_BODY if Session.has_save() else ""
 	if await KitModal.confirm(self, Txt.UI.QUIT_GAME_TITLE, body, Txt.UI.MENU_QUIT, Txt.UI.CANCEL, true):
-		get_tree().quit()
+		ScreenMusic.quit_game()

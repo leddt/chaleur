@@ -32,6 +32,23 @@ Ids are `[a-z0-9_-]` basenames (`is_valid_id`): an id never becomes a path
 outside the two folders. Pickers show both groups (`Txt.Tracks.group_title`,
 `kind_badge`); race pickers use `list(true)` (playable only).
 
+## Music key
+
+A document may carry `"music": "<song id>"` (`[a-z0-9_]`, ≤ 40 chars,
+`MusicCatalog.is_valid_id`): the song its races play (`game/audio/README.md`
+"Songs"). Built-ins: `limoilou` → `reel_du_pilote`, `orsainville` →
+`grille_de_depart`; tracks made in the editor start with `paddock_74`, copies
+pin their source's song (editor copies, « Dupliquer » in « Circuits » and a save
+that has to give a track a new id all write the song the source played, since a
+new id would hash to another default). The key is optional: `TrackDocument.music` is `""`
+when absent (older player tracks; `to_dict` then writes nothing, so v1 files
+still round-trip exactly) and a malformed value is dropped on parse. Missing or
+unknown to this build → `MusicCatalog.default_for_track(id)` (stable hash of the
+id, same on every install). `TrackValidator` warns `music_unknown` (never an
+error); `TrackDocGuard` refuses a non-string or malformed value (`doc_invalid`);
+`TrackInfo.music` is the song to show (« Musique : <titre> » in « Circuits »).
+`track/` reads `MusicCatalog` (pure constants in `game/audio/`) for the id list.
+
 ## Writing (editor)
 
 All writes return `""` / `false` on failure with a key in
@@ -76,7 +93,8 @@ Errors (unplayable): `invalid_document`, `degenerate`, `name_empty`,
 0–12), `no_corner`, `corner_limit` (outside 1–8). Warnings: `short_track`
 (< 30 spaces), `corner_out_of_range`, `corner_on_grid` (a corner line between
 the start-grid rows of a 6-car field), `corners_adjacent`,
-`self_intersection`, `road_overlap`. Every key: `TrackValidator.KEYS`.
+`self_intersection`, `road_overlap`, `music_unknown` (a song this build does
+not have: the default plays). Every key: `TrackValidator.KEYS`.
 
 TrackDocGuard's limits are validator errors too, so **playable implies
 network-safe** (a track the editor saves and Session hosts is always accepted

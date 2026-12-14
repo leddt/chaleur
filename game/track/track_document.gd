@@ -19,7 +19,7 @@ const MAX_START_STRESS := 12
 const _WRITTEN_KEYS: Array[String] = [
 	"version", "name", "ground_theme", "colors", "spline", "segmentation", "start_space",
 	"start_heat", "start_stress", "default_laps", "corners", "kerbs", "sector_flip_race_line",
-	"decorations",
+	"decorations", "music",
 ]
 ## Pre-`colors` flat asphalt keys (read by TrackStyle, replaced by `colors`).
 const _LEGACY_KEYS: Array[String] = [
@@ -64,6 +64,10 @@ var default_laps: int = DEFAULT_LAPS
 var ground_theme: String = TrackGround.DEFAULT_THEME
 var style: TrackStyle = TrackStyle.new()
 var decorations: Array[TrackDecor.Item] = []
+## Song id the track's races play (MusicCatalog); "" = none chosen (older
+## documents: the catalog picks a stable default). A malformed id is dropped
+## on parse. Written only when set.
+var music: String = ""
 
 
 ## True for documents in the track format (other JSON files are ignored).
@@ -98,6 +102,8 @@ static func parse(data: Dictionary) -> TrackDocument:
 	doc.ground_theme = TrackGround.from_document(data)
 	doc.style = TrackStyle.from_document(data)
 	doc.decorations = TrackDecor.from_document(data)
+	var song: Variant = data.get("music", "")
+	doc.music = song if song is String and MusicCatalog.is_valid_id(song) else ""
 	return doc
 
 
@@ -145,6 +151,8 @@ func to_dict() -> Dictionary:
 		"default_laps": default_laps, "corners": corner_list, "kerbs": kerb_list,
 		"sector_flip_race_line": flips, "decorations": TrackDecor.to_document(decorations),
 	}, true)
+	if music != "":
+		out["music"] = music
 	return out
 
 

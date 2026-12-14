@@ -1,9 +1,8 @@
 extends GutTest
-## Step tracker model, view model, music mood.
+## Step tracker model, view model (music mood: test_music_mood.gd).
 
 const StepStates := preload("res://presentation/race/step_states.gd")
 const ViewModel := preload("res://presentation/race/race_view_model.gd")
-const MusicMood := preload("res://presentation/race/music_mood.gd")
 
 
 func test_step_states() -> void:
@@ -50,20 +49,3 @@ func test_view_model_follows_events() -> void:
 	vm.apply({"type": "lap", "p": 2, "lap": 2})
 	assert_eq(vm.leader_lap(), 2)
 
-
-func test_music_mood() -> void:
-	var vm := ViewModel.new()
-	vm.load_snapshot(_snap())
-	assert_eq(MusicMood.context(vm, [11, 32], 69), &"race_calm")
-	vm.apply({"type": "plans_revealed", "gears": {}, "order": [0, 1, 2]})
-	vm.apply({"type": "move", "p": 0, "to": {"progress": 30, "spot": 0}})
-	vm.apply({"type": "move", "p": 1, "to": {"progress": 20, "spot": 0}})
-	vm.apply({"type": "turn_started", "p": 1})
-	assert_eq(MusicMood.context(vm, [11, 45], 69), &"race_calm")
-	vm.apply({"type": "turn_started", "p": 0})
-	assert_eq(MusicMood.context(vm, [11, 32], 69), &"race_tense", "2 spaces before corner 32")
-	vm.apply({"type": "lap", "p": 0, "lap": 2})
-	assert_eq(MusicMood.context(vm, [11, 32], 69), &"final_lap")
-	vm.apply({"type": "race_finished", "ranking": [0, 1, 2]})
-	assert_eq(MusicMood.context(vm, [11, 32], 69), &"podium")
-	assert_true(MusicMood.near_corner(68, [1], 69), "wraps around the start line")

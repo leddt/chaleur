@@ -805,6 +805,7 @@
 			"space": 53
 		}
 	],
+	"music": "grille_de_depart",
 	"name": "Orsainville",
 	"start_heat": 6,
 	"start_stress": 3,

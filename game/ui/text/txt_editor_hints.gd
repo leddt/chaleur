@@ -11,7 +11,7 @@ const _HINTS := {
 	&"decor_select": "Clique pour choisir · Maj+clic : ajouter · glisse dans le vide : sélection rectangle · poignées : taille et rotation · Suppr : effacer · 1–4 : outils.",
 	&"decor_place": "Clique pour poser · recliquer l'outil change la forme · clic droit sur un élément : l'effacer · Échap : outil Sélection.",
 	&"colors": "Les couleurs s'appliquent tout de suite au circuit, exactement comme en course.",
-	&"settings": "Nom, cartes de départ et nombre de tours proposés par défaut.",
+	&"settings": "Nom, cartes de départ, nombre de tours proposé par défaut et musique des courses.",
 	&"read_only": "Lecture seule : tu peux explorer le circuit, mais pas le modifier.",
 	&"view": "Molette : zoom · glisser avec le clic droit ou du milieu : déplacer la vue · F : recadrer.",
 }

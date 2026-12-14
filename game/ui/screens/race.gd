@@ -220,9 +220,7 @@ func _build() -> void:
 	elif humans.size() >= 2:
 		hud.cockpit.set_cover(R.HAND_HIDDEN, false)
 	hud.board.fit_all()
-	var music := get_node_or_null(^"/root/Music")
-	if music != null:
-		music.call(&"set_context", &"race_calm")
+	flow.start_music()
 
 
 func _connect() -> void:
@@ -255,6 +253,7 @@ func _on_events(events: Array[Dictionary]) -> void:
 ## built (online, other players' plans arrive meanwhile: closing it would
 ## reset the choices and reopen it, input_opened("plan") twice).
 func _on_busy(busy: bool) -> void:
+	flow.mood.on_busy(busy)
 	hud.top_bar.set_busy(busy or (Session.bots_pending() and not Session.is_finished()))
 	if busy:
 		var keep_plan := plan.is_open() and Session.phase() == RacePhase.PLAN \
@@ -273,6 +272,9 @@ func _on_busy(busy: bool) -> void:
 ## Every beat: advance the view model, write the journal, refresh standings.
 func _on_beat(ev: Dictionary) -> void:
 	beats.vm.apply(ev)
+	# Skipped beats, and instant ones nobody local watches, never pump the music.
+	var ignored := director.is_skipping() or (director.instant() and Session.local_humans().is_empty())
+	flow.mood.on_beat(ev, ignored)
 	narrator.journal_line(ev)
 	refresh_standings()
 	var type := str(ev.get("type", ""))

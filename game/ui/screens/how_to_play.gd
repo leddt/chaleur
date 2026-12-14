@@ -24,6 +24,7 @@ var _next: KitButton
 
 func _build() -> void:
 	set_header(Txt.UI.HOWTO_TITLE, Txt.UI.HOWTO_EYEBROW)
+	music_song = &""
 	pages = Txt.help_pages()
 	pages.append({"id": GLOSSARY_ID, "title": Txt.UI.HOWTO_GLOSSARY, "body": _glossary_text()})
 	var row := Ui.hbox(20)

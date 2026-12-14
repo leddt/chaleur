@@ -6,7 +6,7 @@ extends RefCounted
 ## TrackLibrary.
 
 ## Bump when TrackModel / TrackValidator change what a summary holds.
-const VERSION := 2
+const VERSION := 3
 ## Oldest entries are dropped past this count.
 const MAX_ENTRIES := 400
 const SECTION := "tracks"
@@ -45,7 +45,7 @@ static func summary_of(model: TrackModel) -> Dictionary:
 	return {
 		"name": model.name if model.name != model.id else "", "laps": model.default_laps,
 		"spaces": model.space_count(), "corners": model.corners().size(),
-		"issues": TrackValidator.check_model(model),
+		"issues": TrackValidator.check_model(model), "music": str(model.document.get("music", "")),
 	}
 
 
@@ -64,6 +64,7 @@ static func to_info(summary: Dictionary, track_id: String, file_path: String, mt
 	out.space_count = int(summary.get("spaces", 0))
 	out.corner_count = int(summary.get("corners", 0))
 	out.issues.assign(summary.get("issues", []))
+	out.music = MusicCatalog.for_track(track_id, {"music": str(summary.get("music", ""))})
 	out.playable = not TrackValidator.has_errors(out.issues)
 	return out
 

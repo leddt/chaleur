@@ -12,6 +12,7 @@ extends Control
 ## [/codeblock]
 
 const Ui := preload("res://ui/screens/common/ui_bits.gd")
+const ScreenMusic := preload("res://ui/screens/common/screen_music.gd")
 const HEADER_HEIGHT := 64.0
 const BODY_MARGIN := 28
 
@@ -19,8 +20,11 @@ const BODY_MARGIN := 28
 var header_title := ""
 ## Small caps line above the title ("" = none).
 var header_eyebrow := ""
-## Music context set on enter ("" = leave as is).
+## Music context set on enter ("" = leave the music as is).
 var music_context: StringName = &"menu"
+## Song played on enter ("" = keep the current song, only switch the context).
+## Race-side screens use ScreenMusic.race_song().
+var music_song: StringName = MusicCatalog.MAIN_THEME
 ## Content area (fill it in _build).
 var body: MarginContainer
 ## Right side of the header (extra buttons).
@@ -55,7 +59,7 @@ func _ready() -> void:
 	_eyebrow_label.text = header_eyebrow.to_upper()
 	_eyebrow_label.visible = header_eyebrow != ""
 	if music_context != &"":
-		_music(music_context)
+		ScreenMusic.play(music_song, music_context)
 	_entered()
 
 
@@ -145,9 +149,3 @@ func _make_header() -> Control:
 	row.add_child(logo)
 	return bar
 
-
-static func _music(ctx: StringName) -> void:
-	var tree := Engine.get_main_loop() as SceneTree
-	var music := tree.root.get_node_or_null(^"Music") if tree != null else null
-	if music != null and music.has_method(&"set_context"):
-		music.call(&"set_context", ctx)

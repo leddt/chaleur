@@ -21,6 +21,8 @@ static func save_user(doc: Dictionary, track_name: String, existing_id: String) 
 	if not _check_name(clean, existing_id if keep_id else ""):
 		return ""
 	var track_id := existing_id if keep_id else _free_user_id(slugify(clean))
+	if not keep_id and existing_id != "":
+		doc = _pin_song(doc, existing_id)  # a new id would hash to another default song
 	return _write(track_id, doc, clean)
 
 
@@ -37,7 +39,18 @@ static func duplicate_track(track_id: String, new_name: String) -> String:
 	var data := TrackLibrary.read_document(track_id)
 	if data.is_empty():
 		return _fail("not_found")
-	return save_user(data, new_name, "")
+	return save_user(_pin_song(data, track_id), new_name, "")
+
+
+## A copy of [param doc] that names the song [param source_id] plays (a track
+## without a "music" key gets a default hashed from its id: a copy under a new
+## id keeps its source's song).
+static func _pin_song(doc: Dictionary, source_id: String) -> Dictionary:
+	if doc.has("music"):
+		return doc
+	var out := doc.duplicate()
+	out["music"] = String(MusicCatalog.for_track(source_id, doc))
+	return out
 
 
 static func rename(track_id: String, new_name: String) -> bool:

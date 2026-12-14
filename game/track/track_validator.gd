@@ -22,6 +22,8 @@ const KEYS: Array[String] = [
 	# TrackDocGuard limits: a playable track can always be sent online.
 	"too_many_points", "too_much_scenery", "too_many_bleachers", "crowd_too_large", "out_of_bounds",
 	"track_too_long", "network_unsafe",
+	# Song this build does not have (the race plays the track's default song).
+	"music_unknown",
 ]
 
 const ERROR := "error"
@@ -75,6 +77,8 @@ static func check_model(model: TrackModel, doc: TrackDocument = null) -> Array[D
 	_check_corners(model, source, out)
 	_check_shape(model, out)
 	_check_limits(model, source, out)
+	if source != null and source.music != "" and not MusicCatalog.has_song(StringName(source.music)):
+		out.append(issue("music_unknown", WARNING, {"music": source.music}))
 	return out
 
 

@@ -126,10 +126,8 @@ func beat_ranks(ev: Dictionary) -> void:
 func beat_race_finished(ev: Dictionary) -> void:
 	var ranking: Array = ev.get("ranking", [])
 	var winner := int(ranking[0]) if not ranking.is_empty() else -1
-	var music := hud.get_node_or_null(^"/root/Music") if hud.is_inside_tree() else null
-	# The victory stinger plays once, on the results screen.
-	if music != null and not instant():
-		music.call(&"set_context", &"podium")
+	# The race's MusicMood switches to the podium mix; the victory stinger
+	# plays once, on the results screen.
 	if winner >= 0 and not instant():
 		hud.board.follow_car(winner)
 		hud.board.time_scale = director.call(&"board_scale")

@@ -1,0 +1,94 @@
+[gd_resource type="Resource" script_class="DynamicMusicSong" format=3]
+
+[ext_resource type="Script" path="res://audio/dynamic_music_song.gd" id="1_song"]
+[ext_resource type="Script" path="res://audio/dynamic_music_stem.gd" id="2_stem"]
+[ext_resource type="Script" path="res://audio/dynamic_music_mix.gd" id="3_mix"]
+[ext_resource type="AudioStream" path="res://assets/music/coop/drums.ogg" id="4_drums"]
+[ext_resource type="AudioStream" path="res://assets/music/coop/synth.ogg" id="5_synth"]
+[ext_resource type="AudioStream" path="res://assets/music/coop/rhodes-stabs.ogg" id="6_chords"]
+[ext_resource type="AudioStream" path="res://assets/music/coop/rhodes-line.ogg" id="7_lead"]
+[ext_resource type="AudioStream" path="res://assets/music/coop/pad.ogg" id="8_pad"]
+[ext_resource type="AudioStream" path="res://assets/music/stingers/final_lap.wav" id="9_final_lap"]
+[ext_resource type="AudioStream" path="res://assets/music/stingers/victory.wav" id="10_victory"]
+
+[sub_resource type="Resource" id="Stem_drums"]
+script = ExtResource("2_stem")
+id = &"drums"
+stream = ExtResource("4_drums")
+trim_db = -3.8
+
+[sub_resource type="Resource" id="Stem_synth"]
+script = ExtResource("2_stem")
+id = &"synth"
+stream = ExtResource("5_synth")
+trim_db = -4.1
+
+[sub_resource type="Resource" id="Stem_chords"]
+script = ExtResource("2_stem")
+id = &"chords"
+stream = ExtResource("6_chords")
+trim_db = -2.8
+
+[sub_resource type="Resource" id="Stem_lead"]
+script = ExtResource("2_stem")
+id = &"lead"
+stream = ExtResource("7_lead")
+trim_db = -0.2
+
+[sub_resource type="Resource" id="Stem_pad"]
+script = ExtResource("2_stem")
+id = &"pad"
+stream = ExtResource("8_pad")
+trim_db = -4.6
+
+[sub_resource type="Resource" id="Mix_menu"]
+script = ExtResource("3_mix")
+context = &"menu"
+levels = {&"drums": 0.605, &"synth": 0.518, &"chords": 0.864, &"lead": 0.691, &"pad": 0.605}
+
+[sub_resource type="Resource" id="Mix_lobby"]
+script = ExtResource("3_mix")
+context = &"lobby"
+levels = {&"drums": 0.201, &"synth": 0.322, &"chords": 0.645, &"lead": 0.161, &"pad": 0.806}
+
+[sub_resource type="Resource" id="Mix_garage"]
+script = ExtResource("3_mix")
+context = &"garage"
+levels = {&"drums": 0.518, &"synth": 0.565, &"chords": 0.753, &"lead": 0.423, &"pad": 0.659}
+
+[sub_resource type="Resource" id="Mix_race_calm"]
+script = ExtResource("3_mix")
+context = &"race_calm"
+levels = {&"drums": 0.158, &"synth": 0.198, &"chords": 0.553, &"lead": 0.237, &"pad": 0.553}
+
+[sub_resource type="Resource" id="Mix_race_tense"]
+script = ExtResource("3_mix")
+context = &"race_tense"
+levels = {&"drums": 0.929, &"synth": 0.79, &"chords": 0.604, &"lead": 0.79, &"pad": 0.372}
+
+[sub_resource type="Resource" id="Mix_final_lap"]
+script = ExtResource("3_mix")
+context = &"final_lap"
+levels = {&"drums": 0.912, &"synth": 0.912, &"chords": 0.73, &"lead": 0.912, &"pad": 0.456}
+
+[sub_resource type="Resource" id="Mix_final_lap_calm"]
+script = ExtResource("3_mix")
+context = &"final_lap_calm"
+levels = {&"drums": 0.285, &"synth": 0.333, &"chords": 0.713, &"lead": 0.19, &"pad": 0.666}
+
+[sub_resource type="Resource" id="Mix_podium"]
+script = ExtResource("3_mix")
+context = &"podium"
+levels = {&"drums": 0.512, &"synth": 0.512, &"chords": 0.853, &"lead": 0.853, &"pad": 0.682}
+transition_seconds = 2.0
+
+[resource]
+script = ExtResource("1_song")
+id = &"coop"
+default_context = &"menu"
+default_transition_seconds = 1.0
+bpm = 120.0
+beats_per_bar = 4
+stems = Array[ExtResource("2_stem")]([SubResource("Stem_drums"), SubResource("Stem_synth"), SubResource("Stem_chords"), SubResource("Stem_lead"), SubResource("Stem_pad")])
+mixes = Array[ExtResource("3_mix")]([SubResource("Mix_menu"), SubResource("Mix_lobby"), SubResource("Mix_garage"), SubResource("Mix_race_calm"), SubResource("Mix_race_tense"), SubResource("Mix_final_lap"), SubResource("Mix_final_lap_calm"), SubResource("Mix_podium")])
+stingers = Dictionary[StringName, AudioStream]({&"final_lap": ExtResource("9_final_lap"), &"victory": ExtResource("10_victory")})

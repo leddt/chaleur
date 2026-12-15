@@ -1,0 +1,337 @@
+{
+ "song": "trailer",
+ "bpm": 144,
+ "beats_per_bar": 4,
+ "beat_s": 0.416667,
+ "bar_s": 1.666667,
+ "bars": 48,
+ "duration_s": 80.0,
+ "files": {
+  "cue": "build/trailer/music/trailer_cue.wav",
+  "bed": "build/trailer/music/trailer_bed.wav",
+  "hits": "build/trailer/music/trailer_hits.wav"
+ },
+ "formula": "time_s = (bar - 1) * bar_s + (beat - 1) * beat_s; frame = (bar-1)*100 + (beat-1)*25",
+ "cues": [
+  {
+   "bar": 1,
+   "beat": 1,
+   "time_s": 0.0,
+   "frame_60fps": 0,
+   "kind": "intro",
+   "event": "Moteurs au ralenti + nappe grave (fondu 2 temps), pas de batterie"
+  },
+  {
+   "bar": 2,
+   "beat": 1,
+   "time_s": 1.666667,
+   "frame_60fps": 100,
+   "kind": "accent",
+   "event": "Coup de gaz (« Départ ! »)"
+  },
+  {
+   "bar": 3,
+   "beat": 1,
+   "time_s": 3.333333,
+   "frame_60fps": 200,
+   "kind": "pulse",
+   "event": "Kick sourd en noires + charley ; clac du levier"
+  },
+  {
+   "bar": 5,
+   "beat": 1,
+   "time_s": 6.666667,
+   "frame_60fps": 400,
+   "kind": "build",
+   "event": "Riser 2 mesures + régime moteur + roulement ; tic de carte"
+  },
+  {
+   "bar": 5,
+   "beat": 3,
+   "time_s": 7.5,
+   "frame_60fps": 450,
+   "kind": "tick",
+   "event": "Tic de carte"
+  },
+  {
+   "bar": 6,
+   "beat": 1,
+   "time_s": 8.333333,
+   "frame_60fps": 500,
+   "kind": "tick",
+   "event": "Tic de carte ; changement de rapport (rev)"
+  },
+  {
+   "bar": 6,
+   "beat": 3,
+   "time_s": 9.166667,
+   "frame_60fps": 550,
+   "kind": "tick",
+   "event": "Tic (total VITESSE)"
+  },
+  {
+   "bar": 6,
+   "beat": 4.5,
+   "time_s": 9.791667,
+   "frame_60fps": 588,
+   "kind": "silence",
+   "event": "Coupure nette : 1/2 temps de silence"
+  },
+  {
+   "bar": 7,
+   "beat": 1,
+   "time_s": 10.0,
+   "frame_60fps": 600,
+   "kind": "drop",
+   "event": "DROP titre : impact + crash + riff + basse pleine"
+  },
+  {
+   "bar": 9,
+   "beat": 1,
+   "time_s": 13.333333,
+   "frame_60fps": 800,
+   "kind": "accent",
+   "event": "Tagline : stab cuivres/synth + crash + cymbale inversée"
+  },
+  {
+   "bar": 11,
+   "beat": 1,
+   "time_s": 16.666667,
+   "frame_60fps": 1000,
+   "kind": "section_A",
+   "event": "Groove complet, mélodie sirène ; impact moyen"
+  },
+  {
+   "bar": 13,
+   "beat": 1,
+   "time_s": 20.0,
+   "frame_60fps": 1200,
+   "kind": "cut",
+   "event": "Whoosh léger"
+  },
+  {
+   "bar": 15,
+   "beat": 1,
+   "time_s": 23.333333,
+   "frame_60fps": 1400,
+   "kind": "cut",
+   "event": "Whoosh léger"
+  },
+  {
+   "bar": 17,
+   "beat": 1,
+   "time_s": 26.666667,
+   "frame_60fps": 1600,
+   "kind": "hit",
+   "event": "IMPACT tête-à-queue + crash"
+  },
+  {
+   "bar": 19,
+   "beat": 1,
+   "time_s": 30.0,
+   "frame_60fps": 1800,
+   "kind": "whip_pan",
+   "event": "Whoosh fort (aspiration) + crash"
+  },
+  {
+   "bar": 21,
+   "beat": 1,
+   "time_s": 33.333333,
+   "frame_60fps": 2000,
+   "kind": "cut",
+   "event": "Whoosh léger ; coup de gaz sur 21.3 (Adrénaline)"
+  },
+  {
+   "bar": 21,
+   "beat": 3,
+   "time_s": 34.166667,
+   "frame_60fps": 2050,
+   "kind": "accent",
+   "event": "Coup de gaz (Adrénaline)"
+  },
+  {
+   "bar": 23,
+   "beat": 1,
+   "time_s": 36.666667,
+   "frame_60fps": 2200,
+   "kind": "section_B",
+   "event": "Breakdown : thème « Ligne droite », basse filtrée ; downlifter"
+  },
+  {
+   "bar": 25,
+   "beat": 1,
+   "time_s": 40.0,
+   "frame_60fps": 2400,
+   "kind": "cut",
+   "event": "Mélodie du thème entre ; whoosh léger"
+  },
+  {
+   "bar": 27,
+   "beat": 1,
+   "time_s": 43.333333,
+   "frame_60fps": 2600,
+   "kind": "cut",
+   "event": "Whoosh léger"
+  },
+  {
+   "bar": 28,
+   "beat": 1,
+   "time_s": 45.0,
+   "frame_60fps": 2700,
+   "kind": "cut",
+   "event": "Whoosh léger"
+  },
+  {
+   "bar": 30,
+   "beat": 1,
+   "time_s": 48.333333,
+   "frame_60fps": 2900,
+   "kind": "cut",
+   "event": "Whoosh léger"
+  },
+  {
+   "bar": 32,
+   "beat": 1,
+   "time_s": 51.666667,
+   "frame_60fps": 3100,
+   "kind": "cut",
+   "event": "Whoosh léger ; batterie minimale"
+  },
+  {
+   "bar": 33,
+   "beat": 1,
+   "time_s": 53.333333,
+   "frame_60fps": 3200,
+   "kind": "reentry",
+   "event": "Retour du kick + riff filtré ; crash"
+  },
+  {
+   "bar": 33,
+   "beat": 3,
+   "time_s": 54.166667,
+   "frame_60fps": 3250,
+   "kind": "whip_pan",
+   "event": "Whoosh (pistes)"
+  },
+  {
+   "bar": 34,
+   "beat": 1,
+   "time_s": 55.0,
+   "frame_60fps": 3300,
+   "kind": "whip_pan",
+   "event": "Whoosh (pistes) ; caisse claire revient"
+  },
+  {
+   "bar": 34,
+   "beat": 3,
+   "time_s": 55.833333,
+   "frame_60fps": 3350,
+   "kind": "whip_pan",
+   "event": "Whoosh (pistes)"
+  },
+  {
+   "bar": 35,
+   "beat": 1,
+   "time_s": 56.666667,
+   "frame_60fps": 3400,
+   "kind": "build",
+   "event": "Whoosh + riser + régime moteur + roulement, filtre qui s'ouvre"
+  },
+  {
+   "bar": 36,
+   "beat": 1,
+   "time_s": 58.333333,
+   "frame_60fps": 3500,
+   "kind": "build",
+   "event": "Changement de rapport ; roulement en 16es puis 32es"
+  },
+  {
+   "bar": 36,
+   "beat": 4,
+   "time_s": 59.583333,
+   "frame_60fps": 3575,
+   "kind": "fill",
+   "event": "Tom fill"
+  },
+  {
+   "bar": 37,
+   "beat": 1,
+   "time_s": 60.0,
+   "frame_60fps": 3600,
+   "kind": "hit_final_lap",
+   "event": "HIT dernier tour : impact + crash, section C"
+  },
+  {
+   "bar": 39,
+   "beat": 1,
+   "time_s": 63.333333,
+   "frame_60fps": 3800,
+   "kind": "accent",
+   "event": "Crash (photo-finish)"
+  },
+  {
+   "bar": 39,
+   "beat": 1,
+   "time_s": 63.333333,
+   "frame_60fps": 3800,
+   "kind": "pass_by",
+   "event": "Léa passe la ligne"
+  },
+  {
+   "bar": 40,
+   "beat": 3.4,
+   "time_s": 66.0,
+   "frame_60fps": 3960,
+   "kind": "pass_by",
+   "event": "Inès arrive à sa hauteur"
+  },
+  {
+   "bar": 41,
+   "beat": 1,
+   "time_s": 66.666667,
+   "frame_60fps": 4000,
+   "kind": "hit_podium",
+   "event": "HIT podium : impact, crash, fanfare (Do - Ré | Si)"
+  },
+  {
+   "bar": 43,
+   "beat": 1,
+   "time_s": 70.0,
+   "frame_60fps": 4200,
+   "kind": "end_card",
+   "event": "Résolution en mi mineur, thème « Ligne droite »"
+  },
+  {
+   "bar": 45,
+   "beat": 1,
+   "time_s": 73.333333,
+   "frame_60fps": 4400,
+   "kind": "accent",
+   "event": "Whoosh léger (ligne des fonctionnalités)"
+  },
+  {
+   "bar": 47,
+   "beat": 1,
+   "time_s": 76.666667,
+   "frame_60fps": 4600,
+   "kind": "button",
+   "event": "Coup final : impact + kick + crash + stab, puis queue"
+  },
+  {
+   "bar": 48,
+   "beat": 1,
+   "time_s": 78.333333,
+   "frame_60fps": 4700,
+   "kind": "fade",
+   "event": "Fondu de la queue ; silence numérique dès 79,8 s"
+  },
+  {
+   "bar": 49,
+   "beat": 1,
+   "time_s": 80.0,
+   "frame_60fps": 4800,
+   "kind": "end",
+   "event": "Fin du fichier (80,000 s)"
+  }
+ ]
+}

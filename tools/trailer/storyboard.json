@@ -1,0 +1,659 @@
+{
+ "meta": {
+  "title": "Chaleur — bande-annonce",
+  "bpm": 144,
+  "beats_per_bar": 4,
+  "beat_s": 0.416667,
+  "bar_s": 1.666667,
+  "bar_samples_44100": 73500,
+  "fps": 60,
+  "frames_per_beat": 25.0,
+  "frames_per_bar": 100.0,
+  "output": {
+   "path": "build/trailer/chaleur_trailer.mp4",
+   "size": "1920x1080",
+   "fps": 60,
+   "video": "H.264",
+   "audio": "AAC 48 kHz stereo"
+  },
+  "capture_size_recommended": "2560x1440 (crop/push-ins up to 1.33x stay sharp, then scale to 1920x1080)",
+  "total_bars": 48,
+  "duration_s": 80.0,
+  "key": "E minor",
+  "music_module": "tools/music/songs/trailer.py"
+ },
+ "music_sync": [
+  {
+   "bar": 1,
+   "beat": 1,
+   "kind": "intro",
+   "note": "Moteurs au ralenti + nappe grave, pas de batterie. Fondu depuis le noir."
+  },
+  {
+   "bar": 3,
+   "beat": 1,
+   "kind": "pulse",
+   "note": "Kick sourd en noires + charley fermé ; clac du levier sur le temps 1."
+  },
+  {
+   "bar": 5,
+   "beat": 1,
+   "kind": "build",
+   "note": "Riser 2 mesures (bruit filtré + roulement caisse claire en accélération), flips de cartes calés temps 1/3/5."
+  },
+  {
+   "bar": 6,
+   "beat": 4,
+   "kind": "silence",
+   "note": "Coupure nette sur le contretemps du temps 4 (1/2 temps de vide) avant le drop."
+  },
+  {
+   "bar": 7,
+   "beat": 1,
+   "kind": "drop",
+   "note": "DROP au titre : impact + crash + basse pleine ; flash blanc."
+  },
+  {
+   "bar": 9,
+   "beat": 1,
+   "kind": "accent",
+   "note": "Arrivée de la tagline chrome : accent de cuivres/synth."
+  },
+  {
+   "bar": 11,
+   "beat": 1,
+   "kind": "section_A",
+   "note": "Groove complet (section A) pour « comment on joue »."
+  },
+  {
+   "bar": 17,
+   "beat": 1,
+   "kind": "hit",
+   "note": "Impact sur le tête-à-queue (flash)."
+  },
+  {
+   "bar": 23,
+   "beat": 1,
+   "kind": "section_B",
+   "note": "Breakdown plus léger (batterie allégée, basse filtrée) pour les fonctionnalités."
+  },
+  {
+   "bar": 33,
+   "beat": 1,
+   "kind": "reentry",
+   "note": "Retour progressif de la batterie (pistes)."
+  },
+  {
+   "bar": 35,
+   "beat": 1,
+   "kind": "build",
+   "note": "Montée 2 mesures : riser, roulement, filtre qui s'ouvre, + tom fills au temps 4 de la bar 36."
+  },
+  {
+   "bar": 37,
+   "beat": 1,
+   "kind": "hit_final_lap",
+   "note": "HIT dernier tour : énergie maximale (section C), flash blanc."
+  },
+  {
+   "bar": 41,
+   "beat": 1,
+   "kind": "hit_podium",
+   "note": "HIT podium : stinger de victoire, cymbale, fanfare synth."
+  },
+  {
+   "bar": 43,
+   "beat": 1,
+   "kind": "end_card",
+   "note": "Résolution sur l'accord de tonique, nappe + motif principal."
+  },
+  {
+   "bar": 47,
+   "beat": 1,
+   "kind": "button",
+   "note": "Coup final (button) puis queue de réverbération jusqu'à la fin."
+  },
+  {
+   "bar": 49,
+   "beat": 1,
+   "kind": "end",
+   "note": "Fin du fichier (80.000 s) ; silence numérique dans les 0,2 dernières secondes."
+  }
+ ],
+ "title_card": {
+  "scene": "game/trailer/title_card.tscn",
+  "title": {
+   "node": "KitFlameText",
+   "style": "TITLE",
+   "text": "CHALEUR",
+   "font": "Look.FONT_DISPLAY"
+  },
+  "tagline": {
+   "node": "KitChromeText",
+   "text": "Pédale su'l'coin d'la yeule"
+  },
+  "features_line": "1 à 6 pilotes · En ligne · Éditeur de circuits",
+  "footer": "Adaptation numérique non officielle de « Heat: Pedal to the Metal »"
+ },
+ "captions": {
+  "render": "Godot (game/trailer, mode caption), Look.FONT_DISPLAY, fond kerb moutarde comme les bannières du jeu ; alpha composé par ffmpeg overlay",
+  "position": "tiers inférieur gauche, marge 96 px (1080p)",
+  "in": "glisse 6 images sur le temps indiqué",
+  "out": "coupe avec le plan"
+ },
+ "transitions": {
+  "default": "cut on bar line",
+  "flash_white": "blanc 100% sur 2 images puis décroissance 10 images (bars 7, 17, 37, 41)",
+  "whip_pan": "flou de mouvement horizontal 6 images de part et d'autre de la coupe (bars 19, 35, intra S17)",
+  "fade_from_black": "bar 1, 2 temps",
+  "fade_to_black": "bar 48, 4 temps"
+ },
+ "shots": [
+  {
+   "id": "S01_grille",
+   "group": "race",
+   "start_bar": 1,
+   "beats": 8,
+   "bars": 2.0,
+   "start_s": 0.0,
+   "end_s": 3.3333,
+   "seconds": 3.3333,
+   "start_frame": 0,
+   "frames": 200,
+   "source": {
+    "kind": "new_scenario",
+    "name": "trailer_grid",
+    "setup": "Orsainville (gazon), 6 voitures (Léa + 5 robots), course qui démarre : ouvrir sur race_started en live pour que la bannière « Départ ! » joue. HUD masqué (plateau seul) sauf la bannière."
+   },
+   "camera": "Très serré sur la grille (zoom caméra du plateau ~2.2x sur les 3 premières rangées), lent push-in continu jusqu'à ~2.6x. Bar 1 : fondu depuis le noir sur 2 temps.",
+   "action": "Les 6 voitures immobiles sur la grille, léger scintillement des fumées. Bar 2 temps 1 : bannière « Départ ! » (beat_race_started) qui tombe pile sur le temps.",
+   "key_action_beat": 5,
+   "text": "Six bolides. Une seule ligne.",
+   "text_in_beat": 2,
+   "transition_in": "fade_from_black"
+  },
+  {
+   "id": "S02_plan_secret",
+   "group": "strategy",
+   "start_bar": 3,
+   "beats": 8,
+   "bars": 2.0,
+   "start_s": 3.3333,
+   "end_s": 6.6667,
+   "seconds": 3.3333,
+   "start_frame": 200,
+   "frames": 200,
+   "source": {
+    "kind": "scenario",
+    "name": "plan_2p",
+    "setup": "Écran de plan de Léa (Limoilou, manche 2). Pilotage scripté par l'API normale du plan : rapport 2→3 puis 3 cartes légales, puis Valider."
+   },
+   "camera": "Zoom sur le cockpit : recadrage bas-gauche (levier + main), push-in 1.0→1.15 sur 8 temps.",
+   "action": "Temps 1 : le levier claque en 3. Temps 3, 4, 5 : une carte monte à chaque temps. Temps 7 : « Valider mon plan » (son plan_locked).",
+   "key_action_beat": 1,
+   "text": "Ton plan reste secret.",
+   "text_in_beat": 1,
+   "transition_in": "cut"
+  },
+  {
+   "id": "S03_premiere_carte",
+   "group": "strategy",
+   "start_bar": 5,
+   "beats": 8,
+   "bars": 2.0,
+   "start_s": 6.6667,
+   "end_s": 10.0,
+   "seconds": 3.3333,
+   "start_frame": 400,
+   "frames": 200,
+   "source": {
+    "kind": "scenario",
+    "name": "reveal_2p",
+    "setup": "reveal_2p (live) : tous les plans sont entrés, les cartes de Max se retournent."
+   },
+   "camera": "Gros plan sur la bande « Cartes jouées » (centre), push-in rapide 1.1→1.3 ; pas de HUD latéral visible dans le cadre.",
+   "action": "Les cartes se retournent une à une sur les temps 1, 3, 5 ; le total de VITESSE s'affiche au temps 7. Riser musical : coupe en flash blanc sur bar 7 temps 1.",
+   "key_action_beat": 1,
+   "text": "Puis… tout se révèle.",
+   "text_in_beat": 5,
+   "transition_in": "cut"
+  },
+  {
+   "id": "S04_titre",
+   "group": "features",
+   "start_bar": 7,
+   "beats": 16,
+   "bars": 4.0,
+   "start_s": 10.0,
+   "end_s": 16.6667,
+   "seconds": 6.6667,
+   "start_frame": 600,
+   "frames": 400,
+   "source": {
+    "kind": "title_card",
+    "name": "game/trailer/title_card.tscn mode=title",
+    "setup": "Scène titre dédiée : fond plateau Limoilou flouté et assombri (vignette), KitFlameText style TITLE « CHALEUR », puis KitChromeText tagline."
+   },
+   "camera": "Statique, très léger zoom avant 1.00→1.04 sur 16 temps (Godot, pas ffmpeg).",
+   "action": "Bar 7 temps 1 : flash blanc → « CHALEUR » en flammes plein cadre (le DROP). Bar 9 temps 1 : tagline chrome « Pédale su'l'coin d'la yeule » glisse sous le titre, balayage de lumière. Bar 10 temps 4 : coupe sèche.",
+   "key_action_beat": 1,
+   "text": "CHALEUR / Pédale su'l'coin d'la yeule",
+   "text_in_beat": 1,
+   "transition_in": "flash_white"
+  },
+  {
+   "id": "S05_revele_fonce",
+   "group": "race",
+   "start_bar": 11,
+   "beats": 8,
+   "bars": 2.0,
+   "start_s": 16.6667,
+   "end_s": 20.0,
+   "seconds": 3.3333,
+   "start_frame": 1000,
+   "frames": 200,
+   "source": {
+    "kind": "new_scenario",
+    "name": "trailer_reveal_move",
+    "setup": "Orsainville, 4-6 voitures, manche 2+ : un robot en tête révèle 3 cartes et avance d'au moins 9 cases (live, shot_beat move)."
+   },
+   "camera": "Suivi caméra du plateau sur la voiture qui avance (follow), zoom ~1.6x ; HUD visible (bande Cartes jouées = lisibilité du jeu).",
+   "action": "Robot révèle 3 cartes (temps 1-3), total VITESSE (temps 4), la voiture file de 9+ cases sur les temps 5-8.",
+   "key_action_beat": 5,
+   "text": "Révèle. Fonce.",
+   "text_in_beat": 1,
+   "transition_in": "cut"
+  },
+  {
+   "id": "S06_boost_chaleur",
+   "group": "strategy",
+   "start_bar": 13,
+   "beats": 8,
+   "bars": 2.0,
+   "start_s": 20.0,
+   "end_s": 23.3333,
+   "seconds": 3.3333,
+   "start_frame": 1200,
+   "frames": 200,
+   "source": {
+    "kind": "scenario",
+    "name": "six_cars_midrace",
+    "setup": "Réaction de Léa (Orsainville, 6 voitures) : Boost est disponible (1 Chaleur au moteur). Le pilote du trailer clique « Booster » via la commande boost normale."
+   },
+   "camera": "Recadrage sur le panneau Réaction + jauge MOTEUR (droite/bas), push-in 1.0→1.12.",
+   "action": "Temps 2 : Booster → -1 Chaleur (compteur MOTEUR à 0, carte Chaleur), retournement de carte, +Vitesse. Temps 5-8 : la voiture avance.",
+   "key_action_beat": 2,
+   "text": "Boost ? Ça va chauffer.",
+   "text_in_beat": 1,
+   "transition_in": "cut"
+  },
+  {
+   "id": "S07_virage_trop_vite",
+   "group": "race",
+   "start_bar": 15,
+   "beats": 8,
+   "bars": 2.0,
+   "start_s": 23.3333,
+   "end_s": 26.6667,
+   "seconds": 3.3333,
+   "start_frame": 1400,
+   "frames": 200,
+   "source": {
+    "kind": "scenario",
+    "name": "corner_penalty",
+    "setup": "corner_penalty (live) : Léa dépasse la limite et paye la Chaleur."
+   },
+   "camera": "Serré sur le virage (badge de virage) avec la voiture qui entre dans le cadre ; push-in 1.2→1.4.",
+   "action": "Voiture passe la ligne de virage, badge « Limite 7 · Vitesse 12 → -5 Chaleur » apparaît au temps 3, compteur moteur chute.",
+   "key_action_beat": 3,
+   "text": "Trop vite au virage ?",
+   "text_in_beat": 1,
+   "transition_in": "cut"
+  },
+  {
+   "id": "S08_tete_a_queue",
+   "group": "race",
+   "start_bar": 17,
+   "beats": 8,
+   "bars": 2.0,
+   "start_s": 26.6667,
+   "end_s": 30.0,
+   "seconds": 3.3333,
+   "start_frame": 1600,
+   "frames": 200,
+   "source": {
+    "kind": "scenario",
+    "name": "spin_out",
+    "setup": "spin_out (live, policy reckless) : tête-à-queue, Stress en main, retour en 1re."
+   },
+   "camera": "Serré sur la voiture qui tourne (fumée/traces), puis léger dézoom 1.4→1.2 pour la bannière.",
+   "action": "Temps 1 : la voiture part en vrille (flash blanc à la coupe). Temps 3 : bannière « Tête-à-queue ! ». Temps 6 : 2 cartes Stress arrivent en main.",
+   "key_action_beat": 1,
+   "text": "",
+   "text_in_beat": null,
+   "transition_in": "flash_white"
+  },
+  {
+   "id": "S09_aspiration",
+   "group": "race",
+   "start_bar": 19,
+   "beats": 8,
+   "bars": 2.0,
+   "start_s": 30.0,
+   "end_s": 33.3333,
+   "seconds": 3.3333,
+   "start_frame": 1800,
+   "frames": 200,
+   "source": {
+    "kind": "scenario",
+    "name": "react_slipstream",
+    "setup": "react_slipstream : Léa se voit offrir l'Aspiration (fantôme). Le pilote clique « Prendre l'aspiration (+2) » (commande slipstream use=true)."
+   },
+   "camera": "Plateau en suivi derrière la voiture de tête, zoom 1.8x ; whip-pan d'entrée (gauche→droite).",
+   "action": "Temps 1-2 : fantôme +2 visible derrière la voiture de devant. Temps 3 : clic. Temps 4-6 : la voiture glisse de 2 cases dans la roue de l'autre.",
+   "key_action_beat": 3,
+   "text": "Colle-toi. Aspire. Dépasse.",
+   "text_in_beat": 1,
+   "transition_in": "whip_pan"
+  },
+  {
+   "id": "S10_adrenaline",
+   "group": "race",
+   "start_bar": 21,
+   "beats": 8,
+   "bars": 2.0,
+   "start_s": 33.3333,
+   "end_s": 36.6667,
+   "seconds": 3.3333,
+   "start_frame": 2000,
+   "frames": 200,
+   "source": {
+    "kind": "new_scenario",
+    "name": "trailer_adrenaline",
+    "setup": "Course à 4-6 voitures, Léa dernière à l'annonce des plans : Adrénaline offerte en Réaction ; le pilote l'utilise (commande adrenaline)."
+   },
+   "camera": "Plateau en suivi sur la voiture de Léa en queue de peloton, push-in 1.5→1.8.",
+   "action": "Temps 1 : badge Adrénaline sur Léa. Temps 3 : Léa l'active (+1 Vitesse / Refroidissement). Temps 5-8 : elle remonte d'une case de plus que prévu.",
+   "key_action_beat": 3,
+   "text": "En arrière ? Adrénaline !",
+   "text_in_beat": 1,
+   "transition_in": "cut"
+  },
+  {
+   "id": "S11_garage",
+   "group": "strategy",
+   "start_bar": 23,
+   "beats": 8,
+   "bars": 2.0,
+   "start_s": 36.6667,
+   "end_s": 40.0,
+   "seconds": 3.3333,
+   "start_frame": 2200,
+   "frames": 200,
+   "source": {
+    "kind": "scenario",
+    "name": "garage_draft",
+    "setup": "garage_draft : ronde 2/3, à Léa de choisir parmi le marché d'améliorations."
+   },
+   "camera": "Plan large sur le marché, push-in lent 1.0→1.1 vers la carte choisie.",
+   "action": "Temps 1-2 : survol des cartes (tooltip effet). Temps 3 : Léa prend « Régime moteur 3 », la carte vole vers son écurie (temps 4-6).",
+   "key_action_beat": 3,
+   "text": "Garage : gonfle ton char.",
+   "text_in_beat": 1,
+   "transition_in": "cut"
+  },
+  {
+   "id": "S12_un_a_six",
+   "group": "features",
+   "start_bar": 25,
+   "beats": 8,
+   "bars": 2.0,
+   "start_s": 40.0,
+   "end_s": 43.3333,
+   "seconds": 3.3333,
+   "start_frame": 2400,
+   "frames": 200,
+   "source": {
+    "kind": "shot_driver",
+    "name": "ui/screens/common/screens_shots.tscn --only=setup (variante 6 sièges)",
+    "setup": "Écran « Course locale » : on part de 4 pilotes et on clique « Ajouter un pilote » jusqu'à 6, niveaux de robots (Équilibré, Agressif)."
+   },
+   "camera": "Statique sur la liste des pilotes, léger push-in 1.0→1.08.",
+   "action": "Temps 1, 3 : une ligne de pilote s'ajoute à chaque clic (5e, 6e). Temps 5 : menu niveau d'un robot → « Agressif ». Temps 7 : « Prendre le départ » s'illumine.",
+   "key_action_beat": 1,
+   "text": "1 à 6 pilotes, robots compris.",
+   "text_in_beat": 1,
+   "transition_in": "cut"
+  },
+  {
+   "id": "S13_meme_ecran",
+   "group": "features",
+   "start_bar": 27,
+   "beats": 4,
+   "bars": 1.0,
+   "start_s": 43.3333,
+   "end_s": 45.0,
+   "seconds": 1.6667,
+   "start_frame": 2600,
+   "frames": 100,
+   "source": {
+    "kind": "scenario",
+    "name": "hotseat_handoff",
+    "setup": "hotseat_handoff : écran de passage « Au tour de Léa de planifier »."
+   },
+   "camera": "Statique centré sur la carte de passage, puis coupe nette quand la main apparaît.",
+   "action": "Temps 2 : clic « Je suis Léa — afficher ma main », temps 3-4 : la main de Léa s'affiche.",
+   "key_action_beat": 2,
+   "text": "Un écran, chacun son tour.",
+   "text_in_beat": 1,
+   "transition_in": "cut"
+  },
+  {
+   "id": "S14_en_ligne",
+   "group": "features",
+   "start_bar": 28,
+   "beats": 8,
+   "bars": 2.0,
+   "start_s": 45.0,
+   "end_s": 48.3333,
+   "seconds": 3.3333,
+   "start_frame": 2700,
+   "frames": 200,
+   "source": {
+    "kind": "shot_driver",
+    "name": "ui/screens/online/online_shots.tscn --only=lobby",
+    "setup": "Salon en ligne côté hôte (marionnettes 127.0.0.1) ; adresses affichées forcées à 203.0.113.7 / 192.168.1.42 (déjà le cas dans le driver, à vérifier sur chaque image)."
+   },
+   "camera": "Pan lent de gauche (carte Inviter des amis) vers droite (liste des pilotes), 1.1x.",
+   "action": "Temps 1-4 : les pilotes à distance passent « Prêt » un par un. Temps 6 : « Lancer la course » s'allume ; temps 7 : clic.",
+   "key_action_beat": 3,
+   "text": "En ligne, entre chums.",
+   "text_in_beat": 1,
+   "transition_in": "cut"
+  },
+  {
+   "id": "S15_editeur",
+   "group": "features",
+   "start_bar": 30,
+   "beats": 8,
+   "bars": 2.0,
+   "start_s": 48.3333,
+   "end_s": 51.6667,
+   "seconds": 3.3333,
+   "start_frame": 2900,
+   "frames": 200,
+   "source": {
+    "kind": "shot_driver",
+    "name": "ui/screens/track_editor/editor_shots.tscn",
+    "setup": "Éditeur de circuits sur une copie de Limoilou (ou nouveau tracé) : ajout d'un virage + vibreurs, compteur « cases · virages · secteurs »."
+   },
+   "camera": "Plan large de l'éditeur, push-in 1.0→1.15 vers le virage modifié.",
+   "action": "Temps 1-3 : le tracé se dessine (points libres). Temps 5 : « Ajouter un virage », le panneau limite apparaît. Temps 7 : limite 3→2.",
+   "key_action_beat": 1,
+   "text": "Trace tes propres circuits.",
+   "text_in_beat": 1,
+   "transition_in": "cut"
+  },
+  {
+   "id": "S16_musique",
+   "group": "features",
+   "start_bar": 32,
+   "beats": 4,
+   "bars": 1.0,
+   "start_s": 51.6667,
+   "end_s": 53.3333,
+   "seconds": 1.6667,
+   "start_frame": 3100,
+   "frames": 100,
+   "source": {
+    "kind": "shot_driver",
+    "name": "ui/screens/track_editor/editor_shots.tscn (onglet Réglages, liste Musique)",
+    "setup": "Onglet Réglages de l'éditeur, liste déroulante Musique ouverte."
+   },
+   "camera": "Serré sur la liste Musique (droite), statique.",
+   "action": "Temps 1 : liste ouverte. Temps 2-3 : survol Ligne droite → Paddock 74 → Reel du pilote. Temps 4 : sélection.",
+   "key_action_beat": 1,
+   "text": "…et choisis sa musique.",
+   "text_in_beat": 1,
+   "transition_in": "cut"
+  },
+  {
+   "id": "S17_pistes",
+   "group": "features",
+   "start_bar": 33,
+   "beats": 8,
+   "bars": 2.0,
+   "start_s": 53.3333,
+   "end_s": 56.6667,
+   "seconds": 3.3333,
+   "start_frame": 3200,
+   "frames": 200,
+   "source": {
+    "kind": "shot_driver",
+    "name": "ui/screens/common/tracks_shots.tscn + scénario user_track + board_demo_look",
+    "setup": "4 plans de 2 temps : Limoilou (terre), Orsainville (gazon), Piste d'essai (neige, user_track), Gestionnaire de circuits (liste)."
+   },
+   "camera": "Chaque plan : plateau en vue d'ensemble, dérive latérale lente ; whip-pan entre chaque (2 temps chacun).",
+   "action": "Temps 1, 3, 5, 7 : changement de piste sur le temps.",
+   "key_action_beat": 1,
+   "text": "Terre, gazon, neige… ta piste.",
+   "text_in_beat": 1,
+   "transition_in": "cut"
+  },
+  {
+   "id": "S18_peloton",
+   "group": "race",
+   "start_bar": 35,
+   "beats": 8,
+   "bars": 2.0,
+   "start_s": 56.6667,
+   "end_s": 60.0,
+   "seconds": 3.3333,
+   "start_frame": 3400,
+   "frames": 200,
+   "source": {
+    "kind": "scenario",
+    "name": "six_cars_midrace",
+    "setup": "Orsainville, 6 voitures en milieu de course ; HUD masqué. Mouvement du peloton : laisser tourner la résolution des robots (live) ou plan caméra seul."
+   },
+   "camera": "Travelling le long du peloton (pan caméra du plateau de la dernière à la première voiture), zoom 1.8x ; whip-pan d'entrée. Montée (riser) musicale.",
+   "action": "Les voitures avancent les unes derrière les autres ; aspiration/blocage si ça tombe. Coupe sèche bar 37 temps 1.",
+   "key_action_beat": 1,
+   "text": "Tout se joue maintenant.",
+   "text_in_beat": 5,
+   "transition_in": "whip_pan"
+  },
+  {
+   "id": "S19_dernier_tour",
+   "group": "race",
+   "start_bar": 37,
+   "beats": 8,
+   "bars": 2.0,
+   "start_s": 60.0,
+   "end_s": 63.3333,
+   "seconds": 3.3333,
+   "start_frame": 3600,
+   "frames": 200,
+   "source": {
+    "kind": "new_scenario",
+    "name": "trailer_final_lap_live",
+    "setup": "Variante live de final_lap : le meneur franchit la ligne et passe au dernier tour (événement lap → bannière « Dernier tour ! » + stinger désactivé, la musique du trailer fait le hit)."
+   },
+   "camera": "Serré sur la ligne de départ/arrivée, la voiture traverse le cadre ; flash à la coupe.",
+   "action": "Temps 1 : la voiture passe le damier ; temps 2 : bannière « Dernier tour ! ».",
+   "key_action_beat": 1,
+   "text": "",
+   "text_in_beat": null,
+   "transition_in": "flash_white"
+  },
+  {
+   "id": "S20_photo_finish",
+   "group": "race",
+   "start_bar": 39,
+   "beats": 8,
+   "bars": 2.0,
+   "start_s": 63.3333,
+   "end_s": 66.6667,
+   "seconds": 3.3333,
+   "start_frame": 3800,
+   "frames": 200,
+   "source": {
+    "kind": "new_scenario",
+    "name": "trailer_photo_finish",
+    "setup": "Nouveau : 1 tour, 2-3 voitures au coude-à-coude, la même manche les fait franchir la ligne (shot_beat finish_crossed, live), la voiture de tête finit avec moins d'une case d'avance."
+   },
+   "camera": "Très serré sur le damier, ralenti léger (board time_scale 0.6 pendant le franchissement), push-in 1.6→2.0.",
+   "action": "Temps 1-4 : deux voitures foncent vers la ligne. Temps 5 : la première franchit (confettis, celebrate_finish) ; temps 6 : la deuxième, à un souffle.",
+   "key_action_beat": 5,
+   "text": "Au fil d'arrivée !",
+   "text_in_beat": 1,
+   "transition_in": "cut"
+  },
+  {
+   "id": "S21_podium",
+   "group": "strategy",
+   "start_bar": 41,
+   "beats": 8,
+   "bars": 2.0,
+   "start_s": 66.6667,
+   "end_s": 70.0,
+   "seconds": 3.3333,
+   "start_frame": 4000,
+   "frames": 200,
+   "source": {
+    "kind": "scenario",
+    "name": "podium",
+    "setup": "podium : écran Résultats, gagnant avec KitFlameText WINNER, confettis, statistiques."
+   },
+   "camera": "Push-in sur le podium (gauche) 1.0→1.25, centré sur le nom en flammes ; flash blanc d'entrée.",
+   "action": "Temps 1 : hit musical, nom du gagnant en flammes. Temps 5 : les colonnes de statistiques apparaissent en bord de cadre.",
+   "key_action_beat": 1,
+   "text": "",
+   "text_in_beat": null,
+   "transition_in": "flash_white"
+  },
+  {
+   "id": "S22_carte_finale",
+   "group": "features",
+   "start_bar": 43,
+   "beats": 24,
+   "bars": 6.0,
+   "start_s": 70.0,
+   "end_s": 80.0,
+   "seconds": 10.0,
+   "start_frame": 4200,
+   "frames": 600,
+   "source": {
+    "kind": "title_card",
+    "name": "game/trailer/title_card.tscn mode=end",
+    "setup": "Carte de fin : même fond que S04. KitFlameText TITLE « CHALEUR », KitChromeText tagline, ligne de fonctionnalités en texte simple (Look.FONT_DISPLAY), mention discrète en bas."
+   },
+   "camera": "Statique ; flammes animées ; fondu au noir sur les 4 derniers temps.",
+   "action": "Bar 43 : « CHALEUR » en flammes. Bar 44 : tagline chrome. Bar 45 : « 1 à 6 pilotes · En ligne · Éditeur de circuits ». Bar 47 temps 1 : coup final (button). Bar 48 temps 1-4 : fondu au noir.",
+   "key_action_beat": 1,
+   "text": "CHALEUR / Pédale su'l'coin d'la yeule / 1 à 6 pilotes · En ligne · Éditeur de circuits",
+   "text_in_beat": 1,
+   "transition_in": "cut"
+  }
+ ]
+}

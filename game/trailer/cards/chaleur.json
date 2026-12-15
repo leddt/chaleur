@@ -1,0 +1,12 @@
+{
+	"text": "CHALEUR",
+	"style": "flame",
+	"size": 150,
+	"sub": "Pédale su'l'coin d'la yeule",
+	"sub_style": "chrome",
+	"sub_size": 44,
+	"intro": "slam",
+	"intro_seconds": 0.35,
+	"ignite": 1.0,
+	"duration": 3.5
+}
